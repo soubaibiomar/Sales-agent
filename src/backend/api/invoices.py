@@ -10,7 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
+from src.backend.core.step_up import is_step_up_satisfied
 from src.backend.domains.invoicing.service import (
+    CreditNoteExceedsInvoiceError,
     InvoicingService, InvoicingError, InvoiceNotFoundError, ImmutableInvoiceError
 )
 from src.backend.schemas.invoicing import (
@@ -109,19 +111,27 @@ async def get_invoice(
 @router.post("/credit-note", response_model=InvoiceResponse, status_code=status.HTTP_201_CREATED)
 async def create_credit_note(
     req: CreditNoteCreateRequest,
-    ctx: SecurityContext = Depends(require_permission("quotes:approve")),
+    # Credit notes reduce receivables: their own permission (never implied by quote approval),
+    # step-up MFA proven server-side, an attributed audit event and a cumulative cap.
+    ctx: SecurityContext = Depends(require_permission("invoices:credit_note")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    if not await is_step_up_satisfied(db, ctx, req.mfa_code):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Step-up MFA verification required to issue a credit note")
     service = InvoicingService(db)
     try:
         cn = await service.create_credit_note(
             tenant_id=ctx.tenant_id,
             original_invoice_id=req.original_invoice_id,
             reason=req.reason,
-            amount_cents=req.amount_cents
+            amount_cents=req.amount_cents,
+            issued_by_user_id=ctx.user_id
         )
         return map_invoice_to_response(cn)
     except InvoiceNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original invoice not found")
+    except CreditNoteExceedsInvoiceError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except InvoicingError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

@@ -23,6 +23,7 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         # F-34: domain permissions required by the API (previously super_admin only)
         "crm:read", "crm:write", "inventory:manage", "orders:manage", "procurement:manage", "procurement:read",
         "quotes:create", "quotes:approve",  # owner of a small tenant must be able to approve; self-approval is blocked
+        "refunds:approve", "invoices:credit_note",  # financial approvals are separate permissions (MFA, four-eyes)
         "saas:manage",  # saas:manage = tune quotas within the plan ceiling (MFA); raising above it is platform-only
         "logistics:read", "logistics:manage", "scheduling:read", "scheduling:manage",
         "support:read", "support:manage", "ai:agents", "ai:copilot", "ai:manage", "ai:rag",
@@ -31,6 +32,7 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
     "sales_manager": [
         "users:read", "sites:read", "catalog:read", "catalog:write",
         "quotes:read", "quotes:create", "quotes:write", "quotes:approve", "quotes:discount_override",
+        "refunds:approve", "invoices:credit_note",  # kept from the former quotes:approve coupling
         "orders:read", "orders:write", "inventory:read", "copilot:access",
         "audit:read", "conversations:read", "conversations:write", "conversations:handoff",
         "crm:read", "crm:write", "orders:manage", "logistics:read", "scheduling:read",

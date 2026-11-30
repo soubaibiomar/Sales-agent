@@ -38,6 +38,8 @@ class N8NIntegrationGateway:
 
     PROHIBITED_ACTIONS = {
         "quotes:approve",
+        "refunds:approve",
+        "invoices:credit_note",
         "quotes:reject",
         "orders:mark_paid",
         "orders:cancel",

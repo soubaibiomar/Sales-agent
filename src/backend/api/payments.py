@@ -179,7 +179,8 @@ async def create_refund_request(
 async def approve_refund(
     refund_id: str,
     req: Optional[RefundApproveRequest] = None,
-    ctx: SecurityContext = Depends(require_permission("quotes:approve")),
+    # Refund authority is its own permission: approving quotes must never imply it.
+    ctx: SecurityContext = Depends(require_permission("refunds:approve")),
     db: AsyncSession = Depends(get_db_session)
 ):
     # F-03: MFA is proven server-side (MFA-verified session token or a TOTP code that

@@ -433,15 +433,20 @@ async def confirm_manager_action(
         )
     except VoiceSecurityError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
-    # No domain executor is wired for voice-initiated actions yet: report the truth
-    # (authorized, not executed) instead of claiming execution.
-    return ManagerConfirmationResponse(
-        action_token=req.action_token,
-        executed=False,
-        result={"status": "AUTHORIZED_PENDING_EXECUTION", "action_type": action["action_type"]},
-        message=(f"Action '{action['action_type']}' authorized with verified step-up MFA. "
-                 "It must be executed through the owning domain workflow; voice does not execute it.")
-    )
+    if not req.confirmed:
+        return ManagerConfirmationResponse(
+            action_token=req.action_token, executed=False,
+            result={"status": "CANCELLED_BY_USER", "action_type": action["action_type"]},
+            message="Action annulée : rien n'a été exécuté.")
+    # Execute through the owning domain service (it re-applies its own rules), with the
+    # caller's own domain permission; unresolved or console-only actions are not executed.
+    from src.backend.voice.action_executor import VoiceActionExecutor, VoiceActionPermissionError
+    try:
+        executed, result, message = await VoiceActionExecutor(db, ctx).execute(action)
+    except VoiceActionPermissionError as e:
+        await db.commit()  # keep the consumed token and the DENIED audit event
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    return ManagerConfirmationResponse(action_token=req.action_token, executed=executed, result=result, message=message)
 
 
 @router.get("/sessions/{session_id}/transcripts", response_model=List[VoiceTranscriptResponse])

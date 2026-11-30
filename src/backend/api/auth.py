@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.config import settings
+from src.backend.core.step_up import consume_totp
 from src.backend.core.security import SecurityService
 from src.backend.core.database import (
     get_db_session, current_tenant_id_ctx, bind_tenant_context, resolve_login_tenants
@@ -222,7 +223,8 @@ async def verify_mfa(
             detail={"error": "MFA is not configured for this user", "correlation_id": correlation_id}
         )
 
-    valid = SecurityService.verify_totp(user.mfa_secret, req.mfa_code)
+    # Replay-safe: the code's time step is consumed, so a captured code cannot be reused.
+    valid = await consume_totp(db, user, req.mfa_code)
     if not valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

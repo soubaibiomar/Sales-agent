@@ -59,4 +59,5 @@ class InvoiceResponse(BaseModel):
 class CreditNoteCreateRequest(BaseModel):
     original_invoice_id: str
     reason: str = Field(..., min_length=1, max_length=255)
-    amount_cents: Optional[int] = Field(None, gt=0, description="Leave None for full credit note")
+    amount_cents: Optional[int] = Field(None, gt=0, description="Leave None to credit the remaining invoice balance")
+    mfa_code: Optional[str] = Field(None, max_length=8, description="TOTP code when the session is not MFA-verified")

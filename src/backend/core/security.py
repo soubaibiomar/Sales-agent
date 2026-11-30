@@ -143,16 +143,21 @@ class SecurityService:
         Prevents clock skew rejections.
         Automatically decrypts if the secret is stored in encrypted format (v1: prefix).
         """
+        return cls.match_totp_step(secret_b32, code, allowed_drift_windows, key=key) is not None
+
+    @classmethod
+    def match_totp_step(cls, secret_b32: str, code: str, allowed_drift_windows: int = 1, key: Optional[str] = None) -> Optional[int]:
+        """Returns the 30-second time step the code belongs to, or None when it does not verify.
+        Callers that accept a code as proof must record the step so it cannot be replayed."""
         if not secret_b32 or not code or len(code) != 6 or not code.isdigit():
-            return False
-            
+            return None
         plain_secret = cls.decrypt_mfa_secret(secret_b32, key=key)
         current_time = time.time()
         for window in range(-allowed_drift_windows, allowed_drift_windows + 1):
-            expected = cls.generate_totp_code(plain_secret, current_time + window * 30)
-            if hmac.compare_digest(expected, code):
-                return True
-        return False
+            ts = current_time + window * 30
+            if hmac.compare_digest(cls.generate_totp_code(plain_secret, ts), code):
+                return int(ts) // 30
+        return None
 
     @staticmethod
     def get_totp_uri(secret_b32: str, user_email: str, issuer: str = "Sales AI Platform") -> str:

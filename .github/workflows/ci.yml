@@ -19,6 +19,9 @@ env:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    # The full suite takes about 6 minutes on a laptop. Runs on this branch were being
+    # cancelled at GitHub's 6-hour ceiling: a hung test must fail the job, not stall it.
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:16-alpine
@@ -47,7 +50,10 @@ jobs:
           python -m src.backend.migrations.runner
           python -m src.backend.migrations.runner --status
       - name: Tests (model-dependent tests need Ollama and are expected to fail closed without it)
-        run: python -m pytest tests -p no:cacheprovider -q
+        # --timeout: any single test running over 10 minutes fails with its stack trace.
+        # Failures are also emitted as check annotations (tests/conftest.py), which the
+        # public API exposes without a GitHub sign-in.
+        run: python -m pytest tests -p no:cacheprovider -q -rfE --timeout=600
 
   security:
     runs-on: ubuntu-24.04

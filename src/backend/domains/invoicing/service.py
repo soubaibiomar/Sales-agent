@@ -34,6 +34,11 @@ class ImmutableInvoiceError(InvoicingError):
     pass
 
 
+class CreditNoteExceedsInvoiceError(InvoicingError):
+    """Cumulative credit notes would exceed the original invoice total."""
+    pass
+
+
 class InvoicingService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -198,17 +203,33 @@ class InvoicingService:
         tenant_id: str,
         original_invoice_id: str,
         reason: str,
-        amount_cents: Optional[int] = None
+        amount_cents: Optional[int] = None,
+        issued_by_user_id: Optional[str] = None
     ) -> Invoice:
+        # Lock the original invoice so concurrent credit notes cannot both pass the cap.
         stmt = select(Invoice).where(
             and_(Invoice.id == original_invoice_id, Invoice.tenant_id == tenant_id)
-        ).options(selectinload(Invoice.items))
+        ).with_for_update()
         res = await self.db.execute(stmt)
         orig = res.scalar_one_or_none()
         if not orig:
             raise InvoiceNotFoundError("Original invoice not found")
+        if orig.correction_of_invoice_id is not None or orig.grand_total_cents <= 0:
+            raise InvoicingError("A credit note can only correct an original, positive invoice")
 
-        credit_amount = amount_cents if amount_cents is not None else orig.grand_total_cents
+        # Cumulative cap: all credit notes against this invoice <= its grand total.
+        already_credited = -int((await self.db.execute(
+            select(func.coalesce(func.sum(Invoice.grand_total_cents), 0)).where(and_(
+                Invoice.tenant_id == tenant_id,
+                Invoice.correction_of_invoice_id == orig.id,
+            ))
+        )).scalar() or 0)
+        remaining = orig.grand_total_cents - already_credited
+        credit_amount = amount_cents if amount_cents is not None else remaining
+        if credit_amount <= 0 or credit_amount > remaining:
+            raise CreditNoteExceedsInvoiceError(
+                f"Credit of {credit_amount} cents exceeds the {remaining} cents still creditable on this invoice"
+            )
         cn_number = await self.generate_next_invoice_number(tenant_id, prefix="CN")
         now = utc_now()
 
@@ -270,13 +291,14 @@ class InvoicingService:
         audit = AuditEvent(
             id=str(uuid.uuid4()),
             tenant_id=tenant_id,
-            actor_id=None,
+            actor_id=issued_by_user_id,
             event_type="CREDIT_NOTE_ISSUED",
             resource_type="INVOICE",
             resource_id=credit_note.id,
             action="CREATE",
             status="SUCCESS",
-            payload_json=f'{{"credit_note_number": "{cn_number}", "original_invoice": "{orig.invoice_number}", "amount_cents": {-credit_amount}}}'
+            payload_json=json.dumps({"credit_note_number": cn_number, "original_invoice": orig.invoice_number,
+                                     "amount_cents": -credit_amount, "reason": reason, "issued_by": issued_by_user_id})
         )
         self.db.add(audit)
         await self.db.flush()

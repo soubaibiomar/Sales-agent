@@ -1,0 +1,96 @@
+# 20 — Group A Finalisation, Financial Permission Split and CI Diagnosis
+
+- **Date:** 2026-11-30.
+- **Branch:** `fix/group-a-p0-remediation`.
+- **Scope:** close the Group A (P0) items left open in report 13, split the financial permissions after the owner's quote-approval decision (report 19), and diagnose CI.
+
+## 1. CI status (commit `607a70d` and earlier)
+
+| Job | Result |
+|---|---|
+| `security` (pip-audit, Bandit, gitleaks, compose fail-closed check) | **Passes** (run 46390140990, 37 s). |
+| `test` | **Never finishes.** Every run since the database password fix (`3ac15b1`) was cancelled by GitHub at the 6-hour limit. The run for `607a70d` was still in its test step at the time of writing. |
+| `image` (build, Trivy, SBOM) | **Never ran**: it depends on `test`. |
+
+**Diagnosis so far:**
+- The job logs need a GitHub sign-in, and the browser session had expired, so the exact hanging test is **not yet identified**.
+- **Reproduction:** the same commit was run on Linux in Docker: Python 3.14.10, a fresh `postgres:16-alpine`, migrations applied by the runner, and no Ollama, Redis or Piper voices, as on the hosted runner.
+  - The suite **completed in 3 min 17 s**: 902 passed, 15 failed.
+  - So the hang is specific to the GitHub runner, not a deterministic deadlock in the suite.
+- **The 15 failures** all need the local models or host tools that the hosted runner does not have:
+  - 6 Ollama generation or embedding tests;
+  - 5 Piper voice tests;
+  - 3 end-to-end voice tests that synthesise audio first;
+  - 1 `git` call, which failed only because the repro used an archive with no `git`.
+- **Not weakened:** marking those tests to be skipped in CI was considered and **not done**, because it would weaken the suite (owner rule). On the hosted runner they keep failing honestly until CI gets the models.
+- **Changes so the job can no longer hang silently:**
+  - `timeout-minutes: 45` on the test job;
+  - `pytest-timeout` with `--timeout=600`: a stuck test fails with its stack trace and the suite continues;
+  - `tests/conftest.py` prints each failure as a GitHub `::error` workflow command. Annotations are readable through the public REST API without a sign-in, so the next run names the hanging test.
+
+## 2. Financial permission granularity
+
+**Before:** `quotes:approve` gated three different authorities:
+- quote approval (`/approvals/...`);
+- refund approval (`POST /payments/refunds/{id}/approve`);
+- credit-note issuance (`POST /invoices/credit-note`).
+
+Granting tenant admins quote approval (owner decision, report 19) therefore also gave them refunds and credit notes implicitly.
+
+**After:**
+
+| Permission | Gates | tenant_admin | sales_manager | other roles |
+|---|---|---|---|---|
+| `quotes:approve` | quote approval only | yes (owner decision) | yes | no |
+| `refunds:approve` (new) | refund approval and processing | yes | yes (kept from the former coupling) | no |
+| `invoices:credit_note` (new) | credit-note issuance | yes | yes (kept from the former coupling) | no |
+
+- The new codes are seeded in `infra/init-db.sql` and in migration `019_financial_permission_split.sql`. Both are on the n8n prohibited-actions list.
+- The route→catalog coverage test still passes.
+
+**Safeguards (verified by tests):**
+- **Refunds:**
+  - step-up MFA proven server-side;
+  - four-eyes: the requester can never approve;
+  - cumulative cap re-checked under `FOR UPDATE`;
+  - audit event attributed to the approver;
+  - a refund from another tenant is not found.
+- **Credit notes:** they used to need no MFA, had no cap and were audited with `actor_id = NULL`. Now:
+  - step-up MFA is required (session MFA or a fresh TOTP);
+  - the original invoice is locked, and the credits against it may total no more than its value (no amount = the remaining balance);
+  - a credit note cannot itself be credited;
+  - the audit event records the issuer and the reason (JSON-encoded);
+  - an invoice from another tenant returns 404.
+- **Quote approvals:** unchanged. Anti-self-approval, mandatory MFA for privileged approvers, and the terms-hash check.
+
+## 3. Group A items closed now
+
+| Item (report 11 / 13) | Before | Now |
+|---|---|---|
+| **A4 / F-06** "make execute call the domain service" | Voice-confirmed actions returned `executed: false` and were never carried out. | `src/backend/voice/action_executor.py` runs the action through the owning domain service: `ISSUE_REFUND` approves the single pending refund of the named order (four-eyes and caps re-applied), `APPROVE_PURCHASE_ORDER` uses the PO state machine, and `CANCEL_ORDER` uses the order state machine with optimistic locking.<ul><li>The confirming user must also hold the domain permission (`refunds:approve`, `procurement:manage`, `orders:manage`); voice access alone is not enough.</li><li>The target is an order or PO number extracted deterministically from the command. If it is missing, ambiguous, not found, or belongs to another tenant, nothing is executed.</li><li>Discount overrides and bulk mutations remain console-only.</li><li>Every outcome, including a denial, is audited (`VOICE_ACTION_EXECUTION`).</li></ul> |
+| **TOTP replay** (open since report 13) | A valid code could be reused within its validity window: its 30-second step plus one step of drift each side. | `users.mfa_last_used_step` (migration `020`). Every code accepted as proof is consumed with a conditional `UPDATE` (no double use under concurrency) at login MFA, approvals, refunds, credit notes and voice step-up. |
+| **Verification after group A** | — | `poc_security_harness_post_fix.py` re-run on the final code: **12/12 probes DEFENDED** (`evidence/claude-inspection/security/runtime_security_probes_group_a_final.json`). |
+
+## 4. Tests
+- **New:** `tests/security/test_group_a_finalization.py`, 22 tests:
+  - permission matrix, routes, seeding;
+  - quote approval alone cannot approve refunds or issue credit notes;
+  - refund approval needs MFA and keeps four-eyes; tenant admins keep their capabilities; no cross-tenant access;
+  - credit-note permission, MFA, cumulative cap, no credit of a credit note, attributed audit, tenant scope;
+  - TOTP replay refused, including replaying a code on a second refund;
+  - voice execution: refund executed and audited, four-eyes kept, voice-only permission refused (403 and a `DENIED` audit event), wrong TOTP executes nothing, cross-tenant target not found, discount console-only, order cancellation through the state machine (allowed and refused).
+- **No existing assertion was relaxed.** The two F-06 tests still pass unchanged: their command names no document, so nothing is executed.
+
+## 5. Remaining risks and open items
+- **Providers:**
+  - there is no payment-provider refund call; the provider refund ID is still simulated, and no reconciliation happens before PAID;
+  - there is no OTP delivery provider, so caller verification returns 503 until one is registered.
+  - These need provider contracts; they are not code-only fixes.
+- **Purchase orders:** PO approval has no four-eyes rule (the creator can approve their own PO) and no step-up MFA. This is a product decision for the owner; changing it would also change the current console flow.
+- **CI:** the hanging test is not yet identified (see section 1). Model-dependent tests fail on the hosted runner by design. Making CI green needs either a self-hosted runner with the models, or the owner's explicit decision to run those tests only on the model host.
+- **Accepted:** `sales_manager` keeps refund and credit-note authority, as it had before the split. Remove it if the owner wants finance-only refunds.
+
+## 6. Full-suite result
+- Run: `python -m pytest tests -p no:cacheprovider -q -rfE --timeout=600`.
+- Environment: Windows, Python 3.14, PostgreSQL 16 with migrations up to 020, Ollama, Redis and MinIO up.
+- Result: **939 passed, 0 failed** in 419 s. That is 917 before plus 22 new tests.

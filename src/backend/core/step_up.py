@@ -10,7 +10,7 @@ A step-up is satisfied only by
 """
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import select, update, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.security import SecurityService
@@ -26,10 +26,35 @@ async def verify_user_totp(db: AsyncSession, tenant_id: str, user_id: str, code:
     )).scalars().first()
     if not user or not user.is_active or not user.mfa_enabled or not user.mfa_secret:
         return False
+    return await consume_totp(db, user, code)
+
+
+async def consume_totp(db: AsyncSession, user: User, code: Optional[str]) -> bool:
+    """
+    Verifies a TOTP code against the user's seed and consumes its time step, so the same
+    code (or an older one) cannot be replayed within its validity window. The step is
+    advanced with a conditional UPDATE, so two concurrent requests carrying the same code
+    cannot both succeed. Fails closed.
+    """
+    if not code or not code.strip().isdigit() or not user.mfa_secret:
+        return False
     try:
-        return SecurityService.verify_totp(user.mfa_secret, code.strip())
+        step = SecurityService.match_totp_step(user.mfa_secret, code.strip())
     except Exception:  # noqa: BLE001 - undecryptable/malformed seed => reject
         return False
+    if step is None:
+        return False
+    res = await db.execute(
+        update(User)
+        .where(User.id == user.id, User.tenant_id == user.tenant_id,
+               or_(User.mfa_last_used_step.is_(None), User.mfa_last_used_step < step))
+        .values(mfa_last_used_step=step)
+        .execution_options(synchronize_session=False)
+    )
+    if res.rowcount != 1:
+        return False
+    user.mfa_last_used_step = step
+    return True
 
 
 async def is_step_up_satisfied(db: AsyncSession, ctx, code: Optional[str], allow_session_mfa: bool = True) -> bool:

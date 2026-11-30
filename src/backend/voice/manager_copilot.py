@@ -33,6 +33,8 @@ from src.backend.voice.security import (
 logger = logging.getLogger("SalesAI.ManagerVoiceCopilot")
 
 
+from src.backend.voice.action_executor import extract_target_ref
+
 class ManagerVoiceCopilot:
     """
     Authenticated executive voice copilot.
@@ -88,7 +90,8 @@ class ManagerVoiceCopilot:
                 tenant_id=self.tenant_id,
                 user_id=self.manager_user_id,
                 action_type=action_type,
-                parameters={"raw_command": command_text},
+                # Typed, deterministic target (order / PO number) for the confirmed executor.
+                parameters={"raw_command": command_text, "target_ref": extract_target_ref(command_text)},
                 summary=summary,
                 risk_level="HIGH"
             )

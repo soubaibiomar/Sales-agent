@@ -68,6 +68,7 @@ class User(Base):
     is_verified = Column(Boolean, nullable=False, default=False)
     mfa_enabled = Column(Boolean, nullable=False, default=False)
     mfa_secret = Column(String(255), nullable=True)
+    mfa_last_used_step = Column(BigInteger, nullable=True)  # last consumed TOTP step (anti-replay)
     failed_login_attempts = Column(Integer, nullable=False, default=0)
     locked_until = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
