@@ -28,6 +28,20 @@
   - `pytest-timeout` with `--timeout=600`: a stuck test fails with its stack trace and the suite continues;
   - `tests/conftest.py` prints each failure as a GitHub `::error` workflow command. Annotations are readable through the public REST API without a sign-in, so the next run names the hanging test.
 
+**Resolved (same day):**
+- **The hanging test:** the annotations named it as `tests/voice/test_voice_websocket_binary_audio_pcm_streaming`. It hit the 600 s timeout while leaving its WebSocket context.
+- **Mechanism:** the thread stacks showed the TestClient's event-loop thread stuck in `_cancel_all_tasks`, with "Event loop is closed" errors.
+  - The test's pooled aiosqlite connection was created inside `asyncio.run()` during setup and then reused on the TestClient's own loop.
+  - A session close posted its result to the closed loop and never completed.
+  - Whether the pool reuses that connection depends on timing, which is why the hang appeared on the hosted runner and not locally.
+- **Fixes:**
+  - **Test setup** (assertions unchanged): the tables are created over a sqlite3 connection kept open for the test, and the async engine uses `NullPool`, so each request connects on its own loop.
+  - **Product:** the voice WebSocket used to log an unexpected server error and return silently, leaving the client waiting forever. It now sends a generic `ERROR` frame and closes with code 1011. A regression test times out on the old code.
+- **Result:** run 46414793913 (commit `8fb0e00`). The test step now finishes in **under 2 minutes** with 14 failed tests. The 14 failures are exactly the tests that need the Ollama models or Piper voices, which the hosted runner does not have. The `security` job passes. The `image` job stays skipped while `test` fails.
+- **To make CI green without weakening anything,** either:
+  - run the test job on a self-hosted runner with the models and voices (this laptop or a server); or
+  - provision the models in the hosted job (Ollama service plus `qwen3.5:4b`, `qwen3.5:9b-q4_K_M` and `embeddinggemma`, and the Piper voices). That is a large download on every run, and slow CPU-only inference.
+
 ## 2. Financial permission granularity
 
 **Before:** `quotes:approve` gated three different authorities:
