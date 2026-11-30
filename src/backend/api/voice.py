@@ -627,7 +627,15 @@ async def websocket_voice_streaming(
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected cleanly for voice session {session_id}")
     except Exception as e:
-        logger.warning(f"Voice WebSocket session {session_id} ended: {e}")
+        # Never leave the client waiting on a dead session: report a generic error frame
+        # (no internal details) and close with 1011 so callers and tests fail fast.
+        logger.warning(f"Voice WebSocket session {session_id} ended: {type(e).__name__}: {e}")
+        try:
+            await websocket.send_json({"type": "ERROR", "session_id": session_id,
+                                       "error": "VOICE_SESSION_FAILED", "error_class": type(e).__name__})
+            await websocket.close(code=1011)
+        except Exception:  # noqa: BLE001 - the socket may already be gone
+            pass
 
 
 # =============================================================================

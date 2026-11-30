@@ -29,7 +29,13 @@ def pytest_runtest_logreport(report):
         return
     path, lineno = report.location[0], report.location[1]
     message = report.longreprtext.strip().splitlines()[-12:] if report.longreprtext else ["failed"]
-    print(f"\n::warning file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
+    # A test killed by --timeout is the most important signal: report it as an error with a
+    # longer traceback tail, so it is never lost behind the 10-warning cap.
+    text = report.longreprtext or ""
+    level = "error" if ("Timeout" in text and "pytest-timeout" in text) else "warning"
+    if level == "error":
+        message = text.strip().splitlines()[-40:]
+    print(f"\n::{level} file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
           f"{_escape(chr(10).join(message))}", flush=True)
 
 

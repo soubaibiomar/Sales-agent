@@ -5,6 +5,7 @@ disclosure enforcement, and caller OTP verification.
 Step 10: Complete Customer Voice AI & Manager Voice AI Copilot
 (Controls 28, 70; SAI-04, SAI-05)
 """
+import pytest
 import uuid
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -177,3 +178,48 @@ def test_voice_websocket_binary_audio_pcm_streaming():
             # through a pooled connection owned by the TestClient's event loop is not possible.
             await engine.dispose()
         asyncio.run(_drop())
+
+
+@pytest.mark.timeout(30)
+def test_voice_websocket_reports_server_failure_instead_of_hanging(monkeypatch):
+    """CI hung for 6 hours on a WebSocket receive: a failing server session must answer with
+    an ERROR frame and close (1011), never leave the client waiting."""
+    import asyncio
+    from starlette.websockets import WebSocketDisconnect
+    from src.backend.voice import audio_pipeline
+
+    unique_id = uuid.uuid4().hex
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///file:memdb_voice_ws_err_{unique_id}?mode=memory&cache=shared&uri=true", echo=False)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+
+    async def _init_tables():
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+    asyncio.run(_init_tables())
+
+    async def _get_test_db():
+        async with session_factory() as session:
+            yield session
+            await session.commit()
+
+    def _boom(self, chunk):
+        raise RuntimeError("internal detail that must not leak")
+    monkeypatch.setattr(audio_pipeline.VoiceActivityDetector, "process_chunk", _boom)
+    app.dependency_overrides[get_db_session] = _get_test_db
+    try:
+        client = TestClient(app)
+        session_id, token = _create_session_via_api(client, "t_ws_err")
+        with client.websocket_connect(f"/api/v1/voice/ws/{session_id}?token={token}") as ws:
+            assert ws.receive_json()["type"] == "SESSION_INITIALIZED"
+            ws.send_bytes(SyntheticAudioGenerator.generate_speech_like_waveform(duration_ms=300).pcm_bytes)
+            err = ws.receive_json()
+            assert err["type"] == "ERROR" and err["error"] == "VOICE_SESSION_FAILED"
+            assert "internal detail" not in str(err)
+            with pytest.raises(WebSocketDisconnect) as closed:
+                ws.receive_json()
+            assert closed.value.code == 1011
+    finally:
+        app.dependency_overrides.clear()
+        register_otp_delivery_adapter(None)
+        asyncio.run(engine.dispose())
