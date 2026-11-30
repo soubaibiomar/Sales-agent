@@ -1,6 +1,6 @@
 # 16 — Group D (AI and voice) Remediation Record
 
-- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `3864e34`.
+- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `f57490e`.
 - **Scope:** remediation group D of report 11.
 - **Approved downloads** (you chose them on 2026-11-24):
   - `faster-whisper` 1.2.1 + `ctranslate2` + `av`; the model weights (`faster-whisper-small`) were already in the local Hugging Face cache;

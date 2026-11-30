@@ -4,12 +4,12 @@
 - **Branch:** `fix/group-a-p0-remediation`.
 - **Scope:** close the Group A (P0) items left open in report 13, split the financial permissions after the owner's quote-approval decision (report 19), and diagnose CI.
 
-## 1. CI status (commit `607a70d` and earlier)
+## 1. CI status (commit `db35ab2` and earlier)
 
 | Job | Result |
 |---|---|
 | `security` (pip-audit, Bandit, gitleaks, compose fail-closed check) | **Passes** (run 46390140990, 37 s). |
-| `test` | **Never finishes.** Every run since the database password fix (`3ac15b1`) was cancelled by GitHub at the 6-hour limit. The run for `607a70d` was still in its test step at the time of writing. |
+| `test` | **Never finishes.** Every run since the database password fix (`3d7e14a`) was cancelled by GitHub at the 6-hour limit. The run for `db35ab2` was still in its test step at the time of writing. |
 | `image` (build, Trivy, SBOM) | **Never ran**: it depends on `test`. |
 
 **Diagnosis so far:**
@@ -111,3 +111,5 @@ Group A is closed apart from the provider-dependent items in section 5. Groups B
 | The refresh token was issued without a session family, so rotation and reuse detection did not apply. | A family ID is issued, as at login. |
 
 **Test:** a real-PostgreSQL test runs as `sales_app_user` (`test_tenant_switch_works_under_rls_and_never_carries_mfa_across_tenants`). It **fails on the previous code** (403 for a genuine member) and passes now. The existing tenant-isolation tests still pass.
+
+> **History note (2026-11-30):** at the owner's request, the "Co-Authored-By: Claude" trailers were removed from all commit messages. The branch history was rewritten and force-pushed, and file contents are unchanged. The commit hashes in these reports are the rewritten ones. The GitHub Actions run IDs quoted above ran on the pre-rewrite hashes of the same commits.

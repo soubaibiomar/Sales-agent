@@ -1,6 +1,6 @@
 # 14 — Group B Remediation Record
 
-- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `5d3abb0`.
+- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `b46bd14`.
 - **Scope:** remediation group B of report 11.
 
 ## What changed, per finding
