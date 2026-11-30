@@ -1,0 +1,19 @@
+/* Selia — Opportunités (pipeline) */
+.board { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.board-col { background: rgba(255, 251, 246, 0.7); border: 1px solid var(--s-border); border-radius: var(--s-radius); padding: 14px 12px; min-width: 0; }
+.board-col--won { background: rgba(237, 241, 224, 0.85); border-color: var(--s-olive-100); }
+.board-col h2 { font-size: 0.95rem; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+.board-col h2 .n { font-weight: 500; color: var(--s-text-2); font-size: 0.84rem; }
+.board-total { font-size: 0.86rem; font-weight: 700; color: var(--s-text); margin: 4px 0 12px; }
+.board-col--won .board-total { color: var(--s-olive-700); }
+.deal { display: block; width: 100%; text-align: left; font-family: inherit; background: var(--s-surface); border: 1px solid var(--s-border); border-radius: 12px;
+  padding: 12px; margin-bottom: 10px; box-shadow: var(--s-shadow); cursor: pointer; color: var(--s-text); }
+.deal:hover { border-color: var(--s-border-strong); transform: translateY(-1px); }
+.deal strong { display: block; font-size: 0.88rem; }
+.deal .cell-sub { margin: 2px 0 8px; }
+.deal .deal-amount { font-size: 0.86rem; font-weight: 700; }
+.board-empty { font-size: 0.82rem; color: var(--s-text-3); padding: 10px 4px; }
+.deal-meta { color: var(--s-text-2); font-size: 0.9rem; margin: -6px 0 4px; }
+@media (max-width: 760px) { .board { grid-template-columns: repeat(5, 78vw); scroll-snap-type: x mandatory; } .board-col { scroll-snap-align: start; } }
+.deal-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.deal-link:hover strong { color: var(--s-olive-700); text-decoration: underline; }

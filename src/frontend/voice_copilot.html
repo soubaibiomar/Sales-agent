@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Copilote vocal</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/voice_copilot.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Copilote vocal</h1><p>Posez vos questions de pilotage ; les actions sensibles exigent une confirmation MFA.</p></div><div class="page-actions"></div></div>
+        <div class="voice-layout">
+          <section class="card voice-main" aria-label="Conversation avec le copilote">
+            <div class="feed-box" id="copilotFeed" aria-live="polite"><div class="msg system">Les réponses s'appuient sur les données de votre organisation. Aucune action sensible n'est exécutée sans confirmation.</div></div>
+            <div class="composer-row"><label class="visually-hidden" for="commandInput">Votre question</label>
+              <input type="text" class="form-control" id="commandInput" placeholder="Ex. : quel est le chiffre d'affaires de la semaine ?">
+              <button type="button" class="btn btn-primary" id="sendBtn" data-icon="arrow">Envoyer</button></div>
+          </section>
+          <aside class="card voice-side" aria-label="Questions rapides">
+            <h2 class="card-title">Questions rapides</h2>
+            <div class="quick-queries">
+              <button type="button" class="btn btn-outline" data-query="Quel est le chiffre d'affaires de cette semaine ?">Ventes et chiffre d'affaires</button>
+              <button type="button" class="btn btn-outline" data-query="Quels devis attendent une approbation ?">Devis en attente d'approbation</button>
+              <button type="button" class="btn btn-outline" data-query="Quels articles sont en rupture ou en stock bas ?">Alertes de stock</button>
+              <button type="button" class="btn btn-outline" data-query="Quels tickets de support sont urgents ?">Tickets de support urgents</button>
+            </div>
+          </aside>
+        </div>
+        <div class="modal-backdrop" id="mfaModal" hidden>
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mfaTitle">
+            <h2 id="mfaTitle">Confirmer l'action sensible</h2>
+            <p class="cell-sub">Saisissez le code de votre application d'authentification pour autoriser cette action.</p>
+            <div class="field"><label for="mfaInput">Code de vérification</label><input class="form-control" id="mfaInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+            <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="button" class="btn btn-primary" id="confirmActionBtn">Confirmer</button></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/voice_copilot.js"></script>
+</body>
+</html>

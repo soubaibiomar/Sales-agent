@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Conversations</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/inbox.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header">
+          <div class="page-title-group">
+            <h1>Conversations</h1>
+            <p>Gérez les conversations clients WhatsApp, Web, e-mail et téléphone dans une seule boîte.</p>
+          </div>
+        </div>
+
+        <div class="inbox-filters">
+          <select class="select-pill" id="channelFilter" aria-label="Canal">
+            <option value="">Tous les canaux</option><option value="WHATSAPP">WhatsApp</option><option value="WEBCHAT">Web</option>
+            <option value="EMAIL">E-mail</option><option value="VOICE">Téléphone</option>
+          </select>
+          <select class="select-pill" id="statusFilter" aria-label="Statut">
+            <option value="">Tous les statuts</option><option value="OPEN">Ouvertes</option><option value="PENDING">En attente</option><option value="CLOSED">Fermées</option>
+          </select>
+          <span class="live-pill" id="liveCount"><span class="live-dot"></span> Boîte en direct</span>
+        </div>
+
+        <div class="inbox-grid">
+          <section class="card inbox-list" aria-label="Liste des conversations">
+            <h2 class="card-title">Conversations <span class="count" id="convCount"></span></h2>
+            <ul class="conv-list" id="convList"><li class="data-state">Chargement…</li></ul>
+          </section>
+
+          <section class="card thread" aria-label="Fil de la conversation">
+            <header class="thread-head" id="threadHead"><p class="data-state">Sélectionnez une conversation.</p></header>
+            <div class="messages" id="messages" aria-live="polite"></div>
+            <form class="composer" id="composer">
+              <label class="visually-hidden" for="replyInput">Votre message</label>
+              <textarea class="form-control" id="replyInput" rows="2" placeholder="Écrivez votre message…" disabled></textarea>
+              <div class="composer-actions"><span class="cell-sub" id="composerHint"></span><button type="submit" class="btn btn-primary" id="sendBtn" data-icon="arrow" disabled>Envoyer</button></div>
+            </form>
+          </section>
+
+          <aside class="card ai-panel" aria-label="Assistant IA">
+            <h2 class="card-title"><span class="ai-spark" data-icon="sparkle"></span> Assistant IA</h2>
+            <div class="ai-block">
+              <h3>Réponse suggérée</h3>
+              <div id="aiSuggestion" class="ai-suggestion"><p class="cell-sub">Générez une suggestion à partir de l'historique de la conversation.</p></div>
+              <div class="ai-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="aiGenerate" data-icon="sparkle" disabled>Générer</button>
+                <button type="button" class="btn btn-primary btn-sm" id="aiUse" disabled>Utiliser</button>
+              </div>
+            </div>
+            <div class="ai-tiles">
+              <div class="ai-tile"><span class="cell-sub">Sentiment</span><span id="aiSentiment">—</span></div>
+              <div class="ai-tile"><span class="cell-sub">Objections</span><span id="aiObjections">—</span></div>
+            </div>
+            <div class="ai-block"><h3>Résumé client</h3><p class="cell-sub" id="aiSummary">—</p></div>
+            <p class="ai-note">Les suggestions sont des brouillons : elles ne sont jamais envoyées sans votre validation.</p>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/inbox.js"></script>
+</body>
+</html>

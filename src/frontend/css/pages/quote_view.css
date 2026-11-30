@@ -1,0 +1,13 @@
+/* Selia — public quote page (signed link, no login) */
+.public-body { min-height: 100vh; }
+.public-head { display: flex; align-items: center; justify-content: center; padding: 22px 16px 8px; }
+.public-main { max-width: 860px; margin: 0 auto; padding: 12px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
+.quote-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.quote-top h1 { font-size: 1.6rem; }
+.quote-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.quote-parties div { background: var(--s-surface-2); border-radius: 12px; padding: 12px 14px; }
+.quote-parties span { display: block; font-size: 0.78rem; color: var(--s-text-2); font-weight: 600; }
+.quote-totals { margin-left: auto; margin-top: 16px; width: min(100%, 320px); display: flex; flex-direction: column; gap: 8px; }
+.quote-totals div { display: flex; justify-content: space-between; font-size: 0.92rem; }
+.quote-totals .grand { font-size: 1.2rem; font-weight: 800; border-top: 1px solid var(--s-border); padding-top: 10px; color: var(--s-olive-700); }
+@media (max-width: 600px) { .quote-parties { grid-template-columns: 1fr; } }

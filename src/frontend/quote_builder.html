@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Nouveau devis</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/quote_builder.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header">
+          <div class="page-title-group"><h1>Nouveau devis</h1><p>Sélectionnez un client et des articles : les montants sont calculés par le serveur.</p></div>
+          <div class="page-actions"><a class="btn btn-outline" href="quotes.html">Tous les devis</a></div>
+        </div>
+
+        <section class="kpi-grid kpi-grid--compact" aria-label="Indicateurs devis">
+          <article class="kpi-card"><span class="kpi-icon" data-icon="doc"></span><div class="kpi-body"><span class="kpi-label">Total devis</span><span class="kpi-number" id="kpiQuotesTotal">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon" data-icon="target"></span><div class="kpi-body"><span class="kpi-label">Approuvés</span><span class="kpi-number" id="kpiQuotesApproved">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon kpi-icon--terra" data-icon="calendar"></span><div class="kpi-body"><span class="kpi-label">En attente d'approbation</span><span class="kpi-number" id="kpiQuotesPending">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon" data-icon="cart"></span><div class="kpi-body"><span class="kpi-label">Acceptés</span><span class="kpi-number" id="kpiQuotesAccepted">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon kpi-icon--sand" data-icon="chart"></span><div class="kpi-body"><span class="kpi-label">Valeur des devis</span><span class="kpi-number" id="kpiQuotesValue">—</span></div></article>
+        </section>
+
+        <div class="qb-grid">
+          <div class="qb-side">
+            <section class="card">
+              <div class="card-header"><h2 class="card-title">Client</h2><a class="link-accent" href="clients.html#nouveau">+ Nouveau</a></div>
+              <input type="search" class="form-control" id="qbCustomerSearch" placeholder="Rechercher un client…" aria-label="Rechercher un client">
+              <div class="table-responsive qb-pick"><table class="data-table"><thead><tr><th></th><th>Client</th><th>Secteur</th></tr></thead>
+                <tbody id="qbCustomerBody"><tr><td colspan="3" class="data-state" role="status">Chargement des clients…</td></tr></tbody></table></div>
+            </section>
+            <section class="card">
+              <div class="card-header"><h2 class="card-title">Catalogue</h2><a class="link-accent" href="catalog.html">Gérer</a></div>
+              <input type="search" class="form-control" id="qbProductSearch" placeholder="Rechercher un produit ou un SKU…" aria-label="Rechercher un produit">
+              <div class="table-responsive qb-pick"><table class="data-table"><thead><tr><th>SKU</th><th>Article</th><th class="num">Prix</th><th></th></tr></thead>
+                <tbody id="qbProductBody"><tr><td colspan="4" class="data-state" role="status">Chargement du catalogue…</td></tr></tbody></table></div>
+            </section>
+          </div>
+
+          <section class="card qb-editor" aria-label="Éditeur de devis">
+            <div class="card-header"><h2 class="card-title">Éditeur de devis</h2>
+              <div class="chip-row"><span class="status-pill pill-neutral" id="qbQuoteNumber">Nouveau devis</span><span class="badge badge-warning" id="qbQuoteStatus">Brouillon</span></div></div>
+            <div class="qb-customer" id="qbCustomerBanner"></div>
+            <div class="form-grid qb-controls">
+              <div class="field"><label for="qbValidity">Validité</label><select class="form-control" id="qbValidity"><option value="30" selected>30 jours</option><option value="15">15 jours</option><option value="60">60 jours</option></select></div>
+              <div class="field"><label for="qbTerms">Conditions de paiement</label><select class="form-control" id="qbTerms"><option value="NET_30" selected>30 jours</option><option value="DUE_ON_RECEIPT">Paiement comptant</option><option value="DEPOSIT_30_70">30 % acompte, 70 % livraison</option></select></div>
+            </div>
+            <h3 class="qb-items-title" id="qbItemsCount">Articles du devis (0)</h3>
+            <div class="table-responsive"><table class="data-table"><thead><tr><th>#</th><th>Article</th><th>Qté</th><th class="num">Prix unitaire</th><th>Remise %</th><th class="num">Total HT</th><th></th></tr></thead>
+              <tbody id="qbItemsBody"><tr><td colspan="7" class="data-state">Aucun article. Ajoutez-en depuis le catalogue.</td></tr></tbody></table></div>
+            <p class="kpi-caption qb-totals-note" id="qbTotalsNote">Les montants sont calculés par le serveur (prix catalogue, remises autorisées, TVA).</p>
+            <div class="qb-totals">
+              <div><span>Sous-total HT</span><strong id="qbSubtotal">—</strong></div>
+              <div><span>Remise accordée</span><strong id="qbDiscount" class="qb-discount">—</strong></div>
+              <div><span>TVA</span><strong id="qbTax">—</strong></div>
+              <div class="grand"><span>Total TTC</span><span id="qbTotal">—</span></div>
+            </div>
+            <div class="qb-actions">
+              <button type="button" class="btn btn-outline" id="qbSave">Enregistrer et chiffrer</button>
+              <button type="button" class="btn btn-soft-green" id="qbIssue" disabled>Émettre le devis</button>
+              <button type="button" class="btn btn-primary" id="qbSend" disabled>Envoyer au client</button>
+            </div>
+            <div class="qb-link" id="qbLinkBox" hidden>
+              <label for="qbLink">Lien d'acceptation à transmettre au client</label>
+              <div class="qb-link-row"><input class="form-control" id="qbLink" readonly><button type="button" class="btn btn-outline" id="qbCopy">Copier</button></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="modal-backdrop" id="sendModal" hidden>
+          <form class="modal" id="sendForm" novalidate aria-labelledby="sendTitle">
+            <h2 id="sendTitle">Envoyer le devis</h2>
+            <div class="form-grid">
+              <div class="field"><label for="sChannel">Canal</label><select class="form-control" id="sChannel"><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option></select></div>
+              <div class="field"><label for="sRecipient">Destinataire *</label><input class="form-control" id="sRecipient" required maxlength="255" placeholder="client@exemple.ma ou +212…"></div>
+            </div>
+            <p class="form-error" role="alert"></p>
+            <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="submit" class="btn btn-primary">Générer le lien</button></div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/list_page.js"></script>
+  <script src="js/pages/quote_builder.js"></script>
+</body>
+</html>

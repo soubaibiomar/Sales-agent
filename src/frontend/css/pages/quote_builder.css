@@ -1,0 +1,24 @@
+/* Selia — Nouveau devis */
+.qb-grid { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.qb-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.qb-side .form-control { margin-bottom: 10px; }
+.qb-pick { max-height: 300px; overflow-y: auto; }
+#qbCustomerBody tr { cursor: pointer; }
+#qbCustomerBody tr.is-selected td { background: var(--s-olive-50); }
+.qb-editor { min-width: 0; }
+.qb-customer { background: var(--s-olive-50); border: 1px solid var(--s-olive-100); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.qb-banner-name { font-size: 1rem; color: var(--s-text); display: block; }
+.qb-controls { margin-bottom: 14px; }
+.qb-items-title { font-size: 0.95rem; margin: 6px 0 10px; }
+#qbItemsBody .form-control { width: 72px; height: 34px; padding: 0 6px; text-align: center; }
+.qb-add, .qb-remove { height: 30px; padding: 0 10px; font-size: 0.82rem; }
+.qb-totals-note { margin: 12px 0 0; }
+.qb-totals { margin: 12px 0 0 auto; width: min(100%, 340px); display: flex; flex-direction: column; gap: 8px; }
+.qb-totals div { display: flex; justify-content: space-between; font-size: 0.92rem; }
+.qb-totals .grand { font-size: 1.25rem; font-weight: 800; color: var(--s-olive-700); border-top: 1px solid var(--s-border); padding-top: 10px; }
+.qb-discount { color: var(--s-danger); }
+.qb-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--s-border); }
+.qb-link { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.qb-link label { font-size: 0.84rem; font-weight: 600; }
+.qb-link-row { display: flex; gap: 8px; }
+@media (max-width: 1000px) { .qb-grid { grid-template-columns: minmax(0, 1fr); } }

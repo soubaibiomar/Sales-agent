@@ -1,0 +1,12 @@
+/* Selia — Abonnement & quotas */
+.sub-card { margin-top: 18px; }
+.dep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.dep { border: 1px solid var(--s-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--s-surface); }
+.dep strong { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quota-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.quota-list li { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.quota-list .bar-track { margin: 0; height: 12px; }
+.quota-list .bar-fill.warn { background: var(--s-warn); }
+.quota-list .bar-fill.full { background: var(--s-danger); }
+.quota-list .amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) { .quota-list li { grid-template-columns: minmax(0, 1fr) auto; } .quota-list .bar-track { grid-column: 1 / -1; grid-row: 2; } }

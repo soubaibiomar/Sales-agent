@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — État de la plateforme</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/release_console.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>État de la plateforme</h1><p>Disponibilité du service, dépendances et ressources de l'hôte.</p></div><div class="page-actions"><button type="button" class="btn btn-outline" id="btnRefresh" data-icon="arrow">Actualiser</button></div></div>
+        <section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"><p class="data-state" role="status">Chargement…</p></section><section class="card sub-card"><div class="card-header"><h2 class="card-title">Contrôles de disponibilité</h2><span class="card-subtitle" id="checkedAt"></span></div><div class="dep-grid" id="deps"></div></section><section class="card sub-card"><div class="card-header"><h2 class="card-title">Ressources de l'hôte</h2></div><dl class="info-list" id="hardware"><dt>Chargement…</dt></dl></section>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/release_console.js"></script>
+</body>
+</html>

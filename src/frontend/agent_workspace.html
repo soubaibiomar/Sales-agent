@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Espace agents IA</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/agent_workspace.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Espace agents IA</h1><p>Le catalogue des 18 rôles d'agents, leurs outils autorisés et leur activité récente.</p></div><div class="page-actions"></div></div><section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"><p class="data-state" role="status">Chargement…</p></section><div class="chip-row agent-filters" id="groupChips" role="group" aria-label="Filtrer par famille"></div><section class="agent-grid" id="agents" aria-live="polite"></section><section class="card list-card sub-card"><div class="card-header"><h2 class="card-title">Activité récente des agents</h2></div>
+          <div class="table-responsive"><table class="data-table responsive-table"><thead><tr><th>Agent</th><th>Classe d'exécution</th><th>Conversation</th><th>Quand</th></tr></thead>
+          <tbody id="activityRows"><tr><td colspan="4" class="data-state">Chargement…</td></tr></tbody></table></div></section>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/agent_workspace.js"></script>
+</body>
+</html>

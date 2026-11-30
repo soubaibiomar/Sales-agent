@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Observabilité vocale</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/voice_observability.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Observabilité vocale</h1><p>Latence mesurée du pipeline vocal (reconnaissance, modèle, synthèse).</p></div><div class="page-actions"><button type="button" class="btn btn-primary" id="btnBenchmark" data-icon="arrow">Mesurer les étapes locales</button></div></div>
+        <section class="kpi-grid kpi-grid--compact" aria-label="Indicateurs">
+          <article class="kpi-card"><span class="kpi-icon" data-icon="chart"></span><div class="kpi-body"><span class="kpi-label">Tour vocal complet</span><span class="kpi-number" id="kpiTurnLatency">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon kpi-icon--terra" data-icon="arrow"></span><div class="kpi-body"><span class="kpi-label">Annulation sur interruption</span><span class="kpi-number" id="kpiBargeIn">—</span></div></article>
+          <article class="kpi-card"><span class="kpi-icon kpi-icon--sand" data-icon="settings"></span><div class="kpi-body"><span class="kpi-label">Mémoire GPU utilisée</span><span class="kpi-number" id="kpiVRAM">—</span></div></article>
+        </section>
+        <section class="card sub-card">
+          <div class="card-header"><h2 class="card-title">Latence mesurée d'un tour vocal complet</h2><span class="status-pill pill-danger">Objectif 600 ms non atteint</span></div>
+          <ul class="hbars-voice">
+            <li><span>Reconnaissance (faster-whisper)</span><span class="bar-track"><span class="bar-fill" style="width:24%"></span></span><strong>1 591 ms</strong></li>
+            <li><span>Réponse du modèle (qwen3.5:4b)</span><span class="bar-track"><span class="bar-fill t1" style="width:71%"></span></span><strong>4 879 ms</strong></li>
+            <li><span>Synthèse vocale (Piper)</span><span class="bar-track"><span class="bar-fill t2" style="width:4%"></span></span><strong>194 ms</strong></li>
+            <li class="total"><span>Total médian</span><span></span><strong>6 859 ms</strong></li>
+          </ul>
+          <p class="kpi-caption">Mesuré le 24/11/2026 : 6 tours audio→audio (fr, en, ar), i7-13620H, scripts/benchmark_real_voice_turn.py. Relancez le script pour actualiser ce bloc.</p>
+        </section>
+        <section class="card list-card sub-card"><div class="card-header"><h2 class="card-title">Étapes locales mesurées à la demande</h2></div>
+          <div class="table-responsive"><table class="data-table responsive-table"><thead><tr><th>Étape</th><th>Implémentation</th><th class="num">Moyenne</th><th class="num">p95</th><th>Objectif</th><th>Mesure</th></tr></thead>
+          <tbody id="componentTableBody"><tr><td colspan="6" class="data-state">Chargement…</td></tr></tbody></table></div></section>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/voice_observability.js"></script>
+</body>
+</html>

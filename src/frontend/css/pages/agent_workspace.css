@@ -1,0 +1,10 @@
+/* Selia — Espace agents IA */
+.sub-card { margin-top: 18px; }
+.agent-filters { margin: 4px 0 14px; }
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.agent-card { display: flex; flex-direction: column; gap: 8px; }
+.agent-card h3 { font-size: 0.98rem; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.agent-card p { font-size: 0.84rem; color: var(--s-text-2); line-height: 1.45; margin: 0; }
+.tool-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-list code { font-size: 0.72rem; background: var(--s-surface-2); border-radius: 6px; padding: 2px 6px; }
+.agent-grid > .data-state { grid-column: 1 / -1; }

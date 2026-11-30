@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Agent vocal client</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/voice_agent.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Agent vocal client</h1><p>Appels clients avec divulgation IA, vérification par code et transfert vers un conseiller.</p></div><div class="page-actions"></div></div>
+        <div class="voice-layout">
+          <section class="card voice-main" aria-label="Session vocale">
+            <div class="card-header">
+              <div><h2 class="card-title">Session vocale client</h2><span class="voice-status"><span class="status-dot idle" id="statusDot"></span><span id="sessionStatus">En attente de connexion</span></span></div>
+              <button type="button" class="btn btn-outline btn-sm" id="bargeInBtn" disabled>Interrompre</button>
+            </div>
+            <div class="waveform" id="visualizer" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="mic-row"><button type="button" class="mic-btn" id="micBtn" aria-label="Démarrer ou arrêter la session vocale" data-icon="mic"></button></div>
+            <form class="voice-text-turn" id="textTurnForm">
+              <label class="visually-hidden" for="textTurnInput">Phrase du client</label>
+              <input type="text" class="form-control" id="textTurnInput" placeholder="Ou tapez la phrase du client…" disabled>
+              <button type="submit" class="btn btn-outline" id="textTurnBtn" disabled>Envoyer</button>
+            </form>
+            <div class="feed-box" id="conversationFeed" aria-live="polite"><div class="msg system">Appel chiffré et conforme à la loi 09-08. La divulgation légale est enregistrée automatiquement.</div></div>
+          </section>
+          <aside class="card voice-side" aria-label="Paramètres de l'appel">
+            <h2 class="card-title">Paramètres de l'appel</h2>
+            <div class="field"><label for="languageSelect">Langue</label><select class="form-control" id="languageSelect">
+              <option value="fr-FR">Français</option><option value="ar-MA">Arabe (Maroc)</option><option value="ary-Arab">Darija (arabe)</option><option value="ary-Latn">Darija (latin)</option><option value="en-US">Anglais</option></select></div>
+            <div class="field"><label for="callerInput">Numéro appelant</label><input type="text" class="form-control" id="callerInput" value="" placeholder="+212…" autocomplete="off"></div>
+            <div class="field"><label for="otpInput">Vérification de l'identité</label>
+              <div class="otp-row"><input type="text" class="form-control" id="otpInput" placeholder="Code à 6 chiffres" maxlength="6" inputmode="numeric"><button type="button" class="btn btn-outline" id="verifyOtpBtn">Valider</button></div></div>
+            <button type="button" class="btn btn-outline" id="requestOtpBtn" disabled>Envoyer un code au client</button>
+            <p class="cell-sub" id="verificationStatus">Non vérifié : accès au catalogue public uniquement.</p>
+            <button type="button" class="btn btn-accent" id="handoffBtn" disabled>Transférer à un conseiller</button>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/voice_agent.js"></script>
+</body>
+</html>

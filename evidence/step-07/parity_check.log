@@ -1,0 +1,10 @@
+﻿1. Creating fresh isolated database 'fresh_parity_test_db'...
+2. Initializing fresh database with infra/init-db.sql...
+3. Querying catalog schemas and RLS definitions from both databases...
+
+--- Canonical Parity Results ---
+[PASS] All table columns and types match 100% across databases.
+[PASS] Row-level security (ENABLE and FORCE RLS) matches 100% on all tables.
+[PASS] RLS isolation policies match 100% on all tables.
+
+SUCCESS: Canonical Database Parity Verified! infra/init-db.sql is 100% identical to active migration.

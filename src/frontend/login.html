@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Connexion</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/login.css">
+  <script src="js/pages/login.js" defer></script>
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-brand" aria-hidden="true">
+      <span class="selia-logo"><svg width="40" height="40" viewBox="0 0 32 32"><path d="M25 9.5C22.5 6 17.5 5 13 6.2 8.8 7.3 7.3 10.6 9 13c1.4 2 4.6 2.6 8 3" fill="none" stroke="#D0673A" stroke-width="5.2" stroke-linecap="round"/><path d="M15 16c3.4.4 7 1.6 7.6 4.4.6 2.9-2.8 5.4-8 5.6-3.6.2-6.6-.8-8.2-2.4" fill="none" stroke="#5F7A2E" stroke-width="5.2" stroke-linecap="round"/></svg><span class="selia-wordmark">Selia</span></span>
+      <p class="login-tagline">CRM intelligent</p>
+      <h2>Gérez votre activité commerciale en toute simplicité.</h2>
+      <ul class="login-points"><li>Clients &amp; opportunités</li><li>Devis &amp; commandes</li><li>Rendez-vous &amp; analyses</li><li>Assistant IA</li></ul>
+    </section>
+
+    <section class="login-card">
+      <h1>Connexion</h1>
+      <p class="login-sub">Accédez à votre espace avec votre compte professionnel.</p>
+
+      <form id="loginForm" novalidate>
+        <label for="email">Adresse e-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+
+        <label for="password">Mot de passe</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+        <details class="login-advanced">
+          <summary>Plusieurs organisations ?</summary>
+          <label for="tenantId">Identifiant d'organisation (optionnel)</label>
+          <input id="tenantId" name="tenantId" type="text" autocomplete="organization">
+        </details>
+
+        <button type="submit" class="btn-primary login-submit" id="loginSubmit">Se connecter</button>
+      </form>
+
+      <form id="mfaForm" hidden novalidate>
+        <p class="login-sub">Vérification en deux étapes : saisissez le code à 6 chiffres de votre application d'authentification.</p>
+        <label for="mfaCode">Code de vérification</label>
+        <input id="mfaCode" name="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit" class="btn-primary login-submit">Vérifier</button>
+      </form>
+
+      <div id="loginMessage" class="login-message" role="alert" aria-live="assertive"></div>
+    </section>
+  </main>
+</body>
+</html>

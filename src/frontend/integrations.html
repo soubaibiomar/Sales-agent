@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Intégrations</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/integrations.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Intégrations</h1><p>Santé de la file sortante (outbox) et des événements en échec définitif.</p></div><div class="page-actions"><button type="button" class="btn btn-outline" id="btnRefresh" data-icon="arrow">Actualiser</button></div></div>
+        <section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"><p class="data-state" role="status">Chargement…</p></section><section class="card list-card sub-card"><div class="card-header"><h2 class="card-title">Événements en échec définitif (DLQ)</h2></div>
+          <div class="table-responsive"><table class="data-table responsive-table"><thead><tr><th>Événement</th><th>Canal</th><th>Destinataire</th><th class="num">Tentatives</th><th>Dernière erreur</th><th>Créé</th><th></th></tr></thead>
+          <tbody id="dlqRows"><tr><td colspan="7" class="data-state">Chargement…</td></tr></tbody></table></div></section>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/integrations.js"></script>
+</body>
+</html>

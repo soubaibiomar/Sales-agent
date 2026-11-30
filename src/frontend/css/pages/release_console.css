@@ -1,0 +1,9 @@
+/* Selia — État de la plateforme */
+.sub-card { margin-top: 18px; }
+.dep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.dep { border: 1px solid var(--s-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--s-surface); }
+.dep strong { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.info-list { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 10px 16px; margin: 0; }
+.info-list dt { color: var(--s-text-2); font-weight: 600; font-size: 0.86rem; }
+.info-list dd { margin: 0; font-weight: 600; }
+@media (max-width: 640px) { .info-list { grid-template-columns: 1fr; } }

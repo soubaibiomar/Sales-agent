@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — Opérations IA</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/ai_operations_dashboard.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="page-header"><div class="page-title-group"><h1>Opérations IA</h1><p>Mesures réelles des appels aux modèles : latence, débit, jetons et erreurs.</p></div><div class="page-actions"><button type="button" class="btn btn-outline" id="btnRefresh" data-icon="arrow">Actualiser</button></div></div><section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"><p class="data-state" role="status">Chargement…</p></section><section class="card list-card sub-card"><div class="card-header"><h2 class="card-title">Dernières exécutions</h2></div>
+          <div class="table-responsive"><table class="data-table responsive-table"><thead><tr><th>Agent</th><th>Modèle</th><th class="num">Jetons</th><th class="num">1er jeton</th><th class="num">Durée totale</th><th class="num">Débit</th><th>Démarrage</th></tr></thead>
+          <tbody id="execRows"><tr><td colspan="7" class="data-state">Chargement…</td></tr></tbody></table></div></section>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/ai_operations_dashboard.js"></script>
+</body>
+</html>

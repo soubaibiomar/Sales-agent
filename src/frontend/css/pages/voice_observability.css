@@ -1,0 +1,9 @@
+/* Selia — Observabilité vocale */
+.sub-card { margin-top: 18px; }
+.hbars-voice { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.hbars-voice li { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) 90px; gap: 12px; align-items: center; font-size: 0.88rem; }
+.hbars-voice .bar-track { margin: 0; height: 12px; }
+.hbars-voice .bar-fill.t1 { background: var(--s-terra); } .hbars-voice .bar-fill.t2 { background: var(--s-sand); }
+.hbars-voice strong { text-align: right; font-variant-numeric: tabular-nums; }
+.hbars-voice .total { border-top: 1px solid var(--s-border); padding-top: 10px; font-weight: 700; }
+@media (max-width: 640px) { .hbars-voice li { grid-template-columns: minmax(0, 1fr) auto; } .hbars-voice .bar-track { grid-column: 1 / -1; grid-row: 2; } }
