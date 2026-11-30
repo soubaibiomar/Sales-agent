@@ -21,6 +21,24 @@ def _escape(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
+def _thread_stacks():
+    """Current stack of every other live thread: a test blocked in Thread.join() is waiting
+    on one of these (for example the TestClient's event-loop thread)."""
+    import sys
+    import threading
+    import traceback
+    names = {t.ident: t.name for t in threading.enumerate()}
+    me = threading.get_ident()
+    lines = []
+    for ident, frame in sys._current_frames().items():
+        if ident == me:
+            continue
+        lines.append(f"[thread {names.get(ident, ident)}]")
+        for fs in traceback.extract_stack(frame)[-8:]:
+            lines.append(f"  {fs.filename}:{fs.lineno} {fs.name}")
+    return lines
+
+
 def pytest_runtest_logreport(report):
     if not _ON_GITHUB:
         return
@@ -34,7 +52,17 @@ def pytest_runtest_logreport(report):
     text = report.longreprtext or ""
     level = "error" if ("Timeout" in text and "pytest-timeout" in text) else "warning"
     if level == "error":
-        message = text.strip().splitlines()[-40:]
+        # The tail of a timeout traceback is stdlib code; list every frame as file:line so
+        # the test and application lines that led to the block are visible.
+        frames = []
+        for entry in getattr(getattr(report.longrepr, "reprtraceback", None), "reprentries", []) or []:
+            loc = getattr(entry, "reprfileloc", None)
+            if loc is not None:
+                frames.append(f"{loc.path}:{loc.lineno}")
+            else:
+                frames.append(" ".join(str(entry).split())[:160])
+        message = ["frames (outermost first):"] + frames + ["--- tail ---"] + text.strip().splitlines()[-8:]
+        message += ["--- other live threads (innermost 8 frames each) ---"] + _thread_stacks()
     print(f"\n::{level} file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
           f"{_escape(chr(10).join(message))}", flush=True)
 
