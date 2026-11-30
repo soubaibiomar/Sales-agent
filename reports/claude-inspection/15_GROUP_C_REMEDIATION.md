@@ -1,6 +1,6 @@
 # 15 — Group C (security hardening) Remediation Record
 
-- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `c999e87`.
+- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `eee8e60`.
 - **Scope:** remediation group C of report 11.
 
 ## What changed, per finding

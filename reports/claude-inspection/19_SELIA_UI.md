@@ -68,7 +68,7 @@
 - **Not verified:** whether the remaining CI gates (gitleaks, the image build and Trivy) pass is not known yet.
 
 
-## Module pages redesign (2026-11-25, commits afbc7e6 and following)
+## Module pages redesign (2026-11-25, commits a46959a and following)
 
 All 31 pages now use the Selia design and live data.
 

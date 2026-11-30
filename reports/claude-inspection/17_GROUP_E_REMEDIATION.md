@@ -1,6 +1,6 @@
 # 17 — Group E (Frontend) Remediation Record
 
-- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `8e831d2`.
+- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `aac9f96`.
 - **Scope:** remediation group E of report 11: findings **F-20** (frontend was a static mock-up; CSP broke it), **F-32** (UI defects), and the browser half of **F-15** (microphone capture and playback).
 - **Stack decision (report 11, E.1):** the static HTML pages are kept. All inline CSS and JS was moved into files so the backend can send a strict CSP with **no** `'unsafe-inline'` scripts and no nonces. A Next.js rewrite was not attempted.
 

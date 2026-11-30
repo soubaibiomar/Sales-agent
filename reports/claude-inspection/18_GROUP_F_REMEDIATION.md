@@ -1,6 +1,6 @@
 # 18 — Group F (Production Infrastructure) Remediation Record
 
-- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `88d5bf3`.
+- **Branch:** `fix/group-a-p0-remediation`, continuing after commit `b166b5e`.
 - **Scope:** remediation group F of report 11, finding **F-26**: "deployment is local-only: `/ready` hardcoded, no API container, no TLS / reverse proxy, no CI pipeline". It also covers related honesty issues found along the way (F-23 style: invented telemetry).
 
 ## What changed
