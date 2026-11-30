@@ -51,6 +51,7 @@ class TokenPayload(BaseModel):
 
 class TenantSwitchRequest(BaseModel):
     target_tenant_id: str
+    mfa_code: Optional[str] = None  # TOTP of the target-tenant account; MFA is never carried across tenants
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str

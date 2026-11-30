@@ -94,3 +94,20 @@ Granting tenant admins quote approval (owner decision, report 19) therefore also
 - Run: `python -m pytest tests -p no:cacheprovider -q -rfE --timeout=600`.
 - Environment: Windows, Python 3.14, PostgreSQL 16 with migrations up to 020, Ollama, Redis and MinIO up.
 - Result: **939 passed, 0 failed** in 419 s. That is 917 before plus 22 new tests.
+- After the tenant-switch fix (section 7): **940 passed, 0 failed** in 416 s.
+
+## 7. Next roadmap group: C (security hardening), first item
+
+Group A is closed apart from the provider-dependent items in section 5. Groups B to F were remediated earlier (reports 14 to 18). Their remaining open items were listed in those reports. The first code-only one is the tenant-switch defect that report 15 recorded but did not fix.
+
+**`POST /tenants/switch`: defects and fixes**
+
+| Defect | Fix |
+|---|---|
+| It looked up the caller's account in the target tenant while RLS was still bound to the *current* tenant, so as `sales_app_user` it could never find the membership. Every real switch returned 403. | Membership is resolved through the SECURITY DEFINER lookup used by login (`auth_resolve_login_tenants`). The tenant context is bound to the target only after membership is proven. |
+| The new token copied `mfa_verified` from the source session. MFA proven for the tenant-A account therefore unlocked privileged actions for a different account (with a different seed) in tenant B. | MFA is never carried across tenants. The new token is MFA-verified only if a TOTP for the target account is supplied and consumed (`mfa_code`, single-use). |
+| A member with no role in the target tenant silently got `sales_representative` permissions. | Refused with 403 ("No role is assigned to you in the target tenant"). |
+| An unknown tenant returned 404 and a foreign one 403, so tenant IDs could be enumerated. | Unknown, inactive and foreign tenants all return the same 403 (super_admin still sees 404). |
+| The refresh token was issued without a session family, so rotation and reuse detection did not apply. | A family ID is issued, as at login. |
+
+**Test:** a real-PostgreSQL test runs as `sales_app_user` (`test_tenant_switch_works_under_rls_and_never_carries_mfa_across_tenants`). It **fails on the previous code** (403 for a genuine member) and passes now. The existing tenant-isolation tests still pass.

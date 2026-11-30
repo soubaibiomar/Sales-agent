@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.backend.core.database import get_db_session
+from src.backend.core.database import get_db_session, bind_tenant_context, resolve_login_tenants
+from src.backend.core.step_up import consume_totp
 from src.backend.core.security import SecurityService
 from src.backend.core.policy_service import policy_service
 from src.backend.core.auth_middleware import (
@@ -73,75 +74,77 @@ async def switch_tenant(
     db: AsyncSession = Depends(get_db_session)
 ):
     """
-    Switches active tenant for the logged-in user.
-    ZERO-TRUST CHECK: Validates that the user has verified membership in target_tenant_id.
+    Switches the active tenant for the logged-in identity (zero trust).
+
+    * Membership is resolved through the SECURITY DEFINER lookup used by login: under
+      FORCE RLS the current tenant's context cannot see another tenant's users, so the
+      former query never found the membership and the switch could not work as the app role.
+    * The tenant context is bound to the target only after membership is proven.
+    * A member without any role in the target tenant is refused (no default role).
+    * MFA is not carried across tenants: the target account has its own seed. The new
+      token is MFA-verified only when a TOTP for the target account is supplied and
+      consumed; otherwise privileged actions will ask for step-up again.
     """
+    import uuid
     target_tenant_id = req.target_tenant_id
+    denied = HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={"error": "Cross-tenant access denied: You do not have an active membership in the target tenant.",
+                "correlation_id": context.correlation_id})
+    is_super_admin = policy_service.check_permission(context.roles, "*")
 
-    # 1. Verify target tenant exists and is active
-    t_stmt = select(Tenant).where(Tenant.id == target_tenant_id, Tenant.is_active == True)
-    t_res = await db.execute(t_stmt)
-    target_tenant = t_res.scalars().first()
+    if not is_super_admin and target_tenant_id not in await resolve_login_tenants(db, context.email, target_tenant_id):
+        raise denied  # same answer for unknown, inactive or foreign tenants: no enumeration
+
+    await bind_tenant_context(db, target_tenant_id)
+    target_tenant = (await db.execute(
+        select(Tenant).where(Tenant.id == target_tenant_id, Tenant.is_active == True)  # noqa: E712
+    )).scalars().first()
     if not target_tenant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": "Target tenant not found or inactive", "correlation_id": context.correlation_id}
-        )
+        if not is_super_admin:
+            raise denied
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail={"error": "Target tenant not found or inactive", "correlation_id": context.correlation_id})
 
-    # 2. Check user membership in target tenant
-    # Super admins can switch freely; regular users must have a verified user/role record in target tenant
-    is_super_admin = "super_admin" in context.roles
-
-    if not is_super_admin:
-        # Check if user exists in target tenant
-        u_stmt = select(User).where(User.email == context.email, User.tenant_id == target_tenant_id)
-        u_res = await db.execute(u_stmt)
-        target_user = u_res.scalars().first()
-
-        if not target_user or not target_user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "error": "Cross-tenant access denied: You do not have an active membership in the target tenant.",
-                    "correlation_id": context.correlation_id
-                }
-            )
-        effective_user_id = target_user.id
-        effective_mfa_enabled = target_user.mfa_enabled
+    target_user = None
+    if is_super_admin:
+        effective_user_id, effective_mfa_enabled = context.user_id, True
+        mfa_ok = context.mfa_verified  # same platform identity
     else:
-        effective_user_id = context.user_id
-        effective_mfa_enabled = True
+        target_user = (await db.execute(
+            select(User).where(User.email == context.email, User.tenant_id == target_tenant_id)
+        )).scalars().first()
+        if not target_user or not target_user.is_active:
+            raise denied
+        effective_user_id, effective_mfa_enabled = target_user.id, target_user.mfa_enabled
+        mfa_ok = bool(target_user.mfa_enabled and req.mfa_code and await consume_totp(db, target_user, req.mfa_code))
 
-    # 3. Fetch roles in target tenant
-    role_stmt = (
-        select(Role.name)
-        .join(UserRole, UserRole.role_id == Role.id)
+    target_roles = [r[0] for r in (await db.execute(
+        select(Role.name).join(UserRole, UserRole.role_id == Role.id)
         .where(UserRole.user_id == effective_user_id, UserRole.tenant_id == target_tenant_id)
-    )
-    role_res = await db.execute(role_stmt)
-    target_roles = [r[0] for r in role_res.all()]
-    if not target_roles and is_super_admin:
+    )).all()]
+    if not target_roles:
+        if not is_super_admin:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail={"error": "No role is assigned to you in the target tenant.",
+                                        "correlation_id": context.correlation_id})
         target_roles = ["super_admin"]
-    elif not target_roles:
-        target_roles = ["sales_representative"]
 
-    # Load target permissions
-    target_permissions = await policy_service.get_user_permissions_from_db(
-        db, effective_user_id, target_tenant_id
-    )
-
-    # 4. Mint fresh tokens scoped to target tenant
+    target_permissions = await policy_service.get_user_permissions_from_db(db, effective_user_id, target_tenant_id)
+    family_id = str(uuid.uuid4())
     access_token, jti, exp = SecurityService.create_access_token(
         user_id=effective_user_id,
         tenant_id=target_tenant_id,
         email=context.email,
         roles=target_roles,
         permissions=target_permissions,
-        mfa_verified=context.mfa_verified
+        mfa_verified=mfa_ok,
+        family_id=family_id
     )
     refresh_token, _, _ = SecurityService.create_refresh_token(
         user_id=effective_user_id,
-        tenant_id=target_tenant_id
+        tenant_id=target_tenant_id,
+        family_id=family_id
     )
 
     return TokenResponse(
@@ -154,7 +157,7 @@ async def switch_tenant(
             id=effective_user_id,
             tenant_id=target_tenant_id,
             email=context.email,
-            full_name=context.email.split("@")[0],
+            full_name=(target_user.full_name if target_user else context.email.split("@")[0]),
             roles=target_roles,
             mfa_enabled=effective_mfa_enabled,
             is_active=True

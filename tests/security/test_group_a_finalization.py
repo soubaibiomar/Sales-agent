@@ -326,3 +326,92 @@ async def test_voice_confirmed_order_cancellation_goes_through_the_state_machine
         assert r.json()["result"]["reason"] == "DOMAIN_REFUSED"
         async with factory() as s:
             assert (await s.get(SalesOrder, "so_a")).status == "CONFIRMED"
+
+
+# ---------------------------------------------------------------- tenant switch under real RLS (report 15 open bug)
+def test_tenant_switch_works_under_rls_and_never_carries_mfa_across_tenants():
+    import asyncio
+    asyncio.run(_tenant_switch_body(), loop_factory=asyncio.SelectorEventLoop)
+
+
+async def _tenant_switch_body():
+    import uuid
+    from httpx import AsyncClient, ASGITransport
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from src.backend.main import app
+    import src.backend.core.database as db_mod
+    import src.backend.core.auth_middleware as mw
+    from tests.security.test_group_a_p0_regressions import _dev_pg_url
+
+    app_engine, su = create_async_engine(_dev_pg_url("app")), create_async_engine(_dev_pg_url("su"))
+    try:
+        async with app_engine.connect() as c:
+            await c.execute(text("SELECT 1"))
+    except Exception:
+        await app_engine.dispose(); await su.dispose()
+        pytest.skip("Local PostgreSQL not reachable")
+
+    x = uuid.uuid4().hex[:8]
+    ta, tb, tc, tdead = f"t_swA_{x}", f"t_swB_{x}", f"t_swC_{x}", f"t_swD_{x}"
+    email, loner = f"multi_{x}@sw.test", f"loner_{x}@sw.test"
+    seed = SecurityService.generate_totp_secret()
+    users = {"ua": (f"u_swa_{x}", ta, email), "ub": (f"u_swb_{x}", tb, email), "uc": (f"u_swc_{x}", tc, email),
+             "ud": (f"u_swd_{x}", tdead, email), "ul": (f"u_swl_{x}", ta, loner)}
+    try:
+        async with su.begin() as c:
+            for t in (ta, tb, tc, tdead):
+                await c.execute(text("INSERT INTO tenants(id,name,slug,is_active) VALUES (:t,:t,:t,:a)"), {"t": t, "a": t != tdead})
+            for key, (uid, tid, em) in users.items():
+                await c.execute(text("INSERT INTO users(id,tenant_id,email,hashed_password,full_name,mfa_enabled,mfa_secret) "
+                                     "VALUES (:u,:t,:e,'x',:n,:m,:s)"),
+                                {"u": uid, "t": tid, "e": em, "n": key, "m": key == "ub",
+                                 "s": SecurityService.encrypt_mfa_secret(seed) if key == "ub" else None})
+            for key, role in (("ua", "role_tenant_admin"), ("ub", "role_sales_manager"), ("ud", "role_sales_manager"), ("ul", "role_sales_rep")):
+                uid, tid, _ = users[key]
+                await c.execute(text("INSERT INTO user_roles(user_id,role_id,tenant_id) VALUES (:u,:r,:t)"), {"u": uid, "r": role, "t": tid})
+
+        factory = async_sessionmaker(bind=app_engine, class_=AsyncSession, expire_on_commit=False)
+        orig = db_mod.AsyncSessionLocal
+        db_mod.AsyncSessionLocal = factory
+        mw.AsyncSessionLocal = factory
+        try:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                def hdr(key, roles, mfa=True):
+                    uid, tid, em = users[key]
+                    tok, _, _ = SecurityService.create_access_token(uid, tid, em, roles, [], mfa_verified=mfa)
+                    return {"Authorization": f"Bearer {tok}"}
+
+                admin_a = hdr("ua", ["tenant_admin"], mfa=True)
+                # 1. a real member switches (this always failed under RLS before)
+                r = await client.post("/api/v1/tenants/switch", headers=admin_a, json={"target_tenant_id": tb})
+                assert r.status_code == 200, r.text
+                claims = SecurityService.decode_token(r.json()["access_token"])
+                assert claims["tenant_id"] == tb and claims["sub"] == users["ub"][0]
+                assert claims["roles"] == ["sales_manager"]          # roles of the target account, not the source
+                assert claims.get("mfa_verified") is False            # MFA proven in tenant A is not carried over
+                # 2. with the target account's own TOTP, the new session is MFA-verified; the code is single-use
+                code = SecurityService.generate_totp_code(seed)
+                r = await client.post("/api/v1/tenants/switch", headers=admin_a, json={"target_tenant_id": tb, "mfa_code": code})
+                assert SecurityService.decode_token(r.json()["access_token"]).get("mfa_verified") is True
+                r = await client.post("/api/v1/tenants/switch", headers=admin_a, json={"target_tenant_id": tb, "mfa_code": code})
+                assert SecurityService.decode_token(r.json()["access_token"]).get("mfa_verified") is False
+                # 3. non-members, unknown and inactive tenants get the same refusal (no enumeration)
+                for target, who in ((tb, hdr("ul", ["sales_rep"])), (f"t_nope_{x}", admin_a), (tdead, admin_a)):
+                    r = await client.post("/api/v1/tenants/switch", headers=who, json={"target_tenant_id": target})
+                    assert r.status_code == 403 and "Cross-tenant access denied" in r.text, (target, r.text)
+                # 4. a membership without any role is refused instead of getting a default role
+                r = await client.post("/api/v1/tenants/switch", headers=admin_a, json={"target_tenant_id": tc})
+                assert r.status_code == 403 and "No role" in r.text
+        finally:
+            db_mod.AsyncSessionLocal = orig
+            mw.AsyncSessionLocal = orig
+    finally:
+        async with su.begin() as c:
+            for uid, _, _ in users.values():
+                await c.execute(text("DELETE FROM user_roles WHERE user_id=:u"), {"u": uid})
+                await c.execute(text("DELETE FROM users WHERE id=:u"), {"u": uid})
+            for t in (ta, tb, tc, tdead):
+                await c.execute(text("DELETE FROM tenants WHERE id=:t"), {"t": t})
+        await app_engine.dispose()
+        await su.dispose()
