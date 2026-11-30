@@ -1,12 +1,20 @@
 """
 Shared pytest hooks.
 
-On GitHub Actions, every failing or erroring test is also printed as a workflow command
-(`::error ...::`), which GitHub turns into a check-run annotation. Annotations are readable
-through the public REST API without signing in, unlike raw job logs, so CI failures can be
-diagnosed from outside the GitHub UI. Outside GitHub Actions this file changes nothing.
+On GitHub Actions, test failures are also printed as workflow commands, which GitHub turns
+into check-run annotations. Annotations are readable through the public REST API without
+signing in, unlike raw job logs, so CI failures can be diagnosed from outside the GitHub UI.
+
+GitHub keeps at most 10 annotations of each level per step, so:
+  * each failing test is a `::warning` (the first 10 keep their traceback tail);
+  * one `::error` at the end lists every failed test with its duration, plus the slowest
+    tests of the run, so a test killed by --timeout is always visible.
+Outside GitHub Actions this file changes nothing.
 """
 import os
+
+_ON_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+_durations = []
 
 
 def _escape(text: str) -> str:
@@ -14,9 +22,23 @@ def _escape(text: str) -> str:
 
 
 def pytest_runtest_logreport(report):
-    if os.environ.get("GITHUB_ACTIONS") != "true" or not report.failed:
+    if not _ON_GITHUB:
+        return
+    _durations.append((report.duration, report.nodeid, report.when))
+    if not report.failed:
         return
     path, lineno = report.location[0], report.location[1]
     message = report.longreprtext.strip().splitlines()[-12:] if report.longreprtext else ["failed"]
-    print(f"\n::error file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
+    print(f"\n::warning file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
           f"{_escape(chr(10).join(message))}", flush=True)
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    if not _ON_GITHUB:
+        return
+    failed = terminalreporter.stats.get("failed", []) + terminalreporter.stats.get("error", [])
+    lines = [f"{len(failed)} failed/errored test(s), exit status {int(exitstatus)}:"]
+    lines += [f"  {r.duration:7.1f}s  {r.nodeid} ({r.when})" for r in failed]
+    lines.append("Slowest phases:")
+    lines += [f"  {d:7.1f}s  {n} ({w})" for d, n, w in sorted(_durations, reverse=True)[:10]]
+    print(f"\n::error title=pytest summary::{_escape(chr(10).join(lines))}", flush=True)
