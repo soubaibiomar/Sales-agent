@@ -5,12 +5,13 @@ and noisy-neighbor policy enforcement.
 (Controls 05-07, 33-35, 42-43, 49; Invariants 2, 4)
 """
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Body, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Body, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission, require_privileged_mfa
+from src.backend.core.policy_service import policy_service
 from src.backend.domains.saas.service import SaaSAdminService, QuotaExhaustedError
 
 router = APIRouter(prefix="/saas", tags=["SaaS Administration"])
@@ -88,11 +89,27 @@ async def adjust_tenant_quotas(
     _mfa: SecurityContext = Depends(require_privileged_mfa),
     db: AsyncSession = Depends(get_db_session)
 ):
-    """Allows tenant administrators (step-up MFA) to customise resource quotas.
-    Previously any authenticated user of the tenant could raise its own token, voice,
-    API and seat limits, bypassing the plan."""
+    """Tenant administrators (step-up MFA) may tune their quotas only *within* their plan:
+    any value up to the plan ceiling. Raising a limit above the plan is a billing decision
+    reserved to the platform operator (super_admin). Quotas are paid entitlements and also
+    protect the shared GPU from noisy neighbours, so a tenant can never lift its own cap."""
     service = SaaSAdminService(db, ctx.tenant_id)
     sub = await service.get_or_create_subscription()
+
+    is_platform_operator = "*" in (ctx.permissions or []) or policy_service.check_permission(ctx.roles, "*")
+    if not is_platform_operator:
+        ceilings = SaaSAdminService.PLAN_PROFILES.get(sub.plan_id, SaaSAdminService.PLAN_PROFILES["professional"])
+        above = [field for field in ("monthly_token_limit", "monthly_voice_minutes_limit", "monthly_api_call_limit", "max_seats")
+                 if getattr(payload, field) is not None and getattr(payload, field) > ceilings[field]]
+        if above:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "error": "Ces limites dépassent votre offre. Pour les augmenter, changez d'offre ou contactez l'équipe Selia.",
+                    "above_plan": above,
+                    "plan_ceilings": {f: ceilings[f] for f in above},
+                },
+            )
 
     if payload.monthly_token_limit is not None:
         sub.monthly_token_limit = payload.monthly_token_limit

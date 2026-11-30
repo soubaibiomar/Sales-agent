@@ -1,5 +1,6 @@
 /* Selia — Abonnement & quotas: plan, period and monthly consumption; quota adjustment is
- * reserved to tenant admins with step-up MFA (enforced server-side). */
+ * reserved to tenant admins with step-up MFA, and only up to the plan ceiling; raising a
+ * limit above the plan is platform-only (all enforced server-side). */
 (function () {
   'use strict';
   const V = window.SalesViews, L = window.SeliaList;

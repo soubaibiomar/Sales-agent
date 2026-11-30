@@ -122,7 +122,13 @@ All 31 pages now use the Selia design and live data.
 - **Tests:** `tests/security/test_selia_ui.py` covers all of the above.
 
 ### Still open / decisions for the owner
-- **Quota policy:** should a tenant admin be allowed to raise their own plan limits at all (billing policy), or should only the platform do it?
-- **Quote approvals:** should tenant admins be able to approve quotes (`quotes:approve`)? Today only sales managers can.
+- **Quota policy (decided by the owner, 2026-11-25): raising is platform-only.**
+  - A tenant admin (`saas:manage` + step-up MFA) can set each limit anywhere up to their plan's ceiling, for example lower the seats or cap AI tokens.
+  - Any value above the plan ceiling returns **403** with the ceilings, unless the caller is the platform operator (`super_admin`).
+  - Why: quotas are paid entitlements, and the AI and voice quotas also protect the single shared GPU from noisy neighbours.
+- **Quote approvals (decided by the owner): tenant admins now have `quotes:approve`.**
+  - The existing safeguards still apply: a requester can never approve their own quote, and a tenant admin approval needs step-up MFA.
+  - Note: the same permission also gates credit notes and refund approval, so tenant admins gain those too. Refunds still require MFA.
 - **Unauthenticated-for-role mutations left as is:** `/analytics/aggregate` and the alert acknowledge/resolve endpoints only require authentication. They are low risk, but they could be restricted to ops roles.
 - Full suite after the module redesign: **911 passed** (python -m pytest -q, 307 s).
+- Full suite after the quota and approval decisions: **917 passed** (python -m pytest -q, 360 s, Python 3.14, Windows).

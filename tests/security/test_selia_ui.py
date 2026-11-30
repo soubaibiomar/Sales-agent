@@ -185,3 +185,63 @@ async def test_agent_activity_route_is_not_shadowed_by_role_lookup():
     assert r.status_code == 401  # reaches the activity endpoint's auth, not "role 'activity' not found"
     src = read(ROOT / "src" / "backend" / "api" / "agent_ecosystem.py")
     assert src.index('@router.get("/activity"') < src.index('@router.get("/{role_id}"')
+
+
+# ---------------------------------------------------------------- owner decisions (quotas, approvals)
+def _ctx(roles, perms=()):
+    from types import SimpleNamespace
+    return SimpleNamespace(tenant_id="t1", user_id="u1", roles=list(roles), permissions=list(perms), correlation_id="c")
+
+
+class _FakeDb:
+    def __init__(self, sub):
+        self.sub, self.committed = sub, False
+
+    async def commit(self):
+        self.committed = True
+
+
+def _sub(plan="starter"):
+    from types import SimpleNamespace
+    from src.backend.domains.saas.service import SaaSAdminService as S
+    p = S.PLAN_PROFILES[plan]
+    return SimpleNamespace(plan_id=plan, **{k: p[k] for k in ("monthly_token_limit", "monthly_voice_minutes_limit", "monthly_api_call_limit", "max_seats")})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("roles,payload,allowed", [
+    (["tenant_admin"], {"max_seats": 3}, True),            # lowering within the plan
+    (["tenant_admin"], {"max_seats": 5}, True),            # back up to the plan ceiling
+    (["tenant_admin"], {"max_seats": 6}, False),           # above the starter ceiling (5)
+    (["tenant_admin"], {"monthly_token_limit": 2_000_000}, False),
+    (["super_admin"], {"max_seats": 500}, True),           # platform operator may raise
+])
+async def test_tenant_admin_cannot_raise_quotas_above_plan(monkeypatch, roles, payload, allowed):
+    from fastapi import HTTPException
+    from src.backend.api import saas_admin
+    sub = _sub("starter")
+
+    async def fake_get(self, plan_id="professional"):
+        return sub
+    monkeypatch.setattr(saas_admin.SaaSAdminService, "get_or_create_subscription", fake_get)
+    db = _FakeDb(sub)
+    req = saas_admin.QuotaAdjustmentRequest(**payload)
+    if allowed:
+        out = await saas_admin.adjust_tenant_quotas(req, _ctx(roles), _ctx(roles), db)
+        assert out["status"] == "SUCCESS" and db.committed
+        for k, v in payload.items():
+            assert getattr(sub, k) == v
+    else:
+        before = dict(vars(sub))
+        with pytest.raises(HTTPException) as exc:
+            await saas_admin.adjust_tenant_quotas(req, _ctx(roles), _ctx(roles), db)
+        assert exc.value.status_code == 403 and not db.committed and vars(sub) == before
+
+
+def test_tenant_admin_can_approve_quotes_but_self_approval_stays_blocked():
+    from src.backend.core.policy_service import DEFAULT_ROLE_PERMISSIONS as R
+    assert "quotes:approve" in R["tenant_admin"]
+    src = read(ROOT / "src" / "backend" / "domains" / "approvals" / "service.py")
+    assert "approval.requested_by_user_id == approver_user_id" in src and "SelfApprovalProhibitedError" in src
+    # tenant admins still need step-up MFA to approve
+    assert '"tenant_admin" in roles' in src and "MfaRequiredForApprovalError" in src

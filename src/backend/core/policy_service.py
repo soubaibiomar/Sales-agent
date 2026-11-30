@@ -22,7 +22,8 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "workflows:read", "workflows:manage", "notifications:manage", "integrations:manage",
         # F-34: domain permissions required by the API (previously super_admin only)
         "crm:read", "crm:write", "inventory:manage", "orders:manage", "procurement:manage", "procurement:read",
-        "quotes:create", "saas:manage",  # read/create what admins manage; saas:manage = quota adjustment (MFA)
+        "quotes:create", "quotes:approve",  # owner of a small tenant must be able to approve; self-approval is blocked
+        "saas:manage",  # saas:manage = tune quotas within the plan ceiling (MFA); raising above it is platform-only
         "logistics:read", "logistics:manage", "scheduling:read", "scheduling:manage",
         "support:read", "support:manage", "ai:agents", "ai:copilot", "ai:manage", "ai:rag",
         "ai:tools", "voice:copilot"
