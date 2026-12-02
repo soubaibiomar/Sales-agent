@@ -31,8 +31,11 @@ MAX_9B_CONTEXT_TOKENS = 4096
 # is free, but up to ~70-90+ s for 9B under memory pressure (16 GB host, ~0.4 GB free
 # during the full test run). 9B is only used for background reasoning, so it gets a
 # longer budget; interactive 4B turns keep 60 s.
+# Local pipeline measurements (2026-11-30 / 2026-12-02, evidence/local-pipeline): a cold 9B
+# load took 130 s on an otherwise idle host and exceeded 180 s right after a reboot (empty
+# page cache, dev + test stacks running). The background-only 9B budget is therefore 300 s.
 DEFAULT_GENERATION_TIMEOUT_S = 60.0
-COLD_START_TIMEOUT_S = 180.0
+COLD_START_TIMEOUT_S = 300.0
 
 
 class ModelUnavailableError(RuntimeError):

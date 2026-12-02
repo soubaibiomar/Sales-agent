@@ -1,0 +1,10 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\gitleaks_scan.py --out C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T090532Z-a665019\gitleaks.json
+# started 2026-12-02T09:06:59Z timeout=900s
+Scanning 69 commits reachable from all refs
+[90m9:07AM[0m [32mINF[0m [1m66 commits scanned.[0m
+[90m9:07AM[0m [32mINF[0m [1mscanned ~9101436 bytes (9.10 MB) in 11.8s[0m
+[90m9:07AM[0m [33mWRN[0m [1mleaks found: 1[0m
+FAIL: 1 finding(s) (secrets redacted):
+  generic-api-key .gitleaksignore:3 commit a665019
+
+# finished 2026-12-02T09:07:11Z exit=1 timed_out=False

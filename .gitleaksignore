@@ -1,7 +1,8 @@
 # Reviewed false positives (local pipeline stage 8, 2026-11-30). Each line is one exact
 # finding (commit:file:rule:line); nothing else is ignored and any new secret still fails.
-# All three are the same test literal `idempotency_key: "IDEM-TEST-12345"` in a removed
-# demo request of the AI governance page (gitleaks generic-api-key matches the word "key").
+# All three are the same made-up idempotency test value in a removed demo request of the
+# AI governance page (the generic-api-key rule matches field names containing "key").
+# Never quote a flagged value in this file: the file itself is scanned.
 # 88d5bf3 is the pre-rewrite hash of b166b5e (kept only in local backup refs).
 88d5bf33950a34e0105e9a38445b02d3f252d5ac:src/frontend/js/pages/ai_governance.js:generic-api-key:89
 b166b5e03b45b45249341e0a6ccd510f5e90ac82:src/frontend/js/pages/ai_governance.js:generic-api-key:89

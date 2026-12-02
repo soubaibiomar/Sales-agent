@@ -60,7 +60,9 @@ def test_environments_are_isolated():
 def test_test_database_target_is_configurable_and_defaults_to_dev():
     src = read("tests/pg_target.py")
     assert 'os.environ.get("SELIA_TEST_PG_PORT", "5432")' in src and 'os.environ.get("SELIA_TEST_PG_DB", "sales_ai_db")' in src
-    hits = subprocess.run(["git", "grep", "-l", "127.0.0.1:5432/sales_ai_db", "--", "tests"], cwd=ROOT,
+    # every real-database test goes through tests/pg_target.py (which documents the default)
+    hits = subprocess.run(["git", "grep", "-l", "127.0.0.1:5432/sales_ai_db", "--", "tests",
+                           ":!tests/pg_target.py", ":!tests/security/test_local_pipeline_guards.py"], cwd=ROOT,
                           capture_output=True, text=True).stdout.split()
     assert hits == [], hits
 

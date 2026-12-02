@@ -1,0 +1,5 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe -m pip_audit -r requirements.txt --progress-spinner off
+# started 2026-12-02T09:06:31Z timeout=900s
+No known vulnerabilities found
+
+# finished 2026-12-02T09:06:59Z exit=0 timed_out=False
