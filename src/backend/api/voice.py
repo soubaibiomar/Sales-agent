@@ -23,7 +23,7 @@ from src.backend.core.auth_middleware import (
 )
 from src.backend.core.config import settings
 from src.backend.core.auth_middleware import security_bearer, get_correlation_id
-from src.backend.core.database import bind_tenant_context
+from src.backend.core.database import bind_tenant_context, resolve_channel_tenant
 from src.backend.core.step_up import verify_user_totp
 from src.backend.models.entities import TenantChannelIntegration
 from src.backend.voice.service import VoiceSessionService, VoiceSessionNotFoundError
@@ -664,11 +664,18 @@ async def _verify_telephony_request(request: Request, db: AsyncSession) -> tuple
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Signed telephony callback required (signature, timestamp and called number).")
 
-    integration = (await db.execute(select(TenantChannelIntegration).where(and_(
-        TenantChannelIntegration.channel_type == "VOICE_SIP",
-        TenantChannelIntegration.provider_asset_id == str(called_number),
-        TenantChannelIntegration.is_active.is_(True)
-    )))).scalars().first()
+    # FORCE RLS (migration 021): resolve the number's owner via the SECURITY DEFINER lookup,
+    # bind that tenant, then read its integration under RLS.
+    owner = await resolve_channel_tenant(db, "VOICE_SIP", str(called_number))
+    integration = None
+    if owner and owner[1]:
+        await bind_tenant_context(db, owner[0])
+        integration = (await db.execute(select(TenantChannelIntegration).where(and_(
+            TenantChannelIntegration.tenant_id == owner[0],
+            TenantChannelIntegration.channel_type == "VOICE_SIP",
+            TenantChannelIntegration.provider_asset_id == str(called_number),
+            TenantChannelIntegration.is_active.is_(True)
+        )))).scalars().first()
     secret = integration.webhook_secret if integration else None
     if not integration or not secret:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown or unconfigured telephony number.")

@@ -200,7 +200,8 @@ class OllamaProvider(BaseModelProvider):
         target_model = model or "embeddinggemma:latest"
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
-                resp = await client.post(f"{self.base_url}/api/embed", json={"model": target_model, "input": texts})
+                resp = await client.post(f"{self.base_url}/api/embed", json={"model": target_model, "input": texts,
+                                                  "options": {"num_gpu": 0}})  # embeddings on CPU (AGENTS.md 1.9)
                 resp.raise_for_status()
                 vectors = resp.json().get("embeddings") or []
         except Exception as exc:  # noqa: BLE001

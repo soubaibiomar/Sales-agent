@@ -209,6 +209,7 @@ async def carrier_tracking_webhook(
     from src.backend.core.config import settings
     from src.backend.core.database import bind_tenant_context
     from src.backend.models.entities import TenantChannelIntegration
+    await bind_tenant_context(db, x_tenant_id)  # RLS (migration 021): read this tenant's secret only
     integration = (await db.execute(_select(TenantChannelIntegration).where(_and(
         TenantChannelIntegration.channel_type == f"CARRIER_{carrier_code.upper()}",
         TenantChannelIntegration.tenant_id == x_tenant_id,

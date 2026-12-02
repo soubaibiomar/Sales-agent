@@ -1,0 +1,50 @@
+# Ephemeral STAGING overlay used by pipeline stage 20 (local deployment verification).
+# Same stack and hardening as local production (docker-compose.prod.yml) but: its own
+# project/containers/network, tmpfs data (nothing persists, nothing to delete), throwaway
+# secrets generated per run outside the repository, and the proxy on 127.0.0.1:18443.
+services:
+  sales-ai-postgres:
+    container_name: selia-staging-postgres
+    ports: !reset []
+    volumes: !override []
+    tmpfs:
+      - /var/lib/postgresql/data:size=1g
+  sales-ai-redis:
+    container_name: selia-staging-redis
+    ports: !reset []
+    volumes: !override []
+    tmpfs: ["/data"]
+  sales-ai-minio:
+    container_name: selia-staging-minio
+    ports: !reset []
+    volumes: !override []
+    tmpfs: ["/data"]
+  sales-ai-migrate:
+    container_name: selia-staging-migrate
+    build: !reset null
+  sales-ai-api:
+    container_name: selia-staging-api
+    environment:
+      HF_HUB_OFFLINE: "1"
+    volumes: !override
+      - ${PIPER_VOICES_HOST_DIR:?set PIPER_VOICES_HOST_DIR}:/models/piper-voices:ro
+      - ${HF_CACHE_HOST_DIR:?set HF_CACHE_HOST_DIR}:/models/huggingface/hub:ro
+  sales-ai-worker:
+    container_name: selia-staging-worker
+  sales-ai-proxy:
+    container_name: selia-staging-proxy
+    ports: !override
+      - "127.0.0.1:18443:443"
+    volumes: !override
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs: ["/data", "/config"]
+  sales-ai-prometheus:
+    container_name: selia-staging-prometheus
+    volumes: !override
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+    tmpfs: ["/prometheus"]
+
+networks:
+  sales_ai_internal:
+    name: selia_staging_internal

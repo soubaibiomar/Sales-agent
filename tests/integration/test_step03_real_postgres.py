@@ -44,18 +44,19 @@ from src.backend.models.entities import (
 from src.backend.domains.conversations.service import ConversationService
 from src.backend.domains.conversations.outbox import OutboxService, OutboxStatus, OutboxWorkerDaemon
 from src.backend.integrations.base import NormalizedInboundEvent
+from tests.pg_target import PG_TARGET
 
-PG_REAL_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_REAL_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 def _admin_conn_str() -> str:
     """Superuser connection for test setup/teardown only; the app role cannot delete tenants (F-12)."""
     import re
     from pathlib import Path
     compose = (Path(__file__).resolve().parents[2] / "infra" / "docker-compose.yml").read_text(encoding="utf-8")
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", compose).group(1)
-    return f"postgresql://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql://postgres:{pw}@{PG_TARGET}"
 
 
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 @pytest.fixture(scope="module")
 def seed_real_pg_tenant():
@@ -875,6 +876,9 @@ async def test_real_pg_crit01_deactivated_integration_rejected_403(seed_real_pg_
 
     with psycopg.connect(PG_SYNC_CONN) as conn:
         with conn.cursor() as cur:
+            # tenant_channel_integrations is under FORCE RLS (migration 021): seed inside the
+            # tenant's context, as the fixture above and the application do.
+            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
             cur.execute(
                 "INSERT INTO tenant_channel_integrations (id, tenant_id, channel_type, provider_asset_id, webhook_secret, is_active) VALUES (%s, %s, %s, %s, %s, %s);",
                 (f"tci_{uuid.uuid4().hex[:8]}", tenant_id, "WHATSAPP", deact_asset, settings.whatsapp_webhook_secret, False)

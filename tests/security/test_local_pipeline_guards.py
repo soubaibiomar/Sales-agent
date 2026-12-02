@@ -1,0 +1,81 @@
+"""
+Guards for the owner's fully local CI/CD decision (2026-11-30) and the defects the local
+pipeline found on its first runs.
+"""
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_hosted_workflow_is_manual_only():
+    ci = read(".github/workflows/ci.yml")
+    on_block = ci.split("\non:", 1)[1].split("\njobs:", 1)[0]
+    assert "workflow_dispatch" in on_block
+    assert not re.search(r"^\s+(push|pull_request|schedule)\s*:", on_block, re.M)
+
+
+def test_local_pipeline_stages_have_timeouts_and_run_the_whole_suite():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("selia_local", ROOT / "scripts" / "local" / "selia_local.py")
+    mod = importlib.util.module_from_spec(spec)
+    import sys
+    sys.modules["selia_local"] = mod   # dataclasses resolve their module through sys.modules
+    spec.loader.exec_module(mod)
+    nums = [s.num for s in mod.STAGES]
+    assert nums == list(range(1, 21))                      # 20 executed stages + the final report (21)
+    assert all(0 < s.timeout <= 3600 for s in mod.STAGES)
+    keys = {s.key for s in mod.STAGES}
+    assert {"regression", "ollama", "rag", "voice", "gitleaks", "trivy", "sbom", "staging", "exploits"} <= keys
+    runner = read("scripts/local/checks/run_pytest.py")
+    cmd = runner[runner.index("cmd = ["):runner.index("]", runner.index("cmd = ["))]
+    pytest_args = cmd.split('"pytest",', 1)[1]          # `python -m pytest` itself is fine
+    for forbidden in ('"-k"', '"-m"', "--deselect", "--ignore", "skip"):
+        assert forbidden not in pytest_args, forbidden
+    # a skipped mandatory test is not evidence
+    assert 'outcome != "passed"' in read("scripts/local/checks/common.py") or "c[1] != \"passed\"" in read("scripts/local/checks/common.py")
+
+
+def test_environments_are_isolated():
+    test = read("infra/docker-compose.test.yml")
+    assert "selia_test_internal" in test and test.count("tmpfs:") == 3
+    assert set(re.findall(r'"(\d+\.\d+\.\d+\.\d+):\d+:\d+"', test)) == {"127.0.0.1"}
+    prod = read("infra/docker-compose.prod.yml")
+    assert "selia_prod_internal" in prod and "selia_prod_pg:/var/lib/postgresql/data" in prod
+    for svc in ("sales-ai-postgres", "sales-ai-redis", "sales-ai-minio"):
+        block = prod.split(f"  {svc}:", 1)[1].split("\n  sales-ai-", 1)[0]
+        assert "ports: !reset []" in block, svc
+    assert re.findall(r'- "([\d.]+):\d+:\d+"', prod) == ["127.0.0.1", "127.0.0.1"]
+    staging = read("infra/docker-compose.staging.yml")
+    assert "selia_staging_internal" in staging and "127.0.0.1:18443:443" in staging
+    ignored = subprocess.run(["git", "check-ignore", "-q", "infra/selia-prod.env"], cwd=ROOT).returncode == 0
+    assert ignored, "production secrets file must be gitignored"
+
+
+def test_test_database_target_is_configurable_and_defaults_to_dev():
+    src = read("tests/pg_target.py")
+    assert 'os.environ.get("SELIA_TEST_PG_PORT", "5432")' in src and 'os.environ.get("SELIA_TEST_PG_DB", "sales_ai_db")' in src
+    hits = subprocess.run(["git", "grep", "-l", "127.0.0.1:5432/sales_ai_db", "--", "tests"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.split()
+    assert hits == [], hits
+
+
+def test_embeddings_run_on_cpu():
+    """AGENTS.md 1.9: auxiliary models (embeddings) must not take GPU VRAM from the LLM."""
+    for rel in ("src/ai/rag/service.py", "src/ai/providers/ollama_provider.py"):
+        src = read(rel)
+        call = src[src.index("/api/embed"):src.index("/api/embed") + 400]
+        assert '"num_gpu": 0' in call, rel
+
+
+def test_gitleaks_scans_the_whole_reachable_history():
+    src = read("scripts/local/checks/gitleaks_scan.py")
+    assert "--log-opts=--all" in src and "--redact" in src and '"--network", "none"' in src
+    ignore = read(".gitleaksignore")
+    entries = [l for l in ignore.splitlines() if l.strip() and not l.startswith("#")]
+    assert all(re.fullmatch(r"[0-9a-f]{40}:[^:]+:[a-z-]+:\d+", e) for e in entries), "only exact fingerprints"

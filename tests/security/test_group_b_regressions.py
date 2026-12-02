@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from sqlalchemy.pool import StaticPool
 
 from src.backend.models.entities import Base, Tenant, Warehouse, InventoryItem, StockReservation, OutboxEvent
+from tests.pg_target import PG_TARGET
 
 
 # ---------------------------------------------------------------- F-16
@@ -144,7 +145,7 @@ async def test_f19_worker_never_marks_unsent_events_delivered():
 def _su_url():
     root = Path(__file__).resolve().parents[2]
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", (root / "infra/docker-compose.yml").read_text(encoding="utf-8")).group(1)
-    return f"postgresql+psycopg://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql+psycopg://postgres:{pw}@{PG_TARGET}"
 
 
 def test_f11_f28_database_constraints():

@@ -42,12 +42,32 @@ class MigrationError(RuntimeError):
     pass
 
 
+def file_checksum(path: Path) -> str:
+    """SHA-256 of the migration text with line endings normalised to LF. Git checks files out
+    with CRLF on Windows (core.autocrlf) and LF elsewhere; hashing raw bytes made the same,
+    unchanged migration look "changed after it was applied" depending on the checkout (and
+    on whether the release image was built from a Windows working tree). Any real content
+    change still changes the checksum."""
+    return hashlib.sha256(path.read_bytes().replace(CRLF, LF)).hexdigest()
+
+
+CRLF, LF = bytes([13, 10]), bytes([10])
+
+
+def checksum_variants(path: Path) -> set:
+    """Checksums under which an unchanged file may have been recorded: the canonical (LF)
+    one, and raw-byte hashes of the same content with LF or CRLF line endings (databases
+    migrated before normalisation, from Windows or Linux checkouts)."""
+    lf = path.read_bytes().replace(CRLF, LF)
+    return {hashlib.sha256(lf).hexdigest(), hashlib.sha256(lf.replace(LF, CRLF)).hexdigest()}
+
+
 def discover(directory: Path = MIGRATIONS_DIR) -> List[Tuple[str, Path, str]]:
     found = []
     for path in sorted(directory.iterdir()):
         m = FILE_PATTERN.match(path.name)
         if m:
-            found.append((m.group(1), path, hashlib.sha256(path.read_bytes()).hexdigest()))
+            found.append((m.group(1), path, file_checksum(path)))
     versions = [v for v, _, _ in found]
     if len(set(versions)) != len(versions):
         raise MigrationError("duplicate migration version numbers")
@@ -99,8 +119,12 @@ def migrate(url: str, app_password: Optional[str] = None, baseline: Optional[str
             done = applied(conn)
             for version, path, checksum in files:
                 if version in done:
-                    if done[version][1] != checksum:
+                    if done[version][1] not in checksum_variants(path):
                         raise MigrationError(f"{path.name} changed after it was applied (checksum mismatch)")
+                    if done[version][1] != checksum:
+                        # recorded before line-ending normalisation: same content, record the
+                        # canonical checksum so future comparisons are exact
+                        conn.execute("UPDATE schema_migrations SET checksum=%s WHERE version=%s", (checksum, version))
                     continue
                 if baseline and version <= baseline:
                     conn.execute("INSERT INTO schema_migrations(version, filename, checksum) VALUES (%s,%s,%s)",

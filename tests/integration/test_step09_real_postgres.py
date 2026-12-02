@@ -29,9 +29,10 @@ if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from src.backend.models.entities import AgentDefinition, AgentExecutionLog, CopilotBrief, AgentEvaluation
+from tests.pg_target import PG_TARGET
 
-PG_ASYNC_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_ASYNC_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 STEP09_TABLES = [
     "agent_definitions",
@@ -49,7 +50,7 @@ def real_pg09_tenants():
     ct_alpha = f"ct_pg09_alpha_{uuid.uuid4().hex[:8]}"
     c_alpha = f"c_pg09_alpha_{uuid.uuid4().hex[:8]}"
 
-    admin_conn_str = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
+    admin_conn_str = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
     with psycopg.connect(admin_conn_str, autocommit=True) as conn:
         with conn.cursor() as cur:
             # Create tenants
@@ -86,7 +87,7 @@ def real_pg09_tenants():
 
 def test_step09_tables_have_force_rls_enabled():
     """Validates that all 4 Step 09 tables have ROW LEVEL SECURITY enabled and forced."""
-    admin_conn_str = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
+    admin_conn_str = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
     with psycopg.connect(admin_conn_str) as conn:
         with conn.cursor() as cur:
             for tbl in STEP09_TABLES:

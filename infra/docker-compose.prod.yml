@@ -1,0 +1,58 @@
+# LOCAL PRODUCTION overlay (owner decision 2026-11-30: fully local, not public).
+#
+#   docker compose -p selia-prod -f infra/docker-compose.yml -f infra/docker-compose.stack.yml \
+#                  -f infra/docker-compose.prod.yml --env-file infra/selia-prod.env up -d --no-build
+#
+# Normally driven by scripts/local/deploy.ps1, which only deploys an ACCEPTED pipeline run.
+#   * Own project, containers, network and PERSISTENT named volumes (selia_prod_*): never
+#     shared with development (project "infra", sales_ai_db on :5432) or test (selia-test).
+#   * No host ports for PostgreSQL, Redis, MinIO, the API or Prometheus: only the TLS proxy
+#     is published, and only on 127.0.0.1 (https://localhost:8443). No LAN, no tunnel.
+#   * Images are pinned by the deploy script (APP_IMAGE=selia/sales-ai-platform:<commit>);
+#     production never builds.
+#   * Inference is the shared local Ollama on the host GPU; the speech models are mounted
+#     read-only from the host.
+services:
+  sales-ai-postgres:
+    container_name: selia-prod-postgres
+    ports: !reset []
+    volumes: !override
+      - selia_prod_pg:/var/lib/postgresql/data
+  sales-ai-redis:
+    container_name: selia-prod-redis
+    ports: !reset []
+    volumes: !override
+      - selia_prod_redis:/data
+  sales-ai-minio:
+    container_name: selia-prod-minio
+    ports: !reset []
+    volumes: !override
+      - selia_prod_minio:/data
+  sales-ai-migrate:
+    container_name: selia-prod-migrate
+    build: !reset null
+  sales-ai-api:
+    container_name: selia-prod-api
+    environment:
+      HF_HUB_OFFLINE: "1"   # use the mounted model cache, never download at runtime
+    volumes: !override
+      - ${PIPER_VOICES_HOST_DIR:?set PIPER_VOICES_HOST_DIR}:/models/piper-voices:ro
+      - ${HF_CACHE_HOST_DIR:?set HF_CACHE_HOST_DIR}:/models/huggingface/hub:ro
+  sales-ai-worker:
+    container_name: selia-prod-worker
+  sales-ai-proxy:
+    container_name: selia-prod-proxy
+    ports: !override
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8080:80"
+  sales-ai-prometheus:
+    container_name: selia-prod-prometheus
+
+networks:
+  sales_ai_internal:
+    name: selia_prod_internal
+
+volumes:
+  selia_prod_pg:
+  selia_prod_redis:
+  selia_prod_minio:

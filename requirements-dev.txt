@@ -5,6 +5,9 @@ openpyxl==3.1.5
 pytest==9.1.1
 pytest-asyncio==1.4.0
 pytest-timeout==2.4.0
+# Local pipeline stage 11: real MinIO (S3 API) integration probe
+boto3==1.43.100
+botocore==1.43.100
 # Security gates used by CI (not installed in the inspected environment)
 pip-audit
 bandit
