@@ -734,21 +734,26 @@ async def telephony_inbound_webhook(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing caller identifier.")
 
     try:
-        call_rate_limiter.acquire_call_slot(caller_id)
+        await call_rate_limiter.acquire_call_slot_shared(tenant_id, caller_id)
     except CallRateLimitExceededError as e:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
 
-    await bind_tenant_context(db, tenant_id)
-    service = VoiceSessionService(db)
-    session = await service.create_session(
-        tenant_id=tenant_id,
-        voice_mode="CUSTOMER",
-        channel_type="SIP",
-        caller_identifier=caller_id,
-        language="fr-FR",
-        recording_consent=False  # off by default until explicit consent is captured (SAI-04)
-    )
-    await db.commit()
+    try:
+        await bind_tenant_context(db, tenant_id)
+        service = VoiceSessionService(db)
+        session = await service.create_session(
+            tenant_id=tenant_id,
+            voice_mode="CUSTOMER",
+            channel_type="SIP",
+            caller_identifier=caller_id,
+            language="fr-FR",
+            recording_consent=False  # off by default until explicit consent is captured (SAI-04)
+        )
+        await db.commit()
+    except Exception:
+        # A call that never got a session must not keep holding the caller's slot.
+        await call_rate_limiter.release_call_slot_shared(tenant_id, caller_id)
+        raise
 
     session_token = issue_voice_session_token(tenant_id, session.session_id)
     disc_text = CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT["fr-FR"]
@@ -768,10 +773,10 @@ async def telephony_status_webhook(
     db: AsyncSession = Depends(get_db_session)
 ):
     """Releases rate limiter slots on call termination (signed callbacks only)."""
-    params, _integration = await _verify_telephony_request(request, db)
+    params, integration = await _verify_telephony_request(request, db)
     caller_id = params.get("From") or params.get("caller_id")
     if caller_id:
-        call_rate_limiter.release_call_slot(caller_id)
+        await call_rate_limiter.release_call_slot_shared(integration.tenant_id, caller_id)
     return {"status": "ACKNOWLEDGED"}
 
 

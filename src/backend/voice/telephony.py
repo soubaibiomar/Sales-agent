@@ -241,6 +241,28 @@ class VoiceCallRateLimiter:
         if current_active > 0:
             self._active_calls[caller_id] = current_active - 1
 
+    # ---- shared limits (F-29): the counters above are per process, so with N API workers a
+    # caller could place N times the allowed calls. The webhook uses these Redis-backed,
+    # tenant-scoped variants; caller numbers are only stored hashed.
+    CONCURRENT_SLOT_TTL_S = 4 * 3600  # frees the slot of a call whose end callback never came
+
+    async def acquire_call_slot_shared(self, tenant_id: str, caller_id: str, limiter=None) -> None:
+        from src.backend.core.rate_limit import get_rate_limiter
+        rl = limiter or get_rate_limiter()
+        count = await rl.hit(rl.key("voice-calls-per-min", caller_id, tenant_id), 60)
+        if count > self.max_calls_per_minute:
+            raise CallRateLimitExceededError(
+                f"Rate limit exceeded: caller reached {count} calls in the last minute (max {self.max_calls_per_minute}).")
+        if not await rl.acquire_slot(rl.key("voice-calls-active", caller_id, tenant_id),
+                                     self.max_concurrent, self.CONCURRENT_SLOT_TTL_S):
+            raise CallRateLimitExceededError(
+                f"Concurrent call limit exceeded: caller already has {self.max_concurrent} active calls.")
+
+    async def release_call_slot_shared(self, tenant_id: str, caller_id: str, limiter=None) -> None:
+        from src.backend.core.rate_limit import get_rate_limiter
+        rl = limiter or get_rate_limiter()
+        await rl.release_slot(rl.key("voice-calls-active", caller_id, tenant_id))
+
 
 class VoiceCallbackQueue:
     """

@@ -224,6 +224,17 @@ def run(check, base_url: str, ca_path, api_container: str, image: str) -> None:
         check("data persists across API/proxy restarts and the database outage (login + RAG document)",
               docs is not None and docs.status_code == 200 and any(d.get("id") == doc_id for d in docs.json()),
               str(docs.status_code if docs is not None else r.status_code))
+        # Last (it blocks this client IP for 5 minutes): shared brute-force cap through the proxy.
+        import sys
+        from common import ROOT
+        sys.path.insert(0, str(ROOT))
+        from src.backend.core.rate_limit import AUTH_FAILURES_PER_IP
+        bad = {"email": f"nobody-{secrets.token_hex(3)}@staging.selia.example.com", "password": "wrong-password-1"}
+        codes = [c.post("/api/v1/auth/login", json=bad).status_code for _ in range(AUTH_FAILURES_PER_IP + 1)]
+        _, logs = _run(["docker", "logs", "--since", "30m", api_container])
+        check("failed-login cap through the proxy (429 + Retry-After), counters in Redis",
+              codes[-1] == 429 and set(codes[:-1]) == {401} and "Redis unavailable for rate limiting" not in logs,
+              f"last={codes[-1]} first={sorted(set(codes[:-1]))} degraded={'Redis unavailable' in logs}")
     import shutil
     shutil.rmtree(os.path.dirname(ca2), ignore_errors=True)
 

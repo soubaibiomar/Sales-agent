@@ -104,7 +104,10 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Attach Middlewares
+# Attach Middlewares (the last added is the outermost). The auth brute-force limiter sits
+# inside SecurityHeadersMiddleware so its 429 answers carry the same security headers.
+from src.backend.core.rate_limit import AuthFailureLimitMiddleware
+app.add_middleware(AuthFailureLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(

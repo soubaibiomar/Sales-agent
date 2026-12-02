@@ -13,7 +13,26 @@ Outside GitHub Actions this file changes nothing.
 """
 import os
 
+import pytest
+
 _ON_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+class _NoRedis:
+    """Makes the shared rate limiter use fresh in-process counters in each test: no test
+    leaks counters into the next, and tests never write to a developer's Redis."""
+    def __getattr__(self, name):
+        raise ConnectionError("rate-limit Redis not used in unit tests")
+
+
+@pytest.fixture(autouse=True)
+def _isolated_rate_limiter():
+    from src.backend.core import rate_limit
+    rate_limit.reset_rate_limiter_for_tests(rate_limit.RateLimiter(client=_NoRedis()))
+    yield
+    rate_limit.reset_rate_limiter_for_tests(None)
+
+
 _durations = []
 
 

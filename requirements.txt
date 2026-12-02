@@ -16,6 +16,8 @@ greenlet==3.5.5
 psycopg==3.3.6
 psycopg-binary==3.3.6
 httpx==0.28.1
+# Shared rate-limit counters (F-29). Redis stays ephemeral: losing it only resets counters.
+redis==8.2.0
 prometheus-client==0.26.0
 PyJWT==2.15.0
 cryptography==50.0.1
