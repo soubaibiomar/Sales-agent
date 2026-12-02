@@ -57,8 +57,15 @@ class ModelLifecycleManager:
             with self._file_lock:
                 yield
 
+    # A lease lives in the cross-process file for the whole request, so its lifetime must cover
+    # that request's own deadline (9B: 300 s) plus a margin. A fixed 60 s let another process
+    # treat a still-running 9B lease as expired and evict the model mid-generation. A crashed
+    # holder's lease still expires on its own: at its deadline + margin.
+    LEASE_MARGIN_S = 30.0
+    DEFAULT_LEASE_TTL_S = 120.0
+
     def _read_cross_process_leases(self) -> Dict[str, List[Dict[str, Any]]]:
-        """Reads lease file and filters out expired leases (> 60s timeout)."""
+        """Reads the lease file and drops expired leases (each lease records its own expiry)."""
         if not os.path.exists(self._lease_file):
             return {}
         try:
@@ -67,7 +74,7 @@ class ModelLifecycleManager:
             now = time.time()
             valid: Dict[str, List[Dict[str, Any]]] = {}
             for model, leases in data.items():
-                active = [l for l in leases if (now - l.get("ts", 0)) < 60.0]
+                active = [l for l in leases if now < l.get("exp", l.get("ts", 0) + self.DEFAULT_LEASE_TTL_S)]
                 if active:
                     valid[model] = active
             return valid
@@ -84,10 +91,12 @@ class ModelLifecycleManager:
         except Exception as e:
             logger.warning(f"Could not write cross-process leases: {e}")
 
-    def acquire_inference_lease(self, model_name: str, lease_id: Optional[str] = None) -> str:
+    def acquire_inference_lease(self, model_name: str, lease_id: Optional[str] = None,
+                                ttl_s: Optional[float] = None) -> str:
         """
         Acquires an active generation lease for model_name, both in-memory and cross-process.
         Prevents eviction of model_name while tokens are being generated.
+        ttl_s is the request's own deadline; the cross-process entry outlives it by a margin.
         Returns a unique lease_id.
         """
         import uuid
@@ -97,7 +106,9 @@ class ModelLifecycleManager:
             try:
                 with self._with_file_lock():
                     leases = self._read_cross_process_leases()
-                    entry = {"id": lid, "pid": os.getpid(), "ts": time.time()}
+                    now = time.time()
+                    entry = {"id": lid, "pid": os.getpid(), "ts": now,
+                             "exp": now + (ttl_s or self.DEFAULT_LEASE_TTL_S) + self.LEASE_MARGIN_S}
                     leases.setdefault(model_name, []).append(entry)
                     self._write_cross_process_leases(leases)
             except Exception as e:
@@ -138,13 +149,41 @@ class ModelLifecycleManager:
         return max(local_count, xp_count)
 
     @contextmanager
-    def generation_lease(self, model_name: str):
+    def generation_lease(self, model_name: str, ttl_s: Optional[float] = None):
         """Context manager to ensure generation lease is always safely released."""
-        lid = self.acquire_inference_lease(model_name)
+        lid = self.acquire_inference_lease(model_name, ttl_s=ttl_s)
         try:
             yield lid
         finally:
             self.release_inference_lease(model_name, lid)
+
+    @contextmanager
+    def inference_slot(self, requested_model: str, is_complex_reasoning: bool = False,
+                       channel: Optional[str] = None, ttl_s: Optional[float] = None):
+        """
+        prepare_for_inference + the generation lease as ONE step under the VRAM file lock.
+        Taking them separately left a window in which another process could evict the model
+        that was just prepared, before this request's lease existed. Yields the actual model;
+        the lease is always released, whatever happens inside (timeout, cancellation, error).
+        """
+        with self._thread_lock:
+            with self._with_file_lock():
+                actual = self.prepare_for_inference(requested_model, is_complex_reasoning, channel)
+                lid = self.acquire_inference_lease(actual, ttl_s=ttl_s)
+        try:
+            yield actual
+        finally:
+            self.release_inference_lease(actual, lid)
+
+    def model_placement(self, model_name: str) -> Optional[Dict[str, Any]]:
+        """Where Ollama actually put a resident model: bytes in VRAM vs total. None = not resident.
+        A model that did not fit the free VRAM is split with the CPU and generates far slower."""
+        for m in self.get_running_ollama_models():
+            if (m.get("name") or m.get("model")) == model_name:
+                size, vram = int(m.get("size") or 0), int(m.get("size_vram") or 0)
+                return {"size": size, "size_vram": vram,
+                        "gpu_fraction": round(vram / size, 3) if size else None}
+        return None
 
     def get_running_ollama_models(self) -> List[Dict[str, Any]]:
         """Queries /api/ps to inspect active models resident in memory."""
