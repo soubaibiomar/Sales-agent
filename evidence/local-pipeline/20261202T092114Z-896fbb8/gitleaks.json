@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 3,
+  "EndLine": 3,
+  "StartColumn": 41,
+  "EndColumn": 74,
+  "Match": "idempotency_key: \"REDACTED\"",
+  "Secret": "REDACTED",
+  "File": ".gitleaksignore",
+  "SymlinkFile": "",
+  "Commit": "a6650191e42368e97f3adbca13b595802887f67e",
+  "Link": "https://github.com/soubaibiomar/Sales-agent/blob/a6650191e42368e97f3adbca13b595802887f67e/.gitleaksignore#L3",
+  "Entropy": 3.5068905,
+  "Author": "Omar Soubaibi",
+  "Email": "soubaibiomar7@gmail.com",
+  "Date": "2026-12-02T09:05:24Z",
+  "Message": "feat(local-cicd): fully local release pipeline, separate dev/test/prod, fixes it found\n\nOwner decision 2026-11-30: GitHub stores source only; every test, scan, build and\ndeployment runs locally (ADR-013).\n\nPipeline (scripts/local/pipeline.ps1 -\u003e selia_local.py, checks in scripts/local/checks):\n21 stages with timeouts, exit codes, durations, per-stage logs and PASS/FAIL/BLOCKED,\nevidence in evidence/local-pipeline/\u003crun\u003e/. Preflight (Docker, GPU in Ollama, models,\nASR cache, Piper voices, venv, disk, ports), isolated TEST stack, pinned dependency check,\nmigration validation, quality, Bandit, pip-audit, Gitleaks over the full reachable history,\nthe complete regression suite (nothing deselected, skips count as failures), PostgreSQL,\nRedis/MinIO, Ollama 4B/9B VRAM exclusion, RAG, Piper-\u003eWhisper voice, Group A exploit\nprobes, acceptance, versioned image build, Trivy, SBOM, ephemeral staging deployment.\nOnly a full run on a clean commit is ACCEPTED; deploy.ps1 deploys only ACCEPTED runs with\n-Yes, after an encrypted backup; rollback/backup/restore wrappers reuse pg_backup.py.\n\nEnvironments: dev (project infra), test (selia-test: tmpfs, 127.0.0.1:55432/56379/59000),\nprod (selia-prod: persistent volumes, no data ports, proxy on 127.0.0.1:8443 only,\nread-only offline model mounts), ephemeral staging for stage 20. Tests choose the database\nthrough tests/pg_target.py (defaults unchanged). The hosted workflow is manual-only.\n\nDefects found by the first local runs and fixed:\n- tenant_channel_integrations had no RLS (all tenants' integrations and encrypted\n  webhook secrets readable by the app role): FORCE RLS + SECURITY DEFINER\n  channel_resolve_tenant() for pre-tenant webhook routing (migration 021); the channel\n  binding error no longer discloses the owning tenant.\n- Embeddings ran on the GPU (850 MiB VRAM) against AGENTS.md 1.9: num_gpu 0.\n- Migration checksums depended on CRLF/LF checkout (dev DB refused to migrate after the\n  history rewrite): checksums normalise line endings, legacy records accepted.\n- Global Python had drifted (vulnerable PyJWT 2.14.0 / filelock 4.0.1): pipeline runs in\n  the pinned .venv; boto3 pinned for the MinIO probe.\n- Image: 11 fixable HIGH CVEs (pip-vendored urllib3/msgpack/setuptools, Debian PAM/zlib/\n  zstd): pip removed from the runtime image, Debian 13 base refreshed per build, security\n  updates over HTTPS. Trivy now clean.\n- Gitleaks full-history scan: 3 reviewed false positives pinned by exact fingerprint.\n\nTests: test_channel_integrations_rls.py, test_local_pipeline_guards.py, line-ending\nchecksum test.",
+  "Tags": [],
+  "Fingerprint": "a6650191e42368e97f3adbca13b595802887f67e:.gitleaksignore:generic-api-key:3"
+ }
+]

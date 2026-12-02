@@ -7,3 +7,6 @@
 88d5bf33950a34e0105e9a38445b02d3f252d5ac:src/frontend/js/pages/ai_governance.js:generic-api-key:89
 b166b5e03b45b45249341e0a6ccd510f5e90ac82:src/frontend/js/pages/ai_governance.js:generic-api-key:89
 fd06ff73a86ec326351412c34f020e11f0a30c8f:src/frontend/ai_governance.html:generic-api-key:350
+# a665019 committed an earlier version of this file whose comment quoted the flagged value;
+# history is not rewritten again, so that exact finding is pinned here.
+a6650191e42368e97f3adbca13b595802887f67e:.gitleaksignore:generic-api-key:3

@@ -1,0 +1,33 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\preflight.py --report C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T092114Z-896fbb8\preflight.json
+# started 2026-12-02T09:21:14Z timeout=180s
+  [OK ] Docker CLI: 29.9.3
+  [OK ] Docker engine responds: 29.9.3 Docker Desktop
+  [OK ] Docker Compose: 5.7.1
+  [OK ] NVIDIA GPU on host: NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB
+  [OK ] GPU visible inside the Ollama container: NVIDIA GeForce RTX 4060 Laptop GPU
+  [OK ] Ollama reachable: http://127.0.0.1:11434
+  [OK ] Ollama model qwen3.5:4b: installed
+  [OK ] Ollama model qwen3.5:9b-q4_K_M: installed
+  [OK ] Ollama model embeddinggemma:latest: installed
+  [OK ] ASR model faster-whisper-small (HF cache): C:\Users\omar\.cache\huggingface\hub\models--Systran--faster-whisper-small
+  [OK ] Application configuration loads: src.backend.core.config.settings
+  [OK ] Piper voice fr_FR-siwis-medium: C:\Users\omar\AppData\Local\sales-ai\piper-voices\fr_FR-siwis-medium.onnx
+  [OK ] Piper voice en_US-lessac-medium: C:\Users\omar\AppData\Local\sales-ai\piper-voices\en_US-lessac-medium.onnx
+  [OK ] Piper voice ar_JO-kareem-medium: C:\Users\omar\AppData\Local\sales-ai\piper-voices\ar_JO-kareem-medium.onnx
+  [OK ] Project virtualenv .venv: C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe
+  [OK ] TEST environment file infra/selia-test.env: infra\selia-test.env
+  [OK ] File infra/docker-compose.yml: present
+  [OK ] File infra/docker-compose.test.yml: present
+  [OK ] File infra/docker-compose.stack.yml: present
+  [OK ] File infra/docker-compose.prod.yml: present
+  [OK ] File Dockerfile: present
+  [OK ] File requirements.txt: present
+  [OK ] File requirements-dev.txt: present
+  [OK ] Free disk space: 97 GB free (minimum 15 GB)
+  [OK ] Port 55432 (selia-test-postgres): held by selia-test-postgres
+  [OK ] Port 56379 (selia-test-redis): held by selia-test-redis
+  [OK ] Port 59000 (selia-test-minio): held by selia-test-minio
+
+Preflight PASS
+
+# finished 2026-12-02T09:21:21Z exit=0 timed_out=False

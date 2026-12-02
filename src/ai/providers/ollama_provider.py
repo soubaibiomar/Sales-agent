@@ -36,6 +36,10 @@ MAX_9B_CONTEXT_TOKENS = 4096
 # page cache, dev + test stacks running). The background-only 9B budget is therefore 300 s.
 DEFAULT_GENERATION_TIMEOUT_S = 60.0
 COLD_START_TIMEOUT_S = 300.0
+# A 4B request that finds the model NOT resident (first turn after boot, or the restore
+# after a 9B task) pays a cold load first: measured 5 s idle, but over 60 s under memory
+# pressure (local pipeline run 2026-12-02). Resident turns keep the 60 s interactive budget.
+COLD_LOAD_4B_TIMEOUT_S = 180.0
 
 
 class ModelUnavailableError(RuntimeError):
@@ -88,7 +92,7 @@ class OllamaProvider(BaseModelProvider):
         )
         num_ctx = effective_context_length(actual_model, context_length)
         tracker = InferenceTracker(actual_model)
-        limit = float(timeout) if timeout else (COLD_START_TIMEOUT_S if is_reasoning else DEFAULT_GENERATION_TIMEOUT_S)
+        limit = float(timeout) if timeout else (COLD_START_TIMEOUT_S if is_reasoning else await self._budget(actual_model))
 
         try:
             with lifecycle_manager.generation_lease(actual_model):
@@ -134,7 +138,7 @@ class OllamaProvider(BaseModelProvider):
         target_model = model or ai_config.primary_llm
         actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
         messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) + [{"role": "user", "content": prompt}]
-        limit = float(timeout) if timeout else DEFAULT_GENERATION_TIMEOUT_S
+        limit = float(timeout) if timeout else await self._budget(actual_model)
         try:
             with lifecycle_manager.generation_lease(actual_model):
                 async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
@@ -159,6 +163,19 @@ class OllamaProvider(BaseModelProvider):
                 calls.append({"name": fn["name"], "arguments": args if isinstance(args, dict) else {}})
         return calls
 
+    async def _budget(self, model: str) -> float:
+        """Read-timeout budget for an interactive request: 60 s when the model is already
+        resident, the cold-load budget when it is not (Ollama loads it before the first token).
+        Unknown residency (Ollama unreachable) keeps the strict default: the call then fails
+        closed on its own."""
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0)) as client:
+                r = await client.get(f"{self.base_url}/api/ps")
+                resident = {m.get("name") for m in r.json().get("models", [])}
+        except Exception:  # noqa: BLE001
+            return DEFAULT_GENERATION_TIMEOUT_S
+        return DEFAULT_GENERATION_TIMEOUT_S if model in resident else COLD_LOAD_4B_TIMEOUT_S
+
     async def stream(
         self,
         prompt: str,
@@ -173,7 +190,7 @@ class OllamaProvider(BaseModelProvider):
         target_model = model or ai_config.primary_llm
         actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
         num_ctx = effective_context_length(actual_model, None)
-        limit = float(timeout) if timeout else DEFAULT_GENERATION_TIMEOUT_S
+        limit = float(timeout) if timeout else await self._budget(actual_model)
         produced = False
         with lifecycle_manager.generation_lease(actual_model):
             try:
