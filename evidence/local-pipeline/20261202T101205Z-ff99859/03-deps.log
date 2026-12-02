@@ -1,0 +1,9 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\deps.py
+# started 2026-12-02T10:12:24Z timeout=180s
+C:\Users\omar\Documents\Sales agent\scripts\local\checks\common.py:114: SyntaxWarning: "\;" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\;"? A raw string is also an option.
+  f"find /models/huggingface/hub/{WHISPER_REPO_DIR} -name model.bin -exec stat -c '%s %n' {{}} \;")
+Python 3.14.6 at C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe
+pip check: OK
+Dependencies PASS: every pinned package matches and pip check is clean
+
+# finished 2026-12-02T10:12:27Z exit=0 timed_out=False

@@ -1,0 +1,9 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\gitleaks_scan.py --out C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859\gitleaks.json
+# started 2026-12-02T10:13:06Z timeout=900s
+Scanning 72 commits reachable from all refs
+[90m10:13AM[0m [32mINF[0m [1m69 commits scanned.[0m
+[90m10:13AM[0m [32mINF[0m [1mscanned ~10448921 bytes (10.45 MB) in 17.8s[0m
+[90m10:13AM[0m [32mINF[0m [1mno leaks found[0m
+Gitleaks PASS: no secrets in the reachable history
+
+# finished 2026-12-02T10:13:25Z exit=0 timed_out=False

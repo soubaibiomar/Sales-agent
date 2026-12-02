@@ -1,0 +1,53 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859\regression-junit.xml --report C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859\ollama_probe.json
+# started 2026-12-02T10:20:11Z timeout=900s
+model tests from the regression run: 40 selected tests, 40 passed, 0 not passed
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_grounded_price
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_ungrounded_price_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_unauthorized_discount_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_unverified_stock_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_output_guard_pii_redaction_and_ai_disclosure
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_output_guard_ungrounded_fallback
+  passed  tests/ai/test_model_gateway.py::test_pii_redaction_moroccan_cin_and_cc
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_happy_path
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_fallback_simulation
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_health_telemetry
+  passed  tests/ai/test_rag_pipeline.py::test_rag_ingest_and_clean_chunking
+  passed  tests/ai/test_rag_pipeline.py::test_rag_poisoning_detection_and_quarantine
+  passed  tests/ai/test_rag_pipeline.py::test_rag_tenant_isolation_boundary
+  passed  tests/ai/test_rag_pipeline.py::test_rag_acl_role_filtering
+  passed  tests/ai/test_rag_pipeline.py::test_rag_document_tombstoning
+  passed  tests/ai/test_router_and_supervisor.py::test_language_identification_matrix
+  passed  tests/ai/test_router_and_supervisor.py::test_intent_and_three_execution_classes
+  passed  tests/ai/test_router_and_supervisor.py::test_adversarial_injection_risk_gate
+  passed  tests/ai/test_router_and_supervisor.py::test_supervisor_human_takeover_silencing
+  passed  tests/ai/test_router_and_supervisor.py::test_supervisor_stale_turn_fencing
+  passed  tests/ai/test_tool_gateway.py::test_tool_role_allowlist_enforcement
+  passed  tests/ai/test_tool_gateway.py::test_server_issued_security_context_tenant_injection_defense
+  passed  tests/ai/test_tool_gateway.py::test_tool_schema_validation_failure
+  passed  tests/ai/test_tool_gateway.py::test_tool_deadline_timeout_enforcement
+  passed  tests/ai/test_tool_gateway.py::test_deterministic_pricing_tool
+  passed  tests/security/test_ai_model_governance.py::test_cross_process_file_lock_synchronization
+  passed  tests/security/test_ai_model_governance.py::test_prevent_synchronous_9b_during_voice_calls
+  passed  tests/security/test_ai_model_governance.py::test_enforce_4096_context_limit_for_9b
+  passed  tests/security/test_ai_model_governance.py::test_voice_channel_guard_in_provider
+  passed  tests/security/test_ai_model_governance.py::test_mutual_exclusion_cycle_preservation
+  passed  tests/security/test_ai_model_governance.py::test_active_generation_lease_blocks_eviction
+  passed  tests/security/test_ai_model_governance.py::test_active_generation_lease_blocks_model_switching
+  passed  tests/security/test_ai_model_governance.py::test_streaming_holds_active_generation_lease
+  passed  tests/unit/test_local_ai_constraints.py::test_model_architecture_configuration
+  passed  tests/unit/test_local_ai_constraints.py::test_device_allocations_keep_auxiliaries_on_cpu
+  passed  tests/unit/test_local_ai_constraints.py::test_vram_mutual_exclusion_invariant
+  passed  tests/unit/test_local_ai_constraints.py::test_unjustified_9b_request_downgraded_to_4b
+  passed  tests/unit/test_local_ai_constraints.py::test_on_demand_darija_tools_lifecycle
+  passed  tests/unit/test_local_ai_constraints.py::test_hardware_telemetry_reads_ram_and_vram
+  passed  tests/unit/test_local_ai_constraints.py::test_inference_tracker_throughput_and_ttft
+  baseline (nothing resident): loaded=[] vram_used=3749 MiB
+  4B: {'model': 'qwen3.5:4b', 'ttft_ms': 23815, 'total_ms': 23936, 'load_ms': 23060, 'eval_tokens': 9, 'tok_per_s': 42.8, 'text_chars': 31}
+  after 4B generation: loaded=['qwen3.5:4b'] vram_used=7814 MiB
+  4B evicted: loaded=[] vram_used=2085 MiB
+  9B: {'model': 'qwen3.5:9b-q4_K_M', 'ttft_ms': 26613, 'total_ms': 92334, 'load_ms': 22924, 'eval_tokens': 33, 'tok_per_s': 0.5, 'text_chars': 180}
+  after 9B generation (keep_alive 0): loaded=[] vram_used=1637 MiB
+  4B restored: loaded=['qwen3.5:4b'] vram_used=7366 MiB
+Ollama PASS: 4B and 9B generate on the GPU, never co-resident, 4B restored
+
+# finished 2026-12-02T10:22:25Z exit=0 timed_out=False
