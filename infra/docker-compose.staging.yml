@@ -44,7 +44,9 @@ services:
     volumes: !override
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./observability/alerts.yml:/etc/prometheus/alerts.yml:ro
-    tmpfs: ["/prometheus"]
+    # Owned by the prometheus user (nobody): a plain tmpfs broke every restart
+    # ("Unable to create mmap-ed active query log", restart loop).
+    tmpfs: ["/prometheus:uid=65534,gid=65534,mode=0700"]
 
 networks:
   sales_ai_internal:

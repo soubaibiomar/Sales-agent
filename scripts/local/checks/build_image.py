@@ -31,17 +31,27 @@ def main() -> int:
         except subprocess.TimeoutExpired:
             out(f"base image {base}: refresh timed out, using the cached copy")
     created = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # The build context is the COMMITTED tree (git archive of the exact revision), never the
+    # working directory: an edit made while the pipeline runs cannot reach the image, and the
+    # image provably corresponds to the revision in its label.
     cmd = ["docker", "build", "--pull=false", "-t", a.tag,
            "--label", f"org.opencontainers.image.revision={sha}",
            "--label", f"org.opencontainers.image.created={created}",
-           "--label", "org.opencontainers.image.vendor=Selia (local build)", "."]
-    out("$ " + " ".join(cmd))
-    r = subprocess.run(cmd, cwd=ROOT, timeout=2300)
+           "--label", "org.opencontainers.image.vendor=Selia (local build)", "-"]
+    out(f"$ git archive --format=tar {sha} | " + " ".join(cmd))
+    archive = subprocess.Popen(["git", "archive", "--format=tar", sha], cwd=ROOT, stdout=subprocess.PIPE)
+    tree = subprocess.run(["git", "rev-parse", f"{sha}^{{tree}}"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    out(f"source: commit {sha}, tree {tree}")
+    r = subprocess.run(cmd, cwd=ROOT, stdin=archive.stdout, timeout=2300)
+    archive.stdout.close()
+    if archive.wait() != 0:
+        out("FAIL: git archive failed")
+        return FAIL
     if r.returncode != 0:
         out(f"FAIL: docker build exited {r.returncode}")
         return FAIL
     info = json.loads(subprocess.run(["docker", "image", "inspect", a.tag], capture_output=True, text=True).stdout)[0]
-    report = {"tag": a.tag, "id": info["Id"], "revision": sha, "created": created, "size_mb": round(info["Size"] / 1e6, 1),
+    report = {"tag": a.tag, "id": info["Id"], "revision": sha, "source_tree": tree, "created": created, "size_mb": round(info["Size"] / 1e6, 1),
               "user": info["Config"].get("User"), "labels": info["Config"].get("Labels")}
     write_json(a.report, report)
     out(json.dumps(report, indent=1))

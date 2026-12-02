@@ -45,8 +45,30 @@ def evict(model, deadline=30):
     return False
 
 
+def placement(model):
+    """Fraction of the model's bytes in VRAM, from Ollama's own /api/ps (None = not resident)."""
+    with urllib.request.urlopen(f"{OLLAMA}/api/ps", timeout=10) as r:  # noqa: S310
+        for m in json.loads(r.read()).get("models", []):
+            if m["name"] == model:
+                size, vram = int(m.get("size") or 0), int(m.get("size_vram") or 0)
+                return round(vram / size, 3) if size else None
+    return None
+
+
+def load(model, keep_alive="5m"):
+    """Explicit model preparation (empty prompt), timed on its own."""
+    t0 = time.monotonic()
+    with post("/api/generate", {"model": model, "prompt": "", "keep_alive": keep_alive}) as r:
+        r.read()
+    return round((time.monotonic() - t0) * 1000)
+
+
 def generate(model, prompt, keep_alive="5m"):
-    """Streams a short generation; returns measured metrics."""
+    """Load (if not resident) then a short streamed generation. Load and generation are timed
+    separately, and Ollama's placement of the model (GPU fraction) is recorded."""
+    cold = model not in loaded()
+    load_ms = load(model, "5m") if cold else 0
+    gpu = placement(model)
     t0 = time.monotonic()
     ttft, chunks, final = None, [], {}
     with post("/api/generate", {"model": model, "prompt": prompt, "stream": True, "think": False, "keep_alive": keep_alive,
@@ -60,8 +82,9 @@ def generate(model, prompt, keep_alive="5m"):
                 final = obj
                 break
     ev, ed = final.get("eval_count", 0), final.get("eval_duration", 0)
-    return {"model": model, "ttft_ms": round((ttft or 0) * 1000), "total_ms": round((time.monotonic() - t0) * 1000),
-            "load_ms": round(final.get("load_duration", 0) / 1e6), "eval_tokens": ev,
+    return {"model": model, "cold": cold, "load_ms": load_ms, "gpu_fraction": gpu,
+            "gen_ttft_ms": round((ttft or 0) * 1000), "gen_total_ms": round((time.monotonic() - t0) * 1000),
+            "eval_tokens": ev,
             "tok_per_s": round(ev / (ed / 1e9), 1) if ed else None, "text_chars": len("".join(chunks).strip())}
 
 
@@ -90,31 +113,46 @@ def main() -> int:
         evict(m)
     snapshot("baseline (nothing resident)")
     r4 = generate(M4, "Réponds en une phrase: quelle est la capitale du Maroc ?")
-    out(f"  4B: {r4}")
+    out(f"  4B cold: {r4}")
+    r4w = generate(M4, "Cite une ville du Maroc.")
+    out(f"  4B warm: {r4w}")
     snapshot("after 4B generation")
     if not evict(M4):
         problems.append("4B was not evicted before loading 9B")
     snapshot("4B evicted")
     r9 = generate(M9, "In one sentence: why must a refund be approved by a second person?", keep_alive=0)
-    out(f"  9B: {r9}")
+    out(f"  9B cold: {r9}")
     snapshot("after 9B generation (keep_alive 0)")
     evict(M9)
     r4b = generate(M4, "Dis bonjour.")
+    out(f"  4B restored: {r4b}")
     snapshot("4B restored")
-    for r in (r4, r9, r4b):
+    for r in (r4, r4w, r9, r4b):
         if r["eval_tokens"] <= 0 or r["text_chars"] == 0:
             problems.append(f"{r['model']} produced no tokens")
     if coexist:
         problems.append(f"4B and 9B resident simultaneously at: {coexist}")
     if M4 not in loaded():
         problems.append("4B not restored after the 9B task")
-    write_json(a.report, {"measured": [r4, r9, r4b], "phases": steps, "violations": problems,
+    # The interactive model must run entirely on the GPU (a CPU split breaks voice latency).
+    # 9B is background-only: a split is recorded and reported, never described as "on the GPU".
+    warnings = []
+    for r in (r4, r4w, r4b):
+        if r["gpu_fraction"] is not None and r["gpu_fraction"] < 1.0:
+            problems.append(f"interactive 4B only {r['gpu_fraction']:.0%} on the GPU")
+    if r9["gpu_fraction"] is not None and r9["gpu_fraction"] < 1.0:
+        warnings.append(f"9B only {r9['gpu_fraction']:.0%} on the GPU ({r9['tok_per_s']} tok/s): VRAM is held "
+                        "outside Selia's Ollama (see preflight); background reasoning is CPU-bound on this host")
+    for w in warnings:
+        out("WARNING: " + w)
+    write_json(a.report, {"measured": [r4, r4w, r9, r4b], "phases": steps, "violations": problems, "warnings": warnings,
                           "note": "Measured on this host for this run (RTX 4060 Laptop 8 GB); not SLO targets."})
     for p in problems:
         out("FAIL: " + p)
     if problems or junit_code != PASS:
         return FAIL if junit_code != BLOCKED else BLOCKED
-    out("Ollama PASS: 4B and 9B generate on the GPU, never co-resident, 4B restored")
+    out("Ollama PASS: 4B fully on the GPU, 4B and 9B never co-resident, 4B restored; 9B GPU fraction "
+        f"{r9['gpu_fraction']}" + (" (DEGRADED, see warning)" if warnings else ""))
     return PASS
 
 

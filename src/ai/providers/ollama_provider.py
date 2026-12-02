@@ -13,8 +13,10 @@ Inspection finding F-16 remediation:
   * `think: false` and only the `response` field is returned, so model reasoning text
     never reaches customers.
 """
+import asyncio
 import json
 import logging
+import time
 from typing import Dict, Any, List, Optional, AsyncIterator
 
 import httpx
@@ -74,6 +76,61 @@ class OllamaProvider(BaseModelProvider):
             payload["system"] = system_prompt
         return payload
 
+    # ------------------------------------------------------------------ lifecycle helpers
+    def _deadline(self, model: str, timeout: Optional[float]) -> float:
+        """End-to-end deadline for one request (model load + generation). An explicit timeout
+        wins; 9B (background only) gets its 300 s budget; 4B gets the cold-load budget plus the
+        warm generation budget, the load part only being spent when the model is not resident."""
+        if timeout:
+            return float(timeout)
+        if "9b" in model.lower():
+            return COLD_START_TIMEOUT_S
+        return COLD_LOAD_4B_TIMEOUT_S + DEFAULT_GENERATION_TIMEOUT_S
+
+    @staticmethod
+    def _load_budget(model: str) -> float:
+        return COLD_START_TIMEOUT_S if "9b" in model.lower() else COLD_LOAD_4B_TIMEOUT_S
+
+    async def _resident_models(self) -> set:
+        """Ollama's own residency list. Unreachable Ollama fails the request at once (no long
+        wait on a dead endpoint)."""
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0)) as client:
+                r = await client.get(f"{self.base_url}/api/ps")
+                r.raise_for_status()
+                return {m.get("name") or m.get("model") for m in r.json().get("models", [])}
+        except Exception as exc:  # noqa: BLE001
+            raise ModelUnavailableError(f"Ollama unreachable at {self.base_url}: {type(exc).__name__}: {exc}") from exc
+
+    async def _ensure_loaded(self, model: str, load_budget: float, keep_alive: str = "30m") -> Dict[str, Any]:
+        """Explicit model preparation, only ever called while the request's lease is held (so it
+        cannot bypass mutual exclusion). Loading is measured separately from generation: a cold
+        load is an empty-prompt request; generation afterwards runs on the warm budget."""
+        if model in await self._resident_models():
+            return {"cold_load": False, "load_ms": 0, "placement": lifecycle_manager.model_placement(model)}
+        t0 = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(load_budget, connect=5.0)) as client:
+                resp = await client.post(f"{self.base_url}/api/generate",
+                                         json={"model": model, "prompt": "", "keep_alive": keep_alive})
+                resp.raise_for_status()
+        except Exception as exc:  # noqa: BLE001
+            raise ModelUnavailableError(
+                f"Loading {model} failed after {time.monotonic() - t0:.1f}s (budget {load_budget:.0f}s): "
+                f"{type(exc).__name__}: {exc}") from exc
+        placement = lifecycle_manager.model_placement(model)
+        if placement and placement.get("gpu_fraction") is not None and placement["gpu_fraction"] < 1.0:
+            logger.warning(f"{model} loaded only {placement['gpu_fraction']:.0%} on the GPU (VRAM held elsewhere); "
+                           "generation will be CPU-bound and slow.")
+        return {"cold_load": True, "load_ms": round((time.monotonic() - t0) * 1000), "placement": placement}
+
+    def _generation_budget(self, model: str, deadline_at: float) -> float:
+        """Read budget for the generation phase: 60 s for interactive 4B, what is left of the
+        end-to-end deadline for 9B; never more than what is left."""
+        left = max(0.5, deadline_at - time.monotonic())
+        return left if "9b" in model.lower() else min(DEFAULT_GENERATION_TIMEOUT_S, left)
+
+    # ------------------------------------------------------------------ generation
     async def generate(
         self,
         prompt: str,
@@ -87,33 +144,41 @@ class OllamaProvider(BaseModelProvider):
     ) -> Dict[str, Any]:
         target_model = model or ai_config.primary_llm
         is_reasoning = "9b" in target_model.lower()
-        actual_model = lifecycle_manager.prepare_for_inference(
-            target_model, is_complex_reasoning=is_reasoning, channel=channel
-        )
-        num_ctx = effective_context_length(actual_model, context_length)
-        tracker = InferenceTracker(actual_model)
-        limit = float(timeout) if timeout else (COLD_START_TIMEOUT_S if is_reasoning else await self._budget(actual_model))
-
+        deadline = self._deadline(target_model, timeout)
+        deadline_at = time.monotonic() + deadline
+        actual_model = target_model
         try:
-            with lifecycle_manager.generation_lease(actual_model):
-                async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
-                    resp = await client.post(
-                        f"{self.base_url}/api/generate",
-                        json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False),
-                    )
-                    resp.raise_for_status()
-                    data = resp.json()
-            content = (data.get("response") or "").strip()
-            if not content:
-                raise ModelUnavailableError(f"Model {actual_model} returned an empty response.")
-            tracker.record_first_token()
-            tracker.record_tokens(data.get("eval_count") or len(content.split()))
-            return {"content": content, "model": actual_model, "metrics": tracker.finish(), "num_ctx": num_ctx}
-        except ModelUnavailableError:
-            raise
-        except Exception as exc:  # noqa: BLE001 - every failure is reported, never masked
-            tracker.finish()
-            raise ModelUnavailableError(f"Ollama generation failed for {actual_model}: {type(exc).__name__}: {exc}") from exc
+            with lifecycle_manager.inference_slot(target_model, is_complex_reasoning=is_reasoning,
+                                                  channel=channel, ttl_s=deadline) as actual_model:
+                num_ctx = effective_context_length(actual_model, context_length)
+                tracker = InferenceTracker(actual_model)
+                try:
+                    async with asyncio.timeout(deadline):
+                        load = await self._ensure_loaded(actual_model, min(deadline, self._load_budget(actual_model)))
+                        gen_budget = self._generation_budget(actual_model, deadline_at)
+                        async with httpx.AsyncClient(timeout=httpx.Timeout(gen_budget, connect=5.0)) as client:
+                            resp = await client.post(
+                                f"{self.base_url}/api/generate",
+                                json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False),
+                            )
+                            resp.raise_for_status()
+                            data = resp.json()
+                except ModelUnavailableError:
+                    tracker.finish()
+                    raise
+                except Exception as exc:  # noqa: BLE001 - every failure is reported, never masked
+                    tracker.finish()
+                    raise ModelUnavailableError(
+                        f"Ollama generation failed for {actual_model}: {type(exc).__name__}: {exc}") from exc
+                content = (data.get("response") or "").strip()
+                if not content:
+                    raise ModelUnavailableError(f"Model {actual_model} returned an empty response.")
+                tracker.record_first_token()
+                tracker.record_tokens(data.get("eval_count") or len(content.split()))
+                metrics = tracker.finish()
+                metrics.update({"load_ms": load["load_ms"], "cold_load": load["cold_load"],
+                                "placement": load["placement"]})
+                return {"content": content, "model": actual_model, "metrics": metrics, "num_ctx": num_ctx}
         finally:
             if is_reasoning:
                 try:
@@ -136,20 +201,25 @@ class OllamaProvider(BaseModelProvider):
         schema-validate every call; this only proposes (F-17).
         """
         target_model = model or ai_config.primary_llm
-        actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
+        deadline = self._deadline(target_model, timeout)
+        deadline_at = time.monotonic() + deadline
         messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) + [{"role": "user", "content": prompt}]
-        limit = float(timeout) if timeout else await self._budget(actual_model)
-        try:
-            with lifecycle_manager.generation_lease(actual_model):
-                async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
-                    resp = await client.post(f"{self.base_url}/api/chat", json={
-                        "model": actual_model, "messages": messages, "tools": tools, "stream": False,
-                        "think": False, "options": {"temperature": 0.0, "num_ctx": 4096}
-                    })
-                    resp.raise_for_status()
-                    message = resp.json().get("message") or {}
-        except Exception as exc:  # noqa: BLE001
-            raise ModelUnavailableError(f"Tool planning failed for {actual_model}: {exc}") from exc
+        with lifecycle_manager.inference_slot(target_model, channel=channel, ttl_s=deadline) as actual_model:
+            try:
+                async with asyncio.timeout(deadline):
+                    await self._ensure_loaded(actual_model, min(deadline, self._load_budget(actual_model)))
+                    gen_budget = self._generation_budget(actual_model, deadline_at)
+                    async with httpx.AsyncClient(timeout=httpx.Timeout(gen_budget, connect=5.0)) as client:
+                        resp = await client.post(f"{self.base_url}/api/chat", json={
+                            "model": actual_model, "messages": messages, "tools": tools, "stream": False,
+                            "think": False, "options": {"temperature": 0.0, "num_ctx": 4096}
+                        })
+                        resp.raise_for_status()
+                        message = resp.json().get("message") or {}
+            except ModelUnavailableError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                raise ModelUnavailableError(f"Tool planning failed for {actual_model}: {type(exc).__name__}: {exc}") from exc
         calls = []
         for call in message.get("tool_calls") or []:
             fn = call.get("function") or {}
@@ -163,19 +233,6 @@ class OllamaProvider(BaseModelProvider):
                 calls.append({"name": fn["name"], "arguments": args if isinstance(args, dict) else {}})
         return calls
 
-    async def _budget(self, model: str) -> float:
-        """Read-timeout budget for an interactive request: 60 s when the model is already
-        resident, the cold-load budget when it is not (Ollama loads it before the first token).
-        Unknown residency (Ollama unreachable) keeps the strict default: the call then fails
-        closed on its own."""
-        try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0)) as client:
-                r = await client.get(f"{self.base_url}/api/ps")
-                resident = {m.get("name") for m in r.json().get("models", [])}
-        except Exception:  # noqa: BLE001
-            return DEFAULT_GENERATION_TIMEOUT_S
-        return DEFAULT_GENERATION_TIMEOUT_S if model in resident else COLD_LOAD_4B_TIMEOUT_S
-
     async def stream(
         self,
         prompt: str,
@@ -186,21 +243,28 @@ class OllamaProvider(BaseModelProvider):
         channel: Optional[str] = None,
         timeout: Optional[float] = None
     ) -> AsyncIterator[str]:
-        """Streams real response tokens from Ollama while holding a generation lease."""
+        """Streams real response tokens from Ollama while holding a generation lease.
+        The lease is released when the stream ends, fails, times out, or the consumer closes
+        the generator (aclose / cancellation)."""
         target_model = model or ai_config.primary_llm
-        actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
-        num_ctx = effective_context_length(actual_model, None)
-        limit = float(timeout) if timeout else await self._budget(actual_model)
+        deadline = self._deadline(target_model, timeout)
+        deadline_at = time.monotonic() + deadline
         produced = False
-        with lifecycle_manager.generation_lease(actual_model):
+        with lifecycle_manager.inference_slot(target_model, channel=channel, ttl_s=deadline) as actual_model:
+            num_ctx = effective_context_length(actual_model, None)
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
+                await self._ensure_loaded(actual_model, min(deadline, self._load_budget(actual_model)))
+                gen_budget = self._generation_budget(actual_model, deadline_at)
+                async with httpx.AsyncClient(timeout=httpx.Timeout(gen_budget, connect=5.0)) as client:
                     async with client.stream(
                         "POST", f"{self.base_url}/api/generate",
                         json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, True),
                     ) as resp:
                         resp.raise_for_status()
                         async for line in resp.aiter_lines():
+                            # The read timeout bounds each chunk; this bounds the whole stream.
+                            if time.monotonic() > deadline_at:
+                                raise TimeoutError(f"stream exceeded its {deadline:.0f}s end-to-end deadline")
                             if not line:
                                 continue
                             chunk = json.loads(line)
@@ -210,8 +274,10 @@ class OllamaProvider(BaseModelProvider):
                                 yield token
                             if chunk.get("done"):
                                 break
+            except ModelUnavailableError:
+                raise
             except Exception as exc:  # noqa: BLE001
-                raise ModelUnavailableError(f"Ollama stream failed for {actual_model}: {exc}") from exc
+                raise ModelUnavailableError(f"Ollama stream failed for {actual_model}: {type(exc).__name__}: {exc}") from exc
             if not produced:
                 raise ModelUnavailableError(f"Model {actual_model} streamed no tokens.")
 
@@ -236,14 +302,15 @@ class OllamaProvider(BaseModelProvider):
         raise ModelUnavailableError("No reranker model is configured for the Ollama provider.")
 
     async def warm_up(self, model: Optional[str] = None, keep_alive: str = "30m") -> bool:
-        """Loads the primary model ahead of the first customer turn (cold start ~15 s measured)."""
+        """Loads the primary model ahead of the first customer turn. Goes through the same
+        inference slot as a real request: it cannot load 4B while 9B holds a lease, and it
+        evicts nothing that is generating."""
         target_model = model or ai_config.primary_llm
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(COLD_START_TIMEOUT_S, connect=5.0)) as client:
-                resp = await client.post(f"{self.base_url}/api/generate",
-                                         json={"model": target_model, "prompt": "", "keep_alive": keep_alive})
-                resp.raise_for_status()
-            lifecycle_manager.active_gpu_model = target_model
+            budget = self._load_budget(target_model)
+            with lifecycle_manager.inference_slot(target_model, ttl_s=budget) as actual:
+                result = await self._ensure_loaded(actual, budget, keep_alive=keep_alive)
+            logger.info(f"Warm-up of {actual}: {result}")
             return True
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"Warm-up of {target_model} failed: {exc}")

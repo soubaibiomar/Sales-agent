@@ -346,7 +346,11 @@ def _deploy_image(tag: str, run_id: str, reason: str) -> int:
     env = {**os.environ, "APP_IMAGE": tag}
     sys.path.insert(0, str(CHECKS))
     from common import sync_models_volume
-    ok_models, detail = sync_models_volume("selia-prod-models", tag, load_env_file(PROD_ENV))
+    # Never change the model files under a running production API: a changed or damaged
+    # volume is refused while selia-prod-api runs (stop production first, then deploy).
+    running = subprocess.run(["docker", "ps", "-q", "--filter", "name=^selia-prod-api$"],
+                             capture_output=True, text=True).stdout.strip() != ""
+    ok_models, detail = sync_models_volume("selia-prod-models", tag, load_env_file(PROD_ENV), in_use=running)
     print(("speech models: " if ok_models else "REFUSED: speech models: ") + detail, flush=True)
     if not ok_models:
         return 1

@@ -39,7 +39,7 @@ def sh(cmd, timeout=120):
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
-def smoke(project: str, base_url: str) -> list:
+def smoke(project: str, base_url: str, image: str = None) -> list:
     import httpx
     checks = []
 
@@ -114,9 +114,6 @@ def smoke(project: str, base_url: str) -> list:
         for path in ("/metrics", "/api/docs"):
             r = c.get(path)
             check(f"{path} not exposed through the proxy", r.status_code == 404, str(r.status_code))
-    if ca_path:
-        shutil.rmtree(os.path.dirname(ca_path), ignore_errors=True)
-
     api_name = api[0][0] if api else None
     if api_name:
         code, txt = sh(["docker", "exec", api_name, "python", "-c",
@@ -125,6 +122,16 @@ def smoke(project: str, base_url: str) -> list:
                         "t = S.transcribe(pcm, rate, hint_language='fr-FR'); print(v, '|', t.text)"], timeout=300)
         check("in-container Piper TTS + faster-whisper ASR (offline, read-only models)",
               code == 0 and "commande" in txt.lower(), txt.strip().splitlines()[-1][:160] if txt.strip() else "")
+    # Functional + recovery checks seed data and pause the database: ONLY ever on the
+    # ephemeral staging project, never on a running production stack (--verify-running).
+    if project == "selia-staging" and api_name and image:
+        import staging_functional
+        try:
+            staging_functional.run(check, base_url, ca_path, api_name, image)
+        except Exception as exc:  # noqa: BLE001
+            check("staging functional checks completed", False, f"{type(exc).__name__}: {exc}"[:200])
+    if ca_path:
+        shutil.rmtree(os.path.dirname(ca_path), ignore_errors=True)
     return checks
 
 
@@ -150,8 +157,22 @@ def main() -> int:
     values.update({"COMPOSE_PROJECT_NAME": "selia-staging", "ENVIRONMENT": "production", "SITE_ADDRESS": "localhost"})
     with open(env_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(f"{k}={v}" for k, v in values.items()) + "\n")
+    # Speech-model volume logic first, on a disposable volume (corruption, interruption,
+    # missing sources, in-use refusal, read-only), then the staging volume itself.
+    report_dir = os.path.dirname(a.report) if a.report else tmp
+    st = subprocess.run([sys.executable, str(ROOT / "scripts/local/checks/model_volume_selftest.py"), "--image", a.image,
+                         "--report", os.path.join(report_dir, "model_volume_selftest.json")],
+                        capture_output=True, text=True, timeout=1800)
+    out(st.stdout.rstrip())
+    if st.returncode != 0:
+        out("FAIL: speech-model volume self-test")
+        shutil.rmtree(tmp, ignore_errors=True)
+        return FAIL
     ok_models, detail = sync_models_volume("selia-staging-models", a.image, values)
     out(("  speech models: " if ok_models else "FAIL: speech models: ") + detail)
+    if ok_models and a.report:  # the release evidence carries the exact model manifest deployed
+        shutil.copyfile(ROOT / "infra/models/speech-models.manifest.json",
+                        os.path.join(report_dir, "speech-models.manifest.json"))
     if not ok_models:
         shutil.rmtree(tmp, ignore_errors=True)
         return FAIL
@@ -170,10 +191,20 @@ def main() -> int:
             checks.append({"check": "stack healthy", "ok": False})
         else:
             time.sleep(3)
-            checks = smoke("selia-staging", "https://localhost:18443")
+            checks = smoke("selia-staging", "https://localhost:18443", a.image)
     finally:
-        subprocess.run([*base, "down", "--remove-orphans", "--timeout", "20"], cwd=ROOT, env=env,
-                       capture_output=True, timeout=240)
+        subprocess.run(["docker", "unpause", "selia-staging-postgres"], capture_output=True, timeout=60)
+        down = subprocess.run([*base, "down", "--remove-orphans", "--timeout", "20"], cwd=ROOT, env=env,
+                              capture_output=True, timeout=240)
+        # A stalled Docker daemon can make `down` fail: remove the ephemeral stack by label so
+        # no staging container (tmpfs data, throwaway secrets) outlives the run.
+        left = subprocess.run(["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=selia-staging"],
+                              capture_output=True, text=True, timeout=60).stdout.split()
+        if down.returncode != 0 or left:
+            if left:
+                subprocess.run(["docker", "rm", "-f", *left], capture_output=True, timeout=120)
+            subprocess.run(["docker", "network", "rm", "selia_staging_internal"], capture_output=True, timeout=60)
+            out(f"  teardown: compose down exit {down.returncode}; removed {len(left)} leftover container(s) by label")
         shutil.rmtree(tmp, ignore_errors=True)   # throwaway secrets never persist
     write_json(a.report, {"image": a.image, "checks": checks})
     ok = checks and all(c["ok"] for c in checks)
