@@ -1,0 +1,79 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\staging_verify.py --image selia/sales-ai-platform:7e0a67f --report C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T094453Z-7e0a67f\staging.json
+# started 2026-12-02T10:05:25Z timeout=900s
+Deploying selia/sales-ai-platform:7e0a67f to ephemeral staging (project selia-staging, tmpfs data)
+ Network selia_staging_internal Creating 
+ Network selia_staging_internal Created 
+ Container selia-staging-postgres Creating 
+ Container selia-staging-redis Creating 
+ Container selia-staging-minio Creating 
+ Container selia-staging-redis Created 
+ Container selia-staging-minio Created 
+ Container selia-staging-postgres Created 
+ Container selia-staging-migrate Creating 
+ Container selia-staging-migrate Created 
+ Container selia-staging-api Creating 
+ Container selia-staging-worker Creating 
+ Container selia-staging-api Created 
+ Container selia-staging-prometheus Creating 
+ Container selia-staging-proxy Creating 
+ Container selia-staging-worker Created 
+ Container selia-staging-prometheus Created 
+ Container selia-staging-proxy Created 
+ Container selia-staging-redis Starting 
+ Container selia-staging-minio Starting 
+ Container selia-staging-postgres Starting 
+ Container selia-staging-redis Started 
+ Container selia-staging-minio Started 
+ Container selia-staging-postgres Started 
+ Container selia-staging-postgres Waiting 
+ Container selia-staging-postgres Healthy 
+ Container selia-staging-migrate Starting 
+ Container selia-staging-migrate Started 
+ Container selia-staging-migrate Waiting 
+ Container selia-staging-migrate Exited 
+ Container selia-staging-worker Starting 
+ Container selia-staging-api Starting 
+ Container selia-staging-worker Started 
+ Container selia-staging-api Started 
+ Container selia-staging-prometheus Starting 
+ Container selia-staging-proxy Starting 
+ Container selia-staging-proxy Started 
+ Container selia-staging-prometheus Started 
+ Container selia-staging-worker Waiting 
+ Container selia-staging-proxy Waiting 
+ Container selia-staging-prometheus Waiting 
+ Container selia-staging-migrate Waiting 
+ Container selia-staging-api Waiting 
+ Container selia-staging-redis Waiting 
+ Container selia-staging-minio Waiting 
+ Container selia-staging-postgres Waiting 
+ Container selia-staging-migrate Exited 
+ Container selia-staging-postgres Healthy 
+ Container selia-staging-redis Healthy 
+ Container selia-staging-proxy Healthy 
+ Container selia-staging-worker Healthy 
+ Container selia-staging-minio Healthy 
+ Container selia-staging-prometheus Healthy 
+ Container selia-staging-api Healthy 
+  [OK ] migrations completed (migrate exited 0) Exited (0) 9 seconds ago
+  [OK ] API container healthy Up 9 seconds (healthy)
+  [OK ] postgres publishes no host port 5432/tcp
+  [OK ] redis publishes no host port 6379/tcp
+  [OK ] minio publishes no host port 9000/tcp
+  [OK ] api publishes no host port 8000/tcp
+  [OK ] proxy bound to 127.0.0.1 only 127.0.0.1:18443->443/tcp
+  [OK ] TLS certificate verifiable against the stack's local CA 
+  [BAD] /health 200 503
+  [BAD] /ready 200 
+  [BAD] database UP with RLS enforced (least-privileged role) {}
+  [BAD] shared local Ollama reachable from the stack {}
+  [BAD] Selia login page served 503
+  [BAD] strict CSP header (no unsafe-inline scripts) 
+  [BAD] HSTS header 
+  [BAD] authenticated API refuses anonymous calls 503
+  [OK ] /metrics not exposed through the proxy 404
+  [OK ] /api/docs not exposed through the proxy 404
+  [BAD] in-container Piper TTS + faster-whisper ASR (offline, read-only models) src.backend.voice.speech_engines.SpeechEngineUnavailableError: Speech-to-text engine unavailable: File model.bin is incomplete: failed to read a buffer of size 
+Staging deployment verification FAIL
+
+# finished 2026-12-02T10:07:32Z exit=1 timed_out=False

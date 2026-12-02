@@ -29,7 +29,7 @@ import sys
 import tempfile
 import time
 
-from common import BLOCKED, FAIL, PASS, ROOT, generate_stack_env, out, write_json
+from common import BLOCKED, FAIL, PASS, ROOT, generate_stack_env, out, sync_models_volume, write_json
 
 FILES = ["-f", "infra/docker-compose.yml", "-f", "infra/docker-compose.stack.yml"]
 
@@ -80,6 +80,18 @@ def smoke(project: str, base_url: str) -> list:
         ca_path = None
     check("TLS certificate verifiable against the stack's local CA", ca_path is not None)
     with httpx.Client(base_url=base_url, verify=ca_path or False, timeout=15) as c:
+        # The proxy's active health check (/ready every 15 s) may still mark the API down
+        # right after "healthy": wait for it, with a deadline, before judging anything.
+        deadline, r = time.monotonic() + 90, None
+        while time.monotonic() < deadline:
+            try:
+                r = c.get("/health")
+                if r.status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(3)
+        check("proxy routes to the API within 90 s", r is not None and r.status_code == 200)
         r = c.get("/health")
         check("/health 200", r.status_code == 200, str(r.status_code))
         r = c.get("/ready")
@@ -138,6 +150,11 @@ def main() -> int:
     values.update({"COMPOSE_PROJECT_NAME": "selia-staging", "ENVIRONMENT": "production", "SITE_ADDRESS": "localhost"})
     with open(env_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(f"{k}={v}" for k, v in values.items()) + "\n")
+    ok_models, detail = sync_models_volume("selia-staging-models", a.image, values)
+    out(("  speech models: " if ok_models else "FAIL: speech models: ") + detail)
+    if not ok_models:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return FAIL
     files = FILES + ["-f", "infra/docker-compose.staging.yml", "--env-file", env_path]
     env = {**os.environ, "APP_IMAGE": a.image}
     base = ["docker", "compose", "-p", "selia-staging", *files]

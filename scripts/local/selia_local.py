@@ -344,6 +344,12 @@ def restore(args) -> int:
 
 def _deploy_image(tag: str, run_id: str, reason: str) -> int:
     env = {**os.environ, "APP_IMAGE": tag}
+    sys.path.insert(0, str(CHECKS))
+    from common import sync_models_volume
+    ok_models, detail = sync_models_volume("selia-prod-models", tag, load_env_file(PROD_ENV))
+    print(("speech models: " if ok_models else "REFUSED: speech models: ") + detail, flush=True)
+    if not ok_models:
+        return 1
     print(f"Deploying {tag} to local production (project {PROD_PROJECT}) ...", flush=True)
     r = subprocess.run(["docker", "compose", "-p", PROD_PROJECT, *PROD_COMPOSE, "up", "-d", "--no-build",
                         "--wait", "--wait-timeout", "300"], cwd=ROOT, env=env, timeout=900)

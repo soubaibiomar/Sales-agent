@@ -1,0 +1,100 @@
+{
+ "image": "selia/sales-ai-platform:7e0a67f",
+ "checks": [
+  {
+   "check": "migrations completed (migrate exited 0)",
+   "ok": true,
+   "detail": "Exited (0) 9 seconds ago"
+  },
+  {
+   "check": "API container healthy",
+   "ok": true,
+   "detail": "Up 9 seconds (healthy)"
+  },
+  {
+   "check": "postgres publishes no host port",
+   "ok": true,
+   "detail": "5432/tcp"
+  },
+  {
+   "check": "redis publishes no host port",
+   "ok": true,
+   "detail": "6379/tcp"
+  },
+  {
+   "check": "minio publishes no host port",
+   "ok": true,
+   "detail": "9000/tcp"
+  },
+  {
+   "check": "api publishes no host port",
+   "ok": true,
+   "detail": "8000/tcp"
+  },
+  {
+   "check": "proxy bound to 127.0.0.1 only",
+   "ok": true,
+   "detail": "127.0.0.1:18443->443/tcp"
+  },
+  {
+   "check": "TLS certificate verifiable against the stack's local CA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "/health 200",
+   "ok": false,
+   "detail": "503"
+  },
+  {
+   "check": "/ready 200",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "check": "database UP with RLS enforced (least-privileged role)",
+   "ok": false,
+   "detail": "{}"
+  },
+  {
+   "check": "shared local Ollama reachable from the stack",
+   "ok": false,
+   "detail": "{}"
+  },
+  {
+   "check": "Selia login page served",
+   "ok": false,
+   "detail": "503"
+  },
+  {
+   "check": "strict CSP header (no unsafe-inline scripts)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "check": "HSTS header",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "check": "authenticated API refuses anonymous calls",
+   "ok": false,
+   "detail": "503"
+  },
+  {
+   "check": "/metrics not exposed through the proxy",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "check": "/api/docs not exposed through the proxy",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "check": "in-container Piper TTS + faster-whisper ASR (offline, read-only models)",
+   "ok": false,
+   "detail": "src.backend.voice.speech_engines.SpeechEngineUnavailableError: Speech-to-text engine unavailable: File model.bin is incomplete: failed to read a buffer of size "
+  }
+ ]
+}

@@ -62,6 +62,19 @@ def main() -> int:
         code, txt = _run(["docker", "exec", "ollama", "nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], 20)
         check("GPU visible inside the Ollama container", code == 0, txt.strip()[:120] if code == 0 else
               "container 'ollama' missing, stopped or started without --gpus all: " + txt.strip()[:160])
+    if engine_ok:
+        code, txt = _run(["docker", "exec", "ollama", "nvidia-smi", "--query-gpu=memory.used,memory.total",
+                          "--format=csv,noheader,nounits"], 20)
+        try:
+            loaded_models = _http_json(f"{OLLAMA}/api/ps").get("models", [])
+            used, total = (int(x) for x in txt.strip().splitlines()[0].split(","))
+            if not loaded_models:
+                check("GPU memory held by other host processes", used < 1500,
+                      f"{used} of {total} MiB used with no model loaded" + (
+                          ": 9B will partly offload to CPU and load slowly (close other GPU apps)" if used >= 1500 else ""),
+                      blocking=False)
+        except Exception:  # noqa: BLE001
+            pass
     try:
         tags = _http_json(f"{OLLAMA}/api/tags")
         names = {m["name"] for m in tags.get("models", [])}

@@ -18,7 +18,7 @@ from common import BLOCKED, FAIL, OLLAMA, PASS, check_junit_subset, out, write_j
 M4, M9 = "qwen3.5:4b", "qwen3.5:9b-q4_K_M"
 
 
-def post(path, body, timeout=240):
+def post(path, body, timeout=360):  # > the product's 300 s 9B cold-start budget
     req = urllib.request.Request(f"{OLLAMA}{path}", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 - local Ollama (caller closes)
 

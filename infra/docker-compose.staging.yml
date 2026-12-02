@@ -26,9 +26,10 @@ services:
     container_name: selia-staging-api
     environment:
       HF_HUB_OFFLINE: "1"
+    # Speech models from a named volume filled by the local scripts (sync_models_volume):
+    # Windows bind mounts broke CTranslate2's read of the 483 MB model.bin.
     volumes: !override
-      - ${PIPER_VOICES_HOST_DIR:?set PIPER_VOICES_HOST_DIR}:/models/piper-voices:ro
-      - ${HF_CACHE_HOST_DIR:?set HF_CACHE_HOST_DIR}:/models/huggingface/hub:ro
+      - speech_models:/models:ro
   sales-ai-worker:
     container_name: selia-staging-worker
   sales-ai-proxy:
@@ -48,3 +49,8 @@ services:
 networks:
   sales_ai_internal:
     name: selia_staging_internal
+
+volumes:
+  speech_models:
+    external: true
+    name: selia-staging-models

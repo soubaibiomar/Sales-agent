@@ -89,3 +89,36 @@ def generate_stack_env(template: Path) -> dict:
                 v = _secrets.token_urlsafe(48)
         values[k] = v
     return values
+
+
+WHISPER_REPO_DIR = "models--Systran--faster-whisper-small"
+
+
+def sync_models_volume(volume: str, image: str, values: dict) -> tuple:
+    """Copies the speech models (Piper voices + faster-whisper small) from the host into a
+    named Docker volume that the API mounts read-only. Bind-mounting the Windows host
+    directories made CTranslate2 fail to read the 483 MB model.bin ("file is incomplete",
+    memory-mapped I/O over the Docker Desktop file share), so the files are copied once,
+    sequentially, into a Linux volume. Returns (ok, detail)."""
+    import subprocess
+    piper = values["PIPER_VOICES_HOST_DIR"]
+    hf_repo = str(Path(values["HF_CACHE_HOST_DIR"]) / WHISPER_REPO_DIR)
+    if not Path(piper).is_dir() or not Path(hf_repo).is_dir():
+        return False, f"model sources missing: {piper} / {hf_repo}"
+    subprocess.run(["docker", "volume", "create", volume], capture_output=True, timeout=30)
+    script = ("set -e; mkdir -p /models/piper-voices /models/huggingface/hub; "
+              "cp -a /src/piper/. /models/piper-voices/; "
+              f"rm -rf /models/huggingface/hub/{WHISPER_REPO_DIR}; "
+              f"cp -aL /src/hf /models/huggingface/hub/{WHISPER_REPO_DIR}; "
+              "chown -R 10001:10001 /models; "
+              f"find /models/huggingface/hub/{WHISPER_REPO_DIR} -name model.bin -exec stat -c '%s %n' {{}} \;")
+    r = subprocess.run(["docker", "run", "--rm", "--user", "0", "--network", "none", "--entrypoint", "sh",
+                        "-v", f"{piper}:/src/piper:ro", "-v", f"{hf_repo}:/src/hf:ro", "-v", f"{volume}:/models",
+                        image, "-c", script], capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        return False, (r.stdout + r.stderr)[-400:]
+    host_size = max((p.stat().st_size for p in Path(hf_repo).rglob("model.bin")), default=0)
+    copied = [int(l.split()[0]) for l in r.stdout.splitlines() if l.strip() and l.split()[0].isdigit()]
+    if host_size == 0 or host_size not in copied:
+        return False, f"model.bin size mismatch after copy (host {host_size}, volume {copied})"
+    return True, f"{volume}: Piper voices + faster-whisper small ({host_size} bytes) copied"
