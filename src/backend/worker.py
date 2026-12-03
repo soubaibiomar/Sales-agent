@@ -49,6 +49,7 @@ class PlatformWorker:
         self.dispatcher = dispatcher or unconfigured_channel_dispatcher
         self.poll_interval = poll_interval_seconds
         self.worker_id = worker_id or f"platform_worker_{uuid.uuid4().hex[:8]}"
+        self.recording_store = None  # default S3 store, created lazily by the retention service
         self._stop = asyncio.Event()
 
     async def _active_tenants(self):
@@ -72,39 +73,46 @@ class PlatformWorker:
 
     async def _apply_retention(self, tenant_id: str) -> int:
         """
-        F-13 / AGENTS.md section 7: purge voice recordings past their retention date (90 days),
-        transcripts older than the transcript retention (365 days), and expired voice
-        security state (OTP challenges, action previews, telephony nonces).
-        Recording *metadata* rows are deleted here; the audio objects themselves must be
-        expired by the object store lifecycle policy (no storage client is integrated yet).
+        F-13 / AGENTS.md section 7: delete recordings past their (tenant) retention from the
+        object store - verified absent - then their rows, with a hash-chained audit event;
+        legal holds are respected and failed deletions retried (storage/recordings.py).
+        Also purges transcripts past retention and expired voice security state.
         """
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timezone
         from sqlalchemy import delete
-        from src.backend.core.config import settings
-        from src.backend.models.entities import (
-            VoiceRecording, VoiceTranscript, VoiceOtpChallenge, ManagerActionPreview, TelephonyReplayNonce
-        )
+        from src.backend.models.entities import VoiceOtpChallenge, ManagerActionPreview, TelephonyReplayNonce
+        from src.backend.storage.recordings import RecordingRetentionService
         now = datetime.now(timezone.utc)
-        transcript_cutoff = now - timedelta(days=settings.data_retention_days_transcripts)
-        audio_cutoff = now - timedelta(days=settings.data_retention_days_audio)
-        purged = 0
         async with self.session_factory() as s:
+            result = await RecordingRetentionService(s, self.recording_store).purge_due(tenant_id, now)
+            purged = result.deleted + result.transcripts_deleted
             await bind_tenant_context(s, tenant_id)
             for stmt in (
-                delete(VoiceRecording).where(VoiceRecording.tenant_id == tenant_id,
-                                             (VoiceRecording.expires_at < now) | (VoiceRecording.created_at < audio_cutoff)),
-                delete(VoiceTranscript).where(VoiceTranscript.tenant_id == tenant_id, VoiceTranscript.created_at < transcript_cutoff),
                 delete(VoiceOtpChallenge).where(VoiceOtpChallenge.tenant_id == tenant_id, VoiceOtpChallenge.expires_at < now),
                 delete(ManagerActionPreview).where(ManagerActionPreview.tenant_id == tenant_id, ManagerActionPreview.expires_at < now),
                 delete(TelephonyReplayNonce).where(TelephonyReplayNonce.tenant_id == tenant_id, TelephonyReplayNonce.expires_at < now),
             ):
                 purged += (await s.execute(stmt)).rowcount or 0
             await s.commit()
+        if result.failed or result.refused_cross_tenant:
+            # Surfaced as a cycle error: the rows stay and are retried with backoff.
+            raise RuntimeError(f"recording retention incomplete: {result.as_dict()}")
         return purged
 
     async def run_cycle(self) -> Dict[str, int]:
         """One pass over every active tenant. A failure in one tenant never blocks the others."""
         totals = {"tenants": 0, "outbox_processed": 0, "reservations_expired": 0, "retention_purged": 0, "errors": 0}
+        # ADR-011: scheduled RS256 key rotation (publish next -> promote -> retire), platform-wide.
+        try:
+            from src.backend.core.config import settings
+            from src.backend.core.signing_keys import keyring
+            async with self.session_factory() as s:
+                step = await keyring.rotate_if_due(s, settings.jwt_key_rotation_days)
+            if any(step.values()):
+                logger.info(f"[{self.worker_id}] signing key rotation: {step}")
+        except Exception as exc:  # noqa: BLE001
+            totals["errors"] += 1
+            logger.error(f"[{self.worker_id}] signing key rotation failed: {exc}")
         for tenant_id in await self._active_tenants():
             totals["tenants"] += 1
             for key, job in (("outbox_processed", self._relay_outbox),

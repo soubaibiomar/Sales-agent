@@ -142,6 +142,21 @@ class AuditEvent(Base):
 
 AuditLog = AuditEvent
 
+
+class IdentitySigningKey(Base):
+    """RS256 token signing keys (migration 023, src/backend/core/signing_keys.py)."""
+    __tablename__ = "identity_signing_keys"
+
+    kid = Column(String(64), primary_key=True)
+    algorithm = Column(String(16), default="RS256", nullable=False)
+    state = Column(String(16), nullable=False)
+    public_key_pem = Column(Text, nullable=False)
+    private_key_encrypted = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    activated_at = Column(DateTime(timezone=True), nullable=True)
+    retired_at = Column(DateTime(timezone=True), nullable=True)
+    verify_until = Column(DateTime(timezone=True), nullable=True)
+
 class FeatureFlag(Base):
     __tablename__ = "feature_flags"
 
@@ -1374,8 +1389,27 @@ class VoiceRecording(Base):
     encryption_algorithm = Column(String(32), default="AES-256-GCM", nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # Migration 022: legal hold and retried, verified object deletion.
+    legal_hold = Column(Boolean, default=False, nullable=False)
+    legal_hold_reason = Column(Text, nullable=True)
+    legal_hold_set_by = Column(String(36), nullable=True)
+    legal_hold_set_at = Column(DateTime(timezone=True), nullable=True)
+    deletion_attempts = Column(Integer, default=0, nullable=False)
+    last_deletion_error = Column(Text, nullable=True)
+    next_deletion_attempt_at = Column(DateTime(timezone=True), nullable=True)
 
     session = relationship("VoiceSession", back_populates="recordings")
+
+
+class TenantRetentionPolicy(Base):
+    """Per-tenant retention, only ever shorter than the platform maxima (migration 022)."""
+    __tablename__ = "tenant_retention_policies"
+
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    audio_days = Column(Integer, nullable=False)
+    transcript_days = Column(Integer, nullable=False)
+    updated_by = Column(String(36), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 # ============================================================================

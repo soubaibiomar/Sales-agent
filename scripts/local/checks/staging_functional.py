@@ -114,6 +114,39 @@ def run(check, base_url: str, ca_path, api_container: str, image: str) -> None:
         r = c.get("/api/v1/tenants/current", headers=ha)
         check("authenticated tenant is A", r.status_code == 200 and r.json().get("id") == ident["ta"], str(r.status_code))
 
+        # ---- RS256 identity (ADR-011): verified independently with the published JWKS
+        import jwt as _jwt
+        jwks = c.get("/.well-known/jwks.json")
+        hdr = _jwt.get_unverified_header(token_a or "e30.e30.")
+        try:
+            key = next(k for k in jwks.json()["keys"] if k["kid"] == hdr.get("kid"))
+            claims = _jwt.decode(token_a, _jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(key)), algorithms=["RS256"],
+                                 audience="sales-ai-api", issuer="sales-ai-platform")
+            independent = claims.get("tenant_id") == ident["ta"] and claims.get("mfa_verified") is True
+        except Exception as exc:  # noqa: BLE001
+            independent, key = False, None
+            hdr["error"] = f"{type(exc).__name__}: {exc}"[:120]
+        check("access token is RS256 with a kid published in /.well-known/jwks.json and verifies independently",
+              hdr.get("alg") == "RS256" and independent and all("d" not in k for k in jwks.json().get("keys", [])),
+              f"alg={hdr.get('alg')} kid={hdr.get('kid')} keys={len(jwks.json().get('keys', []))} {hdr.get('error', '')}")
+        payload_b64 = token_a.split(".")[1] if token_a else ""
+        seg = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()  # noqa: E731
+        forged_hs = None
+        if key:
+            pub_pem = _jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(key)).public_bytes(
+                __import__("cryptography.hazmat.primitives.serialization", fromlist=["Encoding"]).Encoding.PEM,
+                __import__("cryptography.hazmat.primitives.serialization", fromlist=["PublicFormat"]).PublicFormat.SubjectPublicKeyInfo)
+            head = seg({"alg": "HS256", "kid": hdr.get("kid"), "typ": "JWT"}) + "." + payload_b64
+            forged_hs = head + "." + base64.urlsafe_b64encode(hmac.new(pub_pem, head.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+        forged_none = seg({"alg": "none", "kid": hdr.get("kid")}) + "." + payload_b64 + "."
+        codes = [c.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {t}"}).status_code
+                 for t in (forged_hs or "x.y.z", forged_none)]
+        check("algorithm confusion (HS256 keyed with the public key) and alg=none refused", codes == [401, 401], str(codes))
+        r = c.post("/api/v1/auth/login", json={"email": ident["email"], "password": ident["pw"], "tenant_id": ident["ta"]})
+        pending = r.json().get("temp_token", "") if r.status_code == 200 else ""
+        r = c.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {pending}"})
+        check("MFA-pending token (password only) cannot call the API", r.status_code == 401, str(r.status_code))
+
         # ---- tenant switching
         r = c.post("/api/v1/tenants/switch", headers=ha, json={"target_tenant_id": ident["tc"]})
         check("switch to a non-member tenant refused", r.status_code == 403, str(r.status_code))

@@ -39,7 +39,12 @@ class Settings(BaseSettings):
         default="dev_jwt_secret_key_minimum_32_characters_random_change_in_prod",
         min_length=32
     )
-    jwt_algorithm: str = "HS256"
+    # Tokens are RS256 with rotating keys (core/signing_keys.py, ADR-011). jwt_secret_key now
+    # only derives the key that encrypts private signing keys at rest.
+    jwt_algorithm: str = "RS256"
+    jwt_issuer: str = "sales-ai-platform"
+    jwt_audience: str = "sales-ai-api"
+    jwt_key_rotation_days: int = Field(default=30, ge=1, le=365)
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     enforce_mfa_for_managers: bool = True

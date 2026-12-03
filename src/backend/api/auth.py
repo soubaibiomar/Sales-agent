@@ -112,7 +112,10 @@ async def login(
             roles=roles,
             permissions=[],
             mfa_verified=False,
-            expires_delta=timedelta(minutes=5)
+            expires_delta=timedelta(minutes=5),
+            # Only exchangeable at /auth/mfa/verify: the middleware refuses it for API calls
+            # (it carries the roles, and role-based permission checks must not see it).
+            token_type="mfa_pending"
         )
         return TokenResponse(
             access_token="",
@@ -187,7 +190,11 @@ async def verify_mfa(
 ):
     """Verifies TOTP MFA code from authenticator and issues full access token with mfa_verified=True."""
     try:
+        from src.backend.core.signing_keys import keyring
+        await keyring.ensure_kid(req.temp_token)
         payload = SecurityService.decode_token(req.temp_token)
+        if payload.get("type") != "mfa_pending":
+            raise ValueError("not an MFA verification token")
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -301,6 +308,8 @@ async def refresh_session(
         return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                              detail={"error": msg, "correlation_id": correlation_id})
     try:
+        from src.backend.core.signing_keys import keyring
+        await keyring.ensure_kid(req.refresh_token)
         payload = SecurityService.decode_token(req.refresh_token)
     except Exception:
         raise _deny("Invalid refresh token")

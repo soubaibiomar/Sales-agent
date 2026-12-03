@@ -61,6 +61,8 @@ async def get_security_context(
 
     raw_token = credentials.credentials
     try:
+        from src.backend.core.signing_keys import keyring
+        await keyring.ensure_kid(raw_token)
         payload = SecurityService.decode_token(raw_token)
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -88,11 +90,12 @@ async def get_security_context(
     permissions = payload.get("permissions", [])
     mfa_verified = payload.get("mfa_verified", False)
 
-    # F-21: refresh tokens (7-day lifetime) must never authenticate API calls.
-    if payload.get("type") == "refresh":
+    # F-21: refresh tokens (7-day lifetime) must never authenticate API calls, and neither may
+    # the 5-minute MFA-pending token (it carries roles but no completed second factor).
+    if payload.get("type") != "access":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"error": "Refresh tokens cannot be used as access tokens", "correlation_id": correlation_id},
+            detail={"error": "Only access tokens authenticate API calls", "correlation_id": correlation_id},
             headers={"WWW-Authenticate": "Bearer"}
         )
 

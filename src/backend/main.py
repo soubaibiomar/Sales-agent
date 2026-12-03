@@ -93,7 +93,21 @@ async def lifespan(_app: FastAPI):
         import asyncio
         from src.ai.providers.ollama_provider import OllamaProvider
         asyncio.create_task(OllamaProvider().warm_up())
+    # RS256 signing keys (ADR-011): loaded from PostgreSQL, refreshed every minute so a
+    # rotation or revocation done by any process reaches every worker.
+    import asyncio as _asyncio
+    from src.backend.core.signing_keys import keyring, refresh_loop
+    try:
+        await keyring.load()
+    except Exception as exc:  # noqa: BLE001
+        if not settings.is_development:
+            raise RuntimeError(f"cannot load RS256 signing keys: {exc}") from exc
+        logger.warning(f"signing keys not loaded from the database ({exc}); development ephemeral key in use")
+    stop = _asyncio.Event()
+    refresher = _asyncio.create_task(refresh_loop(stop))
     yield
+    stop.set()
+    refresher.cancel()
 
 
 app = FastAPI(
@@ -203,3 +217,24 @@ frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "fronten
 if os.path.exists(frontend_dir):
     app.mount("/app", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
+
+
+# --------------------------------------------------------------------------- OIDC discovery
+@app.get("/.well-known/jwks.json", include_in_schema=False)
+async def jwks_document():
+    """Public RS256 keys (active, next, retired-but-verifying). Never private material."""
+    from fastapi.responses import JSONResponse
+    from src.backend.core.signing_keys import keyring
+    await keyring.refresh_if_stale()
+    return JSONResponse(keyring.jwks(), headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/.well-known/openid-configuration", include_in_schema=False)
+async def openid_configuration():
+    base = settings.jwt_issuer.rstrip("/")
+    jwks = f"{base}/.well-known/jwks.json" if base.startswith("https://") else "/.well-known/jwks.json"
+    return {"issuer": settings.jwt_issuer, "jwks_uri": jwks,
+            "token_endpoint": "/api/v1/auth/login", "id_token_signing_alg_values_supported": ["RS256"],
+            "token_endpoint_auth_methods_supported": ["none"], "subject_types_supported": ["public"],
+            "response_types_supported": ["token"], "claims_supported": [
+                "sub", "tenant_id", "email", "roles", "permissions", "mfa_verified", "jti", "fam", "type"]}

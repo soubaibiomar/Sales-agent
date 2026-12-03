@@ -814,3 +814,63 @@ async def list_voice_callbacks(
     """Lists registered customer callbacks for this tenant."""
     callbacks = callback_queue.list_callbacks(tenant_id=ctx.tenant_id)
     return {"tenant_id": ctx.tenant_id, "callbacks": callbacks}
+
+
+# ----------------------------------------------------------------------------- retention (Group C)
+from pydantic import BaseModel as _BaseModel, Field as _Field  # noqa: E402
+from src.backend.core.auth_middleware import require_permission as _require_permission  # noqa: E402
+from src.backend.core.step_up import is_step_up_satisfied as _is_step_up_satisfied  # noqa: E402
+
+
+class LegalHoldRequest(_BaseModel):
+    hold: bool
+    reason: str = _Field(default="", max_length=500)
+    mfa_code: Optional[str] = None
+
+
+class RetentionPolicyRequest(_BaseModel):
+    audio_days: int = _Field(ge=1, le=90)
+    transcript_days: int = _Field(ge=1, le=365)
+    mfa_code: Optional[str] = None
+
+
+@router.post("/recordings/{recording_id}/legal-hold")
+async def set_recording_legal_hold(recording_id: str, req: LegalHoldRequest,
+                                   ctx: SecurityContext = Depends(_require_permission("recordings:legal_hold")),
+                                   db: AsyncSession = Depends(get_db_session)):
+    """Places or releases a legal hold on one of the caller's tenant's recordings (MFA, audited)."""
+    from src.backend.storage.recordings import RecordingRetentionService
+    if not await _is_step_up_satisfied(db, ctx, req.mfa_code):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"error": "Step-up MFA required.", "mfa_required": True})
+    try:
+        found = await RecordingRetentionService(db, store=None).set_legal_hold(
+            ctx.tenant_id, recording_id, req.hold, ctx.user_id, req.reason)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if not found:  # unknown id and another tenant's id look the same (no enumeration)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found.")
+    return {"recording_id": recording_id, "legal_hold": req.hold}
+
+
+@router.put("/retention-policy")
+async def set_retention_policy(req: RetentionPolicyRequest,
+                               ctx: SecurityContext = Depends(_require_permission("recordings:retention")),
+                               db: AsyncSession = Depends(get_db_session)):
+    """Shortens this tenant's audio/transcript retention (never beyond 90 / 365 days)."""
+    from datetime import datetime as _dt, timezone as _tz
+    from sqlalchemy import select as _select
+    from src.backend.models.entities import AuditEvent, TenantRetentionPolicy
+    if not await _is_step_up_satisfied(db, ctx, req.mfa_code):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"error": "Step-up MFA required.", "mfa_required": True})
+    row = (await db.execute(_select(TenantRetentionPolicy).where(
+        TenantRetentionPolicy.tenant_id == ctx.tenant_id))).scalar_one_or_none()
+    before = {"audio_days": row.audio_days, "transcript_days": row.transcript_days} if row else None
+    if row is None:
+        row = TenantRetentionPolicy(tenant_id=ctx.tenant_id, audio_days=req.audio_days, transcript_days=req.transcript_days)
+        db.add(row)
+    row.audio_days, row.transcript_days = req.audio_days, req.transcript_days
+    row.updated_by, row.updated_at = ctx.user_id, _dt.now(_tz.utc)
+    db.add(AuditEvent(tenant_id=ctx.tenant_id, actor_id=ctx.user_id, event_type="RETENTION_POLICY_UPDATED",
+                      resource_type="tenant_retention_policy", resource_id=ctx.tenant_id, action="UPDATE",
+                      payload={"before": before, "after": {"audio_days": req.audio_days, "transcript_days": req.transcript_days}}))
+    return {"tenant_id": ctx.tenant_id, "audio_days": req.audio_days, "transcript_days": req.transcript_days}

@@ -27,7 +27,9 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "saas:manage",  # saas:manage = tune quotas within the plan ceiling (MFA); raising above it is platform-only
         "logistics:read", "logistics:manage", "scheduling:read", "scheduling:manage",
         "support:read", "support:manage", "ai:agents", "ai:copilot", "ai:manage", "ai:rag",
-        "ai:tools", "voice:copilot"
+        "ai:tools", "voice:copilot",
+        # Group C: recording legal holds and shorter retention (MFA step-up, audited)
+        "recordings:legal_hold", "recordings:retention"
     ],
     "sales_manager": [
         "users:read", "sites:read", "catalog:read", "catalog:write",
