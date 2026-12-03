@@ -22,7 +22,8 @@ from src.ai.config import ai_config
 from src.ai.providers.base import BaseModelProvider
 from src.ai.providers.ollama_provider import OllamaProvider
 from src.ai.providers.cloud_provider import CloudProvider
-from src.ai.model_lifecycle import lifecycle_manager, VRAMMutualExclusionError
+from src.ai.model_lifecycle import (lifecycle_manager, VRAMMutualExclusionError, VRAMEvictionConflictError,
+                                    ReasoningDeferredError)
 from src.ai.resource_monitor import HardwareTelemetry
 
 logger = logging.getLogger("SalesAI.ModelGateway")
@@ -116,6 +117,9 @@ class ModelGatewayRequest(BaseModel):
     max_latency_ms: Optional[float] = None
     allow_fallback: bool = True
     enforce_pii_redaction: bool = True
+    # voice / chat / background ...: the lifecycle manager forbids 9B on live voice and
+    # defers background reasoning behind interactive traffic. Was silently dropped before.
+    channel: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -131,7 +135,7 @@ class ModelGatewayResponse(BaseModel):
     total_tokens: int
     estimated_cost_usd: float
     pii_redacted_count: int
-    status: str  # SUCCESS, FALLBACK, BLOCKED, ERROR
+    status: str  # SUCCESS, FALLBACK, BLOCKED, ERROR, BUSY, DEFERRED, UNAVAILABLE_HANDOFF
     error_message: Optional[str] = None
 
     @property
@@ -218,12 +222,27 @@ class ModelGateway:
                 model=target_model,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
+                channel=req.channel,
                 timeout=timeout_sec
             )
             result_content = gen_res.get("content", "")
             metrics = gen_res.get("metrics", {})
             ttft_ms = metrics.get("ttft_ms", 0.0)
             target_model = gen_res.get("model", target_model)
+
+        except (ReasoningDeferredError, VRAMEvictionConflictError) as e:
+            # Controlled GPU contention, not a failure and never a fallback: the GPU is held
+            # by in-flight generation that must not be evicted. Interactive callers get BUSY
+            # (a short "one moment" answer / retry), background callers DEFERRED (retry later).
+            deferred = isinstance(e, ReasoningDeferredError)
+            logger.info(f"Model gateway {'DEFERRED' if deferred else 'BUSY'}: {e}")
+            return ModelGatewayResponse(
+                content="" if deferred else "Un instant s'il vous plaît, je reviens vers vous dans quelques secondes.",
+                provider=provider_name, model=target_model, turn_id=turn_id,
+                latency_ms=round((time.time() - start_time) * 1000.0, 2), ttft_ms=0.0,
+                prompt_tokens=self._estimate_tokens(sanitized_prompt), completion_tokens=0,
+                total_tokens=self._estimate_tokens(sanitized_prompt), estimated_cost_usd=0.0,
+                pii_redacted_count=pii_count, status="DEFERRED" if deferred else "BUSY", error_message=str(e))
 
         except Exception as e:
             logger.warning(f"Primary provider generation failed: {e}")

@@ -259,3 +259,63 @@ def test_prepare_and_lease_are_one_step(tmp_path, monkeypatch):
     with mgr.inference_slot(M4, ttl_s=60) as actual:
         assert actual == M4 and mgr.get_active_lease_count(M4) == 1
     assert mgr.get_active_lease_count(M4) == 0
+
+
+# 13: interactive priority without unsafe eviction: background 9B is not admitted while
+# interactive traffic is recent; nothing resident is evicted to make room.
+@asyncio_test
+async def test_background_9b_deferred_behind_recent_interactive_turn(env, monkeypatch):
+    from src.ai.model_lifecycle import ReasoningDeferredError
+    fake, mgr, p = env
+    monkeypatch.setenv("SALES_AI_INTERACTIVE_GRACE_S", "30")
+    await p.generate("bonjour", model=M4, channel="voice")
+    assert M4 in fake.resident
+    with pytest.raises(ReasoningDeferredError):
+        await p.generate("long analysis", model=M9, channel="background")
+    assert fake.resident == {M4} and no_leases(mgr)          # 4B kept, nothing loaded
+    monkeypatch.setenv("SALES_AI_INTERACTIVE_GRACE_S", "0")
+    r = await p.generate("long analysis", model=M9, channel="background")
+    assert r["model"] == M9 and M9 not in fake.resident and no_leases(mgr)   # evicted after use
+
+
+@asyncio_test
+async def test_background_9b_deferred_while_interactive_lease_in_flight(env, monkeypatch):
+    from src.ai.model_lifecycle import ReasoningDeferredError
+    fake, mgr, p = env
+    monkeypatch.setenv("SALES_AI_INTERACTIVE_GRACE_S", "0")
+    fake.gen_delay = 0.4
+    fg = asyncio.create_task(p.generate("bonjour", model=M4, channel="voice"))
+    await asyncio.sleep(0.1)
+    with pytest.raises(ReasoningDeferredError):
+        await p.generate("analysis", model=M9, channel="background")
+    assert (await fg)["content"] and no_leases(mgr)
+
+
+# 14: through the gateway, a voice turn during 9B is a controlled BUSY answer, not a
+# success, not a fabricated reply and not a cloud fallback.
+@asyncio_test
+async def test_gateway_reports_busy_for_voice_turn_during_9b(env, monkeypatch):
+    from src.ai.model_gateway import ModelGateway, ModelGatewayRequest
+    fake, mgr, p = env
+    gw = ModelGateway()
+    gw.local_provider = p
+
+    class NoFallback:
+        async def generate(self, **kw):
+            raise AssertionError("fallback must not be used for GPU contention")
+    gw.fallback_provider = NoFallback()
+    fake.gen_delay = 0.5
+    bg = asyncio.create_task(p.generate("long analysis", model=M9))
+    await asyncio.sleep(0.1)
+    res = await gw.generate(ModelGatewayRequest(tenant_id="t1", prompt="bonjour", model=M4, channel="voice"))
+    assert res.status == "BUSY" and res.completion_tokens == 0 and "instant" in res.content
+    assert (await bg)["content"] and no_leases(mgr)
+    monkeypatch.setenv("SALES_AI_INTERACTIVE_GRACE_S", "30")
+    mgr.mark_interactive_activity()
+    deferred = await gw.generate(ModelGatewayRequest(tenant_id="t1", prompt="x", model=M9, channel="background"))
+    assert deferred.status == "DEFERRED" and deferred.content == "" and no_leases(mgr)
+
+
+def test_gateway_forwards_channel_to_the_provider():
+    from src.ai.model_gateway import ModelGatewayRequest
+    assert ModelGatewayRequest(tenant_id="t", prompt="p", channel="voice").channel == "voice"

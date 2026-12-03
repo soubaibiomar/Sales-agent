@@ -191,7 +191,12 @@ class BaseAgent:
         gw_res = await model_gateway.generate(gw_req, db_session=db_session)
         raw_text = gw_res.content or ""
         tokens_used = gw_res.total_tokens
-        if gw_res.status in ("UNAVAILABLE_HANDOFF", "ERROR"):
+        if gw_res.status in ("BUSY", "DEFERRED"):
+            # GPU held by in-flight generation: a controlled busy answer, never reported as a
+            # successful model turn and never a human handoff by itself.
+            status = "MODEL_BUSY"
+            error_details = gw_res.error_message
+        elif gw_res.status in ("UNAVAILABLE_HANDOFF", "ERROR"):
             # F-16: the model could not answer; the turn must go to a human, and this is
             # recorded explicitly instead of looking like a normal successful answer.
             status = "MODEL_UNAVAILABLE_HANDOFF"

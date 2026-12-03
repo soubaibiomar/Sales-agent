@@ -26,6 +26,12 @@ class VRAMEvictionConflictError(VRAMMutualExclusionError):
     """Raised when eviction or model switching is attempted while active generation leases exist."""
     pass
 
+class ReasoningDeferredError(VRAMMutualExclusionError):
+    """A background 9B task was not admitted because interactive (4B) traffic is in flight or
+    recent. Nothing is evicted; the durable workflow retries later. Interactive turns never
+    wait behind background reasoning that has not started yet."""
+    pass
+
 class VoiceModelSafetyError(Exception):
     """Raised when 9B reasoning model is erroneously requested synchronously during a live voice call."""
     pass
@@ -63,6 +69,32 @@ class ModelLifecycleManager:
     # holder's lease still expires on its own: at its deadline + margin.
     LEASE_MARGIN_S = 30.0
     DEFAULT_LEASE_TTL_S = 120.0
+    # Interactive priority: background reasoning (channel "background") is admitted only when
+    # no interactive turn has used the GPU for this long. It never preempts: a 9B task that
+    # already runs finishes (its lease forbids eviction), and an interactive turn arriving
+    # meanwhile gets a controlled BUSY answer from the gateway.
+    BACKGROUND_CHANNELS = frozenset({"background", "batch"})
+
+    @property
+    def interactive_grace_s(self) -> float:
+        return float(os.environ.get("SALES_AI_INTERACTIVE_GRACE_S", "20"))
+
+    def _activity_file(self) -> str:
+        return os.path.join(os.path.dirname(self._lease_file), "sales_ai_interactive_activity")
+
+    def mark_interactive_activity(self) -> None:
+        try:
+            with open(self._activity_file(), "w", encoding="utf-8") as f:
+                f.write(str(time.time()))
+        except OSError as e:
+            logger.debug(f"Could not record interactive activity: {e}")
+
+    def seconds_since_interactive(self) -> float:
+        try:
+            with open(self._activity_file(), "r", encoding="utf-8") as f:
+                return max(0.0, time.time() - float(f.read().strip() or 0))
+        except (OSError, ValueError):
+            return float("inf")
 
     def _read_cross_process_leases(self) -> Dict[str, List[Dict[str, Any]]]:
         """Reads the lease file and drops expired leases (each lease records its own expiry)."""
@@ -168,8 +200,17 @@ class ModelLifecycleManager:
         """
         with self._thread_lock:
             with self._with_file_lock():
+                if channel in self.BACKGROUND_CHANNELS:
+                    busy = self.get_active_lease_count(ai_config.primary_llm)
+                    idle_for = self.seconds_since_interactive()
+                    if busy or idle_for < self.interactive_grace_s:
+                        raise ReasoningDeferredError(
+                            f"Background inference deferred: {busy} interactive lease(s) active, last interactive "
+                            f"turn {idle_for:.1f}s ago (grace {self.interactive_grace_s:.0f}s). Nothing was evicted.")
                 actual = self.prepare_for_inference(requested_model, is_complex_reasoning, channel)
                 lid = self.acquire_inference_lease(actual, ttl_s=ttl_s)
+                if channel not in self.BACKGROUND_CHANNELS and not self._is_reasoning_model(actual):
+                    self.mark_interactive_activity()
         try:
             yield actual
         finally:
@@ -308,6 +349,10 @@ class ModelLifecycleManager:
 
                 self.active_gpu_model = target_model
                 return target_model
+
+    @staticmethod
+    def _is_reasoning_model(model_name: str) -> bool:
+        return model_name.lower() == ai_config.reasoning_llm.lower() or "9b" in model_name.lower()
 
     @staticmethod
     def _is_exclusive_llm(model_name: str) -> bool:
