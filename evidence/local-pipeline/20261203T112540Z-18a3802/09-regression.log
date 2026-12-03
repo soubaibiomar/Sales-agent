@@ -1,0 +1,31 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\scripts\local\checks\run_pytest.py --junit C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\evidence\local-pipeline\20261203T112540Z-18a3802\regression-junit.xml
+# started 2026-12-03T11:26:41Z timeout=3600s
+PostgreSQL target: 127.0.0.1:55432/sales_ai_test (isolated TEST stack)
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 29%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 51%]
+........................................................................ [ 58%]
+........................................................................ [ 65%]
+........................................................................ [ 72%]
+........................................................................ [ 80%]
+........................................................................ [ 87%]
+........................................................................ [ 94%]
+....................................................                     [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\tests\security\test_selia_ui.py:175: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    fk = await integrity_error_handler(None, IntegrityError("INSERT", {}, _OrigFk("violates foreign key fk_secret")))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+988 passed, 2 warnings in 605.53s (0:10:05)
+Regression suite PASS
+
+# finished 2026-12-03T11:37:06Z exit=0 timed_out=False
