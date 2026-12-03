@@ -103,6 +103,24 @@ class Settings(BaseSettings):
     # development; in development /metrics is open on the loopback interface.
     metrics_token: str = ""
 
+    # F-29: what the shared rate limiter does when Redis is unreachable (see
+    # core/rate_limit.py and docs/security/RATE_LIMIT_POLICY.md).
+    #   fail_closed  - sensitive operations (authentication, call admission) are refused
+    #                  with 503 / busy until Redis is back. Default outside development.
+    #   local_strict - per-process counters, each process enforcing limit / processes, so
+    #                  the total across all processes never exceeds the configured limit.
+    # Empty = derived from the environment (development/test: local_strict).
+    rate_limit_redis_failure_policy: str = ""
+    # Number of API processes sharing the limits (all replicas x workers); used by local_strict.
+    rate_limit_local_processes: int = Field(default=1, ge=1)
+
+    @property
+    def effective_rate_limit_policy(self) -> str:
+        policy = (self.rate_limit_redis_failure_policy or "").strip().lower()
+        if policy in ("fail_closed", "local_strict"):
+            return policy
+        return "local_strict" if self.is_development else "fail_closed"
+
     # Peripheral n8n outbound signing secret.
     n8n_webhook_secret: str = "dev_n8n_webhook_secret_change_in_prod"
 

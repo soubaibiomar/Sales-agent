@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header, WebSocket
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.backend.core.rate_limit import RateLimitUnavailable
 from src.backend.core.database import get_db_session
 from src.backend.core.auth_middleware import (
     get_security_context,
@@ -737,6 +738,12 @@ async def telephony_inbound_webhook(
         await call_rate_limiter.acquire_call_slot_shared(tenant_id, caller_id)
     except CallRateLimitExceededError as e:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
+    except RateLimitUnavailable:
+        # F-29 fail_closed: without the shared counters a call cannot be admitted metered,
+        # so it is refused as busy (the carrier plays its busy treatment and may retry).
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="Call admission temporarily unavailable (busy).",
+                            headers={"Retry-After": "30"})
 
     try:
         await bind_tenant_context(db, tenant_id)

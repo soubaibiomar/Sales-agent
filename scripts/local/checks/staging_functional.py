@@ -224,17 +224,69 @@ def run(check, base_url: str, ca_path, api_container: str, image: str) -> None:
         check("data persists across API/proxy restarts and the database outage (login + RAG document)",
               docs is not None and docs.status_code == 200 and any(d.get("id") == doc_id for d in docs.json()),
               str(docs.status_code if docs is not None else r.status_code))
-        # Last (it blocks this client IP for 5 minutes): shared brute-force cap through the proxy.
+        # Last: F-29 shared brute-force limits through the proxy, on the release image.
         import sys
         from common import ROOT
         sys.path.insert(0, str(ROOT))
-        from src.backend.core.rate_limit import AUTH_FAILURES_PER_IP
-        bad = {"email": f"nobody-{secrets.token_hex(3)}@staging.selia.example.com", "password": "wrong-password-1"}
-        codes = [c.post("/api/v1/auth/login", json=bad).status_code for _ in range(AUTH_FAILURES_PER_IP + 1)]
+        from src.backend.core.rate_limit import AUTH_FAILURES_PER_IP_SUBJECT
+        victim = f"nobody-{secrets.token_hex(3)}@staging.selia.example.com"
+        bad = {"email": victim, "password": "wrong-password-1"}
+        # Every attempt forges a different X-Forwarded-For / X-Real-IP / Forwarded: if the
+        # API trusted client-supplied headers, each attempt would look like a new client and
+        # the cap would never trigger.
+        codes = []
+        for i in range(AUTH_FAILURES_PER_IP_SUBJECT + 1):
+            spoof = f"203.0.113.{i + 1}"
+            codes.append(c.post("/api/v1/auth/login", json=bad, headers={
+                "X-Forwarded-For": spoof, "X-Real-IP": spoof, "Forwarded": f"for={spoof}"}).status_code)
+        last = c.post("/api/v1/auth/login", json=bad)
         _, logs = _run(["docker", "logs", "--since", "30m", api_container])
-        check("failed-login cap through the proxy (429 + Retry-After), counters in Redis",
-              codes[-1] == 429 and set(codes[:-1]) == {401} and "Redis unavailable for rate limiting" not in logs,
-              f"last={codes[-1]} first={sorted(set(codes[:-1]))} degraded={'Redis unavailable' in logs}")
+        check("failed-login cap per client+account through the proxy (429 + Retry-After), spoofed forwarding headers ignored",
+              codes[-1] == 429 and set(codes[:-1]) == {401} and last.status_code == 429
+              and last.headers.get("retry-after") == "300" and "Redis unavailable for rate limiting" not in logs,
+              f"codes={codes} retry-after={last.headers.get('retry-after')}")
+        other = c.post("/api/v1/auth/login", json={"email": f"colleague-{secrets.token_hex(3)}@staging.selia.example.com",
+                                                    "password": "wrong-password-1"})
+        check("another account from the same client IP is not locked out (shared-NAT safety)",
+              other.status_code == 401, str(other.status_code))
+        # A second, independent process (not the serving worker) reads the same counters from
+        # Redis: the limit is shared across workers, keys are hashed and they expire.
+        probe = chr(10).join([
+            "import asyncio,json,os,redis.asyncio as r",
+            "async def m():",
+            " c=r.Redis.from_url(os.environ['REDIS_URL'])",
+            " out=[]",
+            " async for k in c.scan_iter(match='selia:rl:*:auth-failures*'):",
+            "  out.append([k.decode(),int(await c.get(k) or 0),await c.ttl(k)])",
+            " print(json.dumps(out))",
+            "asyncio.run(m())"])
+        code, outp = _run(["docker", "exec", api_container, "python", "-c", probe])
+        try:
+            keys = json.loads(outp.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            keys = []
+        subj = [k for k in keys if ":auth-failures-subject:" in k[0]]
+        check("counters live in Redis, visible to an independent process, hashed identifiers, 0 < TTL <= 300 s",
+              code == 0 and any(v == AUTH_FAILURES_PER_IP_SUBJECT for _, v, _ in subj)
+              and all(0 < t <= 300 for _, _, t in keys) and not any(victim in k for k, _, _ in keys)
+              and not any("203.0.113" in k for k, _, _ in keys),
+              f"{len(keys)} keys, subject counts {[v for _, v, _ in subj]}, ttls {[t for _, _, t in keys][:4]}")
+        # Redis outage: fail_closed refuses authentication (503 + Retry-After), never unmetered.
+        _run(["docker", "stop", "-t", "5", "selia-staging-redis"], timeout=60)
+        try:
+            down = c.post("/api/v1/auth/login", json={"email": ident["email"], "password": ident["pw"], "tenant_id": ident["ta"]})
+            check("Redis down: authentication refused with 503 + Retry-After (fail_closed, no silent local fallback)",
+                  down.status_code == 503 and down.headers.get("retry-after") == "30", str(down.status_code))
+        finally:
+            _run(["docker", "start", "selia-staging-redis"], timeout=60)
+        t0, rec = time.monotonic(), None
+        while time.monotonic() - t0 < 60:
+            rec = c.post("/api/v1/auth/login", json={"email": ident["email"], "password": ident["pw"], "tenant_id": ident["ta"]})
+            if rec.status_code == 200:
+                break
+            time.sleep(2)
+        check("Redis restarted: authentication recovers automatically",
+              rec is not None and rec.status_code == 200, f"{rec.status_code if rec else None} after {round(time.monotonic() - t0)}s")
     import shutil
     shutil.rmtree(os.path.dirname(ca2), ignore_errors=True)
 

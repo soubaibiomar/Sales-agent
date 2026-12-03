@@ -15,6 +15,8 @@ x-app-env: &app-env
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
   REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
   REDIS_URL: redis://:${REDIS_PASSWORD}@sales-ai-redis:6379/0
+  # F-29: authentication and call admission are refused (503 / busy) while Redis is down.
+  RATE_LIMIT_REDIS_FAILURE_POLICY: ${RATE_LIMIT_REDIS_FAILURE_POLICY:-fail_closed}
   S3_ENDPOINT_URL: http://sales-ai-minio:9000
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
