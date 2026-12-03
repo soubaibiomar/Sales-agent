@@ -1,0 +1,26 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\scripts\local\checks\test_infra.py up --fresh
+# started 2026-12-03T14:22:17Z timeout=300s
+$ docker compose -p selia-test ... up -d --force-recreate --wait --wait-timeout 150
+ Container selia-test-minio Recreate 
+ Container selia-test-postgres Recreate 
+ Container selia-test-redis Recreate 
+ Container selia-test-redis Recreated 
+ Container selia-test-postgres Recreated 
+ Container selia-test-minio Recreated 
+ Container selia-test-redis Starting 
+ Container selia-test-minio Starting 
+ Container selia-test-postgres Starting 
+ Container selia-test-redis Started 
+ Container selia-test-minio Started 
+ Container selia-test-postgres Started 
+ Container selia-test-postgres Waiting 
+ Container selia-test-redis Waiting 
+ Container selia-test-minio Waiting 
+ Container selia-test-redis Healthy 
+ Container selia-test-postgres Healthy 
+ Container selia-test-minio Healthy 
+  ready: PostgreSQL :55432/sales_ai_test (attempt 1)
+  ready: Redis :56379 (AUTH + PING) (attempt 1)
+  ready: MinIO :59000 /minio/health/live (attempt 1)
+
+# finished 2026-12-03T14:22:30Z exit=0 timed_out=False

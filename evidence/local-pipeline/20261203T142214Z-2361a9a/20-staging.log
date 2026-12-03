@@ -1,0 +1,126 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\scripts\local\checks\staging_verify.py --image selia/sales-ai-platform:2361a9a --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\evidence\local-pipeline\20261203T142214Z-2361a9a\staging.json
+# started 2026-12-03T14:30:24Z timeout=900s
+  [OK ] 1 fresh sync copies, verifies (SHA-256) and switches selia-selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically) [18s]
+  [OK ] 2 re-sync is idempotent (verify only) selia-selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (already current, nothing copied) [2s]
+  [OK ] 3 same-size corruption detected by SHA-256 verification apshots/536b0662742c02347bc0e980a01041f333bce120/model.bin: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+  [OK ] 4 corrupted volume of a running stack: change refused, volume untouched REFUSED: the model volume of a running stack would change; stop that stack first. selia-selftest-models-3a710870: verifi
+  [OK ] 5 corrupted volume repaired by a verified re-copy and atomic switch -selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)
+  [OK ] 6a interrupted copy leaves the current release intact and served 
+  [OK ] 6b leftover partial copy discarded, fresh verified release switched in 10870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)
+  [OK ] 7 missing model sources refused before touching the volume model sources missing: C:\Users\omar\selia-no-such-dir / C:\Users\omar\selia-no-such-dir\models--Systran--faster-whisper
+  [OK ] 8 read-only mount: writes refused cannot touch '/models/current/x': Read-only file system
+rc=1
+Model volume self-test PASS
+  speech models: selia-staging-models: release 3ee340ede85ee505 verified (11 files, SHA-256) (already current, nothing copied)
+Deploying selia/sales-ai-platform:2361a9a to ephemeral staging (project selia-staging, tmpfs data)
+ Network selia_staging_internal Creating 
+ Network selia_staging_internal Created 
+ Container selia-staging-minio Creating 
+ Container selia-staging-redis Creating 
+ Container selia-staging-postgres Creating 
+ Container selia-staging-minio Created 
+ Container selia-staging-redis Created 
+ Container selia-staging-postgres Created 
+ Container selia-staging-migrate Creating 
+ Container selia-staging-migrate Created 
+ Container selia-staging-worker Creating 
+ Container selia-staging-api Creating 
+ Container selia-staging-worker Created 
+ Container selia-staging-api Created 
+ Container selia-staging-prometheus Creating 
+ Container selia-staging-proxy Creating 
+ Container selia-staging-prometheus Created 
+ Container selia-staging-proxy Created 
+ Container selia-staging-minio Starting 
+ Container selia-staging-postgres Starting 
+ Container selia-staging-redis Starting 
+ Container selia-staging-minio Started 
+ Container selia-staging-postgres Started 
+ Container selia-staging-postgres Waiting 
+ Container selia-staging-redis Started 
+ Container selia-staging-postgres Healthy 
+ Container selia-staging-migrate Starting 
+ Container selia-staging-migrate Started 
+ Container selia-staging-migrate Waiting 
+ Container selia-staging-migrate Exited 
+ Container selia-staging-worker Starting 
+ Container selia-staging-api Starting 
+ Container selia-staging-worker Started 
+ Container selia-staging-api Started 
+ Container selia-staging-prometheus Starting 
+ Container selia-staging-proxy Starting 
+ Container selia-staging-proxy Started 
+ Container selia-staging-prometheus Started 
+ Container selia-staging-api Waiting 
+ Container selia-staging-redis Waiting 
+ Container selia-staging-minio Waiting 
+ Container selia-staging-postgres Waiting 
+ Container selia-staging-worker Waiting 
+ Container selia-staging-proxy Waiting 
+ Container selia-staging-prometheus Waiting 
+ Container selia-staging-migrate Waiting 
+ Container selia-staging-migrate Exited 
+ Container selia-staging-proxy Healthy 
+ Container selia-staging-prometheus Healthy 
+ Container selia-staging-worker Healthy 
+ Container selia-staging-redis Healthy 
+ Container selia-staging-postgres Healthy 
+ Container selia-staging-minio Healthy 
+ Container selia-staging-api Healthy 
+  [OK ] migrations completed (migrate exited 0) Exited (0) 9 seconds ago
+  [OK ] API container healthy Up 9 seconds (healthy)
+  [OK ] postgres publishes no host port 5432/tcp
+  [OK ] redis publishes no host port 6379/tcp
+  [OK ] minio publishes no host port 9000/tcp
+  [OK ] api publishes no host port 8000/tcp
+  [OK ] proxy bound to 127.0.0.1 only 127.0.0.1:18443->443/tcp
+  [OK ] TLS certificate verifiable against the stack's local CA 
+  [OK ] proxy routes to the API within 90 s 
+  [OK ] /health 200 200
+  [OK ] /ready 200 READY
+  [OK ] database UP with RLS enforced (least-privileged role) {"status": "UP", "latency_ms": 7.1, "rls_enforced": true, "required": true}
+  [OK ] shared local Ollama reachable from the stack {"status": "UP", "latency_ms": 28.0, "required": false}
+  [OK ] Selia login page served 200
+  [OK ] strict CSP header (no unsafe-inline scripts) default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; media-src
+  [OK ] HSTS header 
+  [OK ] authenticated API refuses anonymous calls 401
+  [OK ] /metrics not exposed through the proxy 404
+  [OK ] /api/docs not exposed through the proxy 404
+  [OK ] in-container Piper TTS + faster-whisper ASR (offline, read-only models) [0;93m2026-12-03 14:31:56.712538948 [W:onnxruntime:Default, telemetry_1ds.cc:600 operator()] Failed to persist telemetry device ID; using an in-memory identifi
+  [OK ] disposable staging identity seeded (2 tenants, TOTP) 
+  [OK ] wrong password refused 401
+  [OK ] login requires MFA for the privileged role 200
+  [OK ] TOTP verification issues an access token 200
+  [OK ] replayed TOTP code refused 401
+  [OK ] authenticated tenant is A 200
+  [OK ] access token is RS256 with a kid published in /.well-known/jwks.json and verifies independently alg=RS256 kid=20261203-73e392738224 keys=1 
+  [OK ] algorithm confusion (HS256 keyed with the public key) and alg=none refused [401, 401]
+  [OK ] MFA-pending token (password only) cannot call the API 401
+  [OK ] switch to a non-member tenant refused 403
+  [OK ] switch to member tenant B 200
+  [OK ] RAG document ingested (tenant A) 200 
+  [OK ] RAG retrieval finds the document in tenant A 200
+  [OK ] RAG retrieval in tenant B cannot see tenant A's document 200
+  [OK ] real AI generation (local Ollama, 4B) 200 ollama/qwen3.5:4b 64.0s 
+  [OK ] voice session created with a signed token 201
+  [OK ] voice WebSocket upgrade + SESSION_INITIALIZED through the proxy SESSION_INITIALIZED
+  [OK ] voice WebSocket with a forged token refused HTTP 403 (refused before accept)
+  [OK ] speech model volume is read-only inside the API touch: cannot touch '/models/current/x': Read-only file system
+rc=1
+  [OK ] speech model volume matches the pinned SHA-256 manifest selia-staging-models: release 3ee340ede85ee505 verified (11 files, SHA-256)
+  [OK ] database unresponsive: API /ready answers 503 within its deadline (no hang) 503 in 3.4s
+  [OK ] database unresponsive: API /health liveness stays 200 (process not restarted) 200
+  [OK ] database unresponsive: proxy takes the API out of rotation (controlled 503, no hang) 503; HSTS on 503: False
+  [OK ] database responsive again: proxy routes and /ready recovers to 200 200
+  [OK ] API restart: ready again through the proxy 200 after 13s
+  [OK ] proxy restart: routes again with security headers 200 after 11s
+  [OK ] data persists across API/proxy restarts and the database outage (login + RAG document) 200
+  [OK ] failed-login cap per client+account through the proxy (429 + Retry-After), spoofed forwarding headers ignored codes=[401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 429] retry-after=300
+  [OK ] another account from the same client IP is not locked out (shared-NAT safety) 401
+  [OK ] counters live in Redis, visible to an independent process, hashed identifiers, 0 < TTL <= 300 s 5 keys, subject counts [10, 1, 1, 1], ttls [171, 298, 299, 171]
+  [OK ] Redis down: authentication refused with 503 + Retry-After (fail_closed, no silent local fallback) 503
+  [OK ] Redis restarted: authentication recovers automatically 200 after 0s
+Staging deployment verification PASS
+
+# finished 2026-12-03T14:34:25Z exit=0 timed_out=False
