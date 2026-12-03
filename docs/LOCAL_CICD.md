@@ -62,6 +62,37 @@ powershell -ExecutionPolicy Bypass -File scripts/local/pipeline.ps1 -Only 1,12  
 
 A partial run gets the verdict `PARTIAL_RUN` and can never be deployed.
 
+## Workspace and pipeline ownership
+
+Every pipeline run (full or partial) validates **committed source only**
+(`scripts/local/pipeline_guard.py`):
+
+1. It refuses to start on a dirty working tree (exit 2, lists the files).
+2. It takes the exclusive lock `.git/selia-pipeline.lock` (atomic create; holder pid, commit,
+   start time). A second run is refused while the holder lives; a dead holder's lock is kept
+   aside as `*.stale-<utc>` and taken over.
+3. It runs in a detached git worktree of the exact commit under
+   `%LOCALAPPDATA%\selia-pipeline\snapshots\`, with `.venv` linked from the checkout. Edits,
+   checkouts or commits in the shared checkout during the run cannot reach the tests, image or
+   evidence. Evidence is copied back to `evidence/local-pipeline/<run-id>/` with `guard.json`
+   (lock, snapshot, whether the main checkout moved during the run).
+4. After every stage the snapshot's HEAD and tracked files are re-verified; drift ends the run
+   with verdict `INVALIDATED`. Only snapshot runs can be `ACCEPTED`.
+5. The pre-commit hook (`.githooks/pre-commit`, enabled once per clone with
+   `git config core.hooksPath .githooks`) refuses commits while a pipeline holds the lock.
+
+Parallel development sessions claim the workspace before editing, so one session can never
+commit another's unfinished work:
+
+```powershell
+.venv\Scripts\python.exe scripts/local/pipeline_guard.py lease-claim model-lifecycle --hours 4 --purpose "ollama lease rework"
+.venv\Scripts\python.exe scripts/local/pipeline_guard.py status
+.venv\Scripts\python.exe scripts/local/pipeline_guard.py lease-release model-lifecycle
+```
+
+While a lease is live, commits need `SELIA_WORKSPACE_OWNER=<owner>`. `--in-place` runs the
+old way in the shared tree for quick developer checks; such runs are never `ACCEPTED`.
+
 ## The hosted GitHub workflow
 
 - `.github/workflows/ci.yml` now runs **only when started by hand** (`workflow_dispatch`).

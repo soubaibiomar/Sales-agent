@@ -1,0 +1,62 @@
+# Original Docker inventory captured 2026-12-03T11:07:58Z before Selia sixth pipeline
+# HEAD 47c906276d153cd45ba97212703f8335ff0fbd41
+vestra-vestra-web-1|vestra|Up 7 minutes (healthy)|vestra-web:marketplace-first
+vestra-vestra-ai-1|vestra|Up 7 minutes (healthy)|vestra-ai:0.3.1
+maintidoc-cycle06-dev-20261201-maintenance-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (healthy)|maintidoc-cycle06-dev-20261201-maintenance:local
+maintidoc-cycle06-dev-20261201-voice-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (healthy)|maintidoc-cycle06-dev-20261201-voice-speech:local
+maintidoc-cycle06-dev-20261201-web-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (healthy)|maintidoc-cycle06-dev-20261201-web:local
+vestra-vestra-firebase-1|vestra|Up 7 minutes (healthy)|vestra-firebase:15.36.0
+maintidoc-cycle06-dev-20261201-agent-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (health: starting)|maintidoc-cycle06-dev-20261201-agent:local
+maintidoc-cycle06-dev-20261201-session-1|maintidoc-cycle06-dev-20261201|Up 3 minutes (healthy)|maintidoc-cycle06-dev-20261201-session:local
+maintidoc-cycle06-dev-20261201-rag-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (unhealthy)|maintidoc-cycle06-dev-20261201-rag-native:local
+maintidoc-cycle06-dev-20261201-ollama-1|maintidoc-cycle06-dev-20261201|Up 2 minutes (healthy)|10c13eb515db
+maintidoc-cycle06-dev-20261201-ingestion-parser-1|maintidoc-cycle06-dev-20261201|Up 2 minutes|maintidoc-cycle06-dev-20261201-ingestion-parser:local
+maintidoc-cycle06-dev-20261201-ingestion-worker-1|maintidoc-cycle06-dev-20261201|Up 2 minutes|maintidoc-cycle06-dev-20261201-ingestion-worker:local
+maintidoc-cycle06-dev-20261201-ingestion-dispatcher-1|maintidoc-cycle06-dev-20261201|Up 2 minutes|maintidoc-cycle06-dev-20261201-ingestion-dispatcher:local
+maintidoc-cycle06-dev-20261201-document-1|maintidoc-cycle06-dev-20261201|Up 3 minutes (unhealthy)|maintidoc-cycle06-dev-20261201-document:local
+maintidoc-cycle06-dev-20261201-gateway-1|maintidoc-cycle06-dev-20261201|Up 3 minutes (healthy)|maintidoc-cycle06-dev-20261201-gateway:local
+maintidoc-cycle06-dev-20261201-minio-1|maintidoc-cycle06-dev-20261201|Up 3 minutes|640c22768ed5
+maintidoc-cycle06-dev-20261201-postgres-1|maintidoc-cycle06-dev-20261201|Up 3 minutes (healthy)|b0f9560a2de0
+maintidoc-cycle06-dev-20261201-redis-1|maintidoc-cycle06-dev-20261201|Up 3 minutes|57e4255cc971
+maintidoc-cycle06-dev-20261201-qdrant-1|maintidoc-cycle06-dev-20261201|Up 3 minutes|057ee3a8da76
+selia-test-postgres|selia-test|Up 7 minutes (healthy)|postgres:16-alpine
+selia-test-redis|selia-test|Up 7 minutes (healthy)|redis:7-alpine
+selia-test-minio|selia-test|Up 7 minutes (healthy)|quay.io/minio/minio:RELEASE.2025-02-07T23-21-09Z
+sales-ai-postgres|infra|Up 7 minutes (healthy)|postgres:16-alpine
+sales-ai-minio|infra|Up 7 minutes (healthy)|quay.io/minio/minio:RELEASE.2025-02-07T23-21-09Z
+sales-ai-redis|infra|Up 7 minutes (healthy)|redis:7-alpine
+ollama|ollama-docker|Up 7 minutes|ollama/ollama:latest
+# restart policies / started
+/vestra-vestra-web-1 unless-stopped 2026-12-03T11:00:21.80958888Z
+/vestra-vestra-ai-1 unless-stopped 2026-12-03T11:00:21.831102857Z
+/maintidoc-cycle06-dev-20261201-maintenance-1 no 2026-12-03T11:04:59.604590804Z
+/maintidoc-cycle06-dev-20261201-voice-1 no 2026-12-03T11:05:01.154363506Z
+/maintidoc-cycle06-dev-20261201-web-1 no 2026-12-03T11:05:01.371290906Z
+/vestra-vestra-firebase-1 unless-stopped 2026-12-03T11:00:21.832257494Z
+/maintidoc-cycle06-dev-20261201-agent-1 no 2026-12-03T11:05:00.943186955Z
+/maintidoc-cycle06-dev-20261201-session-1 no 2026-12-03T11:04:49.975415416Z
+/maintidoc-cycle06-dev-20261201-rag-1 no 2026-12-03T11:05:00.772625022Z
+/maintidoc-cycle06-dev-20261201-ollama-1 no 2026-12-03T11:05:00.220899534Z
+/maintidoc-cycle06-dev-20261201-ingestion-parser-1 no 2026-12-03T11:04:59.741109041Z
+/maintidoc-cycle06-dev-20261201-ingestion-worker-1 no 2026-12-03T11:04:59.850514407Z
+/maintidoc-cycle06-dev-20261201-ingestion-dispatcher-1 no 2026-12-03T11:05:00.023731516Z
+/maintidoc-cycle06-dev-20261201-document-1 no 2026-12-03T11:04:50.76637599Z
+/maintidoc-cycle06-dev-20261201-gateway-1 no 2026-12-03T11:04:50.370743698Z
+/maintidoc-cycle06-dev-20261201-minio-1 no 2026-12-03T11:04:40.681921284Z
+/maintidoc-cycle06-dev-20261201-postgres-1 no 2026-12-03T11:04:39.306428689Z
+/maintidoc-cycle06-dev-20261201-redis-1 no 2026-12-03T11:04:39.997611284Z
+/maintidoc-cycle06-dev-20261201-qdrant-1 no 2026-12-03T11:04:40.383280451Z
+/selia-test-postgres unless-stopped 2026-12-03T11:00:21.81962108Z
+/selia-test-redis unless-stopped 2026-12-03T11:00:21.824059935Z
+/selia-test-minio unless-stopped 2026-12-03T11:00:21.805898397Z
+/sales-ai-postgres unless-stopped 2026-12-03T11:00:21.830028153Z
+/sales-ai-minio unless-stopped 2026-12-03T11:00:21.816446006Z
+/sales-ai-redis unless-stopped 2026-12-03T11:00:21.826644511Z
+/ollama unless-stopped 2026-12-03T11:00:21.82821402Z
+# compose working dirs
+C:\Users\omar\Documents\MAINTIDOC_DEV C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.yml,C:\Users\omar\AppData\Local\maintidoc-cycle06-dev-20261201-recovery\recovered-data-compose.json
+C:\Users\omar\Documents\MAINTIDOC_DEV C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.live.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.cycle06.networks.yml,C:\Users\omar\AppData\Local\maintidoc-cycle06-dev-20261201-recovery\browser-import-activation-compose.json
+C:\Users\omar\Documents\MAINTIDOC_DEV C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.live.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.cycle06.networks.yml,C:\Users\omar\AppData\Local\maintidoc-cycle06-dev-20261201-recovery\maintenance-write-compose.json
+C:\Users\omar\Documents\MAINTIDOC_DEV C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.live.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.cycle06.networks.yml,C:\Users\omar\AppData\Local\maintidoc-cycle06-dev-20261201-recovery\runtime-recovery-compose.json
+C:\Users\omar\Documents\MAINTIDOC_DEV C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.frontend.live.yml,C:\Users\omar\Documents\MAINTIDOC_DEV\docker-compose.cycle06.networks.yml,C:\Users\omar\AppData\Local\maintidoc-cycle06-dev-20261201-recovery\speech-activation-compose.json
+C:\Users\omar\Documents\VESTRA C:\Users\omar\Documents\VESTRA\compose.yaml

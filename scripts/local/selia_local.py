@@ -70,8 +70,10 @@ def git(*args: str) -> str:
 def source_state() -> Dict[str, object]:
     sha = git("rev-parse", "HEAD")
     dirty = [l for l in git("status", "--porcelain").splitlines() if l.strip()]
-    return {"commit": sha, "short": sha[:7], "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
-            "dirty": bool(dirty), "dirty_files": dirty[:50]}
+    # Inside a pipeline snapshot the worktree is detached; the guard passes the branch name.
+    branch = os.environ.get("SELIA_SOURCE_BRANCH") or git("rev-parse", "--abbrev-ref", "HEAD")
+    return {"commit": sha, "short": sha[:7], "branch": branch, "dirty": bool(dirty), "dirty_files": dirty[:50],
+            "snapshot": os.environ.get("SELIA_SNAPSHOT") == "1"}
 
 
 def load_env_file(path: Path) -> Dict[str, str]:
@@ -153,6 +155,7 @@ class Run:
         self.skip_build = skip_build
         self.results: Dict[str, dict] = {}
         self.junit = self.dir / "regression-junit.xml"
+        self.invalidated: Optional[str] = None
 
 
 def _junit_stage(select: str, extra: Optional[List[str]] = None):
@@ -210,7 +213,73 @@ STAGES: List[Stage] = [
 ]
 
 
+def guarded_pipeline(args) -> int:
+    """Runs the pipeline in a detached snapshot of HEAD under the exclusive pipeline lock
+    (see scripts/local/pipeline_guard.py). The shared working tree is never tested."""
+    sys.path.insert(0, str(ROOT / "scripts" / "local"))
+    import pipeline_guard as guard
+    state = source_state()
+    print(f"Selia pipeline guard\n  HEAD {state['commit']} ({state['branch']})", flush=True)
+    if state["dirty"]:
+        print("BLOCKED: the working tree has uncommitted changes; the pipeline validates committed source only.\n"
+              "         Commit (or stash) first. Uncommitted files:\n           " + "\n           ".join(state["dirty_files"][:20]))
+        return 2
+    try:
+        lock = guard.acquire_lock(state["commit"], "pipeline " + " ".join(sys.argv[2:]))
+    except guard.LockHeld as exc:
+        print(f"BLOCKED: {exc}")
+        return 2
+    print(f"  lock {guard.lock_path()} acquired (pid {lock['pid']})"
+          + (f"; replaced stale lock {lock['took_over_stale_lock']}" if lock.get("took_over_stale_lock") else ""), flush=True)
+    snap = None
+    before = set(p.name for p in EVIDENCE.iterdir()) if EVIDENCE.exists() else set()
+    try:
+        snap = guard.create_snapshot(state["commit"])
+        print(f"  snapshot {snap} (detached worktree at {state['short']})\n", flush=True)
+        inner = [PY, str(snap / "scripts" / "local" / "selia_local.py"), "pipeline", "--in-snapshot",
+                 "--from", str(args.from_stage)] + (["--only", args.only] if args.only else []) + (
+                 ["--skip-build"] if args.skip_build else [])
+        env = {**os.environ, "SELIA_SNAPSHOT": "1", "SELIA_SOURCE_BRANCH": str(state["branch"]),
+               "SELIA_EXPECTED_COMMIT": state["commit"], "SELIA_PIPELINE_LOCK_TOKEN": lock["token"],
+               "SELIA_SOURCE_ROOT": str(ROOT)}
+        code = subprocess.run(inner, cwd=snap, env=env).returncode
+        snap_ev = snap / "evidence" / "local-pipeline"
+        new_runs = [d for d in snap_ev.iterdir() if d.is_dir() and d.name not in before] if snap_ev.exists() else []
+        for d in new_runs:
+            dest = EVIDENCE / d.name
+            shutil.copytree(d, dest, dirs_exist_ok=True)
+            main_head_after = git("rev-parse", "HEAD")
+            guard_rec = {"lock": {k: v for k, v in lock.items() if k != "token"}, "snapshot": str(snap),
+                         "candidate_commit": state["commit"], "main_checkout_head_at_start": state["commit"],
+                         "main_checkout_head_at_end": main_head_after,
+                         "main_checkout_changed_during_run": main_head_after != state["commit"],
+                         "released_utc": utc_now()}
+            (dest / "guard.json").write_text(json.dumps(guard_rec, indent=1), encoding="utf-8")
+            print(f"  evidence copied to {dest.relative_to(ROOT)}", flush=True)
+        return code
+    finally:
+        if snap is not None:
+            guard.remove_snapshot(snap)
+        guard.release_lock(lock)
+        print("  lock released, snapshot removed", flush=True)
+
+
+def check_integrity() -> Optional[str]:
+    """Inside a snapshot: the tested source must stay exactly the candidate commit."""
+    if os.environ.get("SELIA_SNAPSHOT") != "1":
+        return None
+    head = git("rev-parse", "HEAD")
+    if head != os.environ.get("SELIA_EXPECTED_COMMIT"):
+        return f"snapshot HEAD changed to {head}"
+    drift = [l for l in git("status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude)evidence").splitlines() if l.strip()]
+    # Test runs may leave caches that .gitignore does not cover; only tracked-file changes count.
+    drift = [l for l in drift if not l.startswith("??")]
+    return f"tracked source changed during the run: {drift[:10]}" if drift else None
+
+
 def run_pipeline(args) -> int:
+    if not args.in_snapshot and not args.in_place:
+        return guarded_pipeline(args)
     run = Run(skip_build=args.skip_build)
     only = {int(x) for x in args.only.split(",")} if args.only else None
     print(f"Selia local pipeline run {run.id}\n  commit {run.state['commit']} ({run.state['branch']})"
@@ -241,12 +310,18 @@ def run_pipeline(args) -> int:
                        "log": str(log.relative_to(ROOT)).replace("\\", "/"), "diagnostics": diag}
         res.update({"stage": st.num, "key": st.key, "title": st.title, "timeout_s": st.timeout, "finished_utc": utc_now()})
         run.results[st.key] = res
+        drift = check_integrity()
+        if drift:
+            run.invalidated = drift
+            print(f"INVALIDATED: {drift}", flush=True)
         with open(run.dir / "stages.jsonl", "a", encoding="utf-8") as fh:
             fh.write(json.dumps(res, ensure_ascii=False) + "\n")
         print(f"[{st.num:02d}] {res['status']:<7} {st.title} ({res['duration_s']}s)", flush=True)
         if res["status"] != "PASS":
             for line in res["diagnostics"][-8:]:
                 print(f"       | {line}", flush=True)
+        if run.invalidated:
+            break
     return write_final_report(run, partial=bool(only or args.from_stage > 1))
 
 
@@ -255,12 +330,16 @@ def write_final_report(run: Run, partial: bool) -> int:
     statuses = {k: v["status"] for k, v in run.results.items()}
     expected = len(STAGES)
     accepted = (not partial and len(statuses) == expected and all(s == "PASS" for s in statuses.values())
-                and not run.state["dirty"])
-    verdict = "ACCEPTED" if accepted else ("PARTIAL_RUN" if partial else "REJECTED")
+                and not run.state["dirty"] and run.state.get("snapshot") and not run.invalidated)
+    verdict = ("INVALIDATED" if run.invalidated else "ACCEPTED" if accepted else ("PARTIAL_RUN" if partial else "REJECTED"))
     image = json.loads((run.dir / "image.json").read_text(encoding="utf-8")) if (run.dir / "image.json").exists() else None
     summary = {"run_id": run.id, "generated_utc": utc_now(), "source": run.state, "image_tag": run.tag, "image": image,
                "verdict": verdict, "counts": {s: list(statuses.values()).count(s) for s in ("PASS", "FAIL", "BLOCKED")},
                "deployable": accepted, "stages": list(run.results.values())}
+    if run.invalidated:
+        summary["invalidated"] = run.invalidated
+    if not run.state.get("snapshot"):
+        summary["note_snapshot"] = "Run in the shared working tree (--in-place): never ACCEPTED."
     if run.state["dirty"]:
         summary["note"] = "Working tree had uncommitted changes: a dirty run can never be ACCEPTED for deployment."
     (run.dir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -429,6 +508,9 @@ def main(argv=None) -> int:
     pp.add_argument("--from", dest="from_stage", type=int, default=1)
     pp.add_argument("--only", default="")
     pp.add_argument("--skip-build", action="store_true")
+    pp.add_argument("--in-snapshot", action="store_true", help=argparse.SUPPRESS)
+    pp.add_argument("--in-place", action="store_true",
+                    help="developer run in the shared working tree (no lock, no snapshot, never ACCEPTED)")
     te = sub.add_parser("test-env")
     te.add_argument("action", choices=["up", "down", "status"])
     sub.add_parser("init-prod-env")
