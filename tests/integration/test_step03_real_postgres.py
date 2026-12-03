@@ -738,12 +738,18 @@ async def test_real_pg_standing_outbox_worker_daemon(seed_real_pg_tenant):
 
             assert ev_id in dispatched, f"Daemon did not process event {ev_id} within 3s"
 
-            # Verify status in DB
-            async with session_factory() as session:
-                await session.execute(text("SELECT set_config('app.current_tenant_id', :t, true)"), {"t": tenant_id})
-                res = await session.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
-                ev_db = res.scalars().first()
-                assert ev_db.status == OutboxStatus.DELIVERED
+            # Verify status in DB. The dispatcher callback runs before the daemon commits
+            # DELIVERED, so wait for the committed state rather than reading it once.
+            status = None
+            for _ in range(30):
+                async with session_factory() as session:
+                    await session.execute(text("SELECT set_config('app.current_tenant_id', :t, true)"), {"t": tenant_id})
+                    res = await session.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
+                    status = res.scalars().first().status
+                if status == OutboxStatus.DELIVERED:
+                    break
+                await asyncio.sleep(0.1)
+            assert status == OutboxStatus.DELIVERED
         finally:
             await daemon.stop()
 
