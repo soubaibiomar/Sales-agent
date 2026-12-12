@@ -175,9 +175,13 @@ class BaseAgent:
 
         # Step 4: Model Gateway Reasoning Turn (skip redundant 2nd call if planner already answered directly)
         model_name = "qwen3.5:9b-q4_K_M" if self.role_def.model_tier == "REASONING_9B" else "qwen3.5:4b"
+        prompt_tokens = 0
+        completion_tokens = 0
         if direct_planner_reply and model_name == "qwen3.5:4b":
             raw_text = direct_planner_reply
-            tokens_used = len(raw_text.split())
+            completion_tokens = len(raw_text.split())
+            prompt_tokens = len(input_data.user_prompt.split())
+            tokens_used = prompt_tokens + completion_tokens
         else:
             prompt_parts = [
                 f"Role: {self.role_def.display_name}",
@@ -204,6 +208,8 @@ class BaseAgent:
 
             gw_res = await model_gateway.generate(gw_req, db_session=db_session)
             raw_text = gw_res.content or ""
+            prompt_tokens = gw_res.prompt_tokens
+            completion_tokens = gw_res.completion_tokens
             tokens_used = gw_res.total_tokens
             if gw_res.status in ("BUSY", "DEFERRED"):
                 # GPU held by in-flight generation: a controlled busy answer, never reported as a
@@ -243,6 +249,9 @@ class BaseAgent:
             elif tc["tool"] == "orders.get_status":
                 verified_order_status = res.get("payment_status")
                 verified_tracking = res.get("tracking_number")
+                if res.get("total_cents") is not None:
+                    verified_prices["order_total"] = res["total_cents"] / 100.0
+                currency = res.get("currency", currency)
 
         # Always build an envelope: an empty one means "nothing verified", so any
         # commercial claim in the model output is rejected (fail closed).
@@ -282,8 +291,8 @@ class BaseAgent:
                     output_summary=final_text[:250],
                     tools_called=[t["tool"] for t in tools_called],
                     model_name=model_name,
-                    prompt_tokens=gw_res.prompt_tokens,
-                    completion_tokens=gw_res.completion_tokens,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
                     total_tokens=tokens_used,
                     latency_ms=latency_ms,
                     status=status,

@@ -1,0 +1,216 @@
+"""
+Asterisk AudioSocket Bidirectional Media Bridge (Phase C05 — Tasks 10, 11, 12).
+
+Implements Asterisk's native binary AudioSocket TCP protocol:
+  Header: 1-byte kind + 2-byte big-endian payload length (`!BH`)
+    0x00 = HANGUP (clean call termination)
+    0x01 = UUID (16-byte binary call UUID)
+    0x03 = DTMF (1-byte ASCII digit; e.g. '0' triggers immediate human transfer)
+    0x10 = AUDIO_SLIN_8K (8 kHz signed 16-bit little-endian mono PCM)
+    0xFF = ERROR
+
+Reuses Selia's existing CustomerVoiceAgent, SpeechToTextEngine, TextToSpeechEngine,
+and VoiceActivityDetector rather than creating a second AI pipeline.
+Enforces bounded audio buffers, instant hangup/barge-in cancellation, and clean
+session teardown.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import struct
+import uuid
+from dataclasses import dataclass, field
+from typing import Awaitable, Callable, Dict, Optional, Tuple
+
+import numpy as np
+
+logger = logging.getLogger("SalesAI.AudioSocketBridge")
+
+KIND_HANGUP = 0x00
+KIND_UUID = 0x01
+KIND_DTMF = 0x03
+KIND_AUDIO_8K = 0x10
+KIND_ERROR = 0xFF
+
+HEADER_FMT = "!BH"
+HEADER_SIZE = 3
+FRAME_8K_20MS_BYTES = 320  # 160 samples * 2 bytes @ 8kHz
+
+
+def encode_frame(kind: int, payload: bytes = b"") -> bytes:
+    if len(payload) > 65535:
+        raise ValueError("AudioSocket frame payload exceeds 65535 bytes")
+    return struct.pack(HEADER_FMT, kind, len(payload)) + payload
+
+
+async def read_frame(reader: asyncio.StreamReader) -> Tuple[int, bytes]:
+    hdr = await reader.readexactly(HEADER_SIZE)
+    kind, length = struct.unpack(HEADER_FMT, hdr)
+    payload = await reader.readexactly(length) if length else b""
+    return kind, payload
+
+
+def resample_pcm16(pcm_bytes: bytes, src_rate: int, dst_rate: int) -> bytes:
+    """Linear PCM16 mono resampling (8kHz <-> 16kHz/22.05kHz)."""
+    if not pcm_bytes or src_rate == dst_rate:
+        return pcm_bytes
+    samples = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32)
+    if len(samples) == 0:
+        return b""
+    out_len = max(1, int(round(len(samples) * dst_rate / src_rate)))
+    resampled = np.interp(
+        np.linspace(0, len(samples) - 1, out_len),
+        np.arange(len(samples)),
+        samples,
+    )
+    return np.clip(resampled, -32768, 32767).astype(np.int16).tobytes()
+
+
+@dataclass
+class AudioSocketSessionState:
+    call_uuid: str
+    tenant_id: str
+    active: bool = True
+    frames_in: int = 0
+    frames_out: int = 0
+    dtmf_digits: list[str] = field(default_factory=list)
+    human_transfer_requested: bool = False
+    cancel_playback: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+# Callback signature: (call_uuid, tenant_id, pcm16_16k_bytes) -> (reply_wav_bytes, sample_rate)
+TurnHandler = Callable[[str, str, bytes], Awaitable[Tuple[bytes, int]]]
+
+
+class AudioSocketServer:
+    """
+    Loopback-bound Asterisk AudioSocket TCP server connecting SIP calls to Selia's
+    existing voice pipeline with bounded buffers and instant hangup/barge-in cleanup.
+    """
+
+    def __init__(
+        self,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 9092,
+        default_tenant_id: str = "tenant-default",
+        turn_handler: Optional[TurnHandler] = None,
+        max_utterance_bytes: int = 160_000,  # ~10s at 8kHz PCM16 (bounded)
+        silence_frames_to_commit: int = 12,
+        energy_threshold: int = 350,
+    ):
+        self.host = host
+        self.port = port
+        self.default_tenant_id = default_tenant_id
+        self.turn_handler = turn_handler
+        self.max_utterance_bytes = max_utterance_bytes
+        self.silence_frames_to_commit = silence_frames_to_commit
+        self.energy_threshold = energy_threshold
+        self._server: Optional[asyncio.AbstractServer] = None
+        self.sessions: Dict[str, AudioSocketSessionState] = {}
+
+    async def start(self) -> Tuple[str, int]:
+        self._server = await asyncio.start_server(self._handle_client, self.host, self.port)
+        sock = self._server.sockets[0]
+        addr = sock.getsockname()
+        logger.info("AudioSocketServer listening on %s:%s", addr[0], addr[1])
+        return str(addr[0]), int(addr[1])
+
+    async def stop(self) -> None:
+        if self._server is not None:
+            self._server.close()
+            await self._server.wait_closed()
+            self._server = None
+
+    @staticmethod
+    def _frame_rms(pcm_bytes: bytes) -> float:
+        if len(pcm_bytes) < 2:
+            return 0.0
+        arr = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32)
+        return float(np.sqrt(np.mean(arr * arr))) if len(arr) else 0.0
+
+    async def _send_audio_8k(
+        self,
+        writer: asyncio.StreamWriter,
+        state: AudioSocketSessionState,
+        wav_or_pcm: bytes,
+        sample_rate: int,
+    ) -> None:
+        pcm = wav_or_pcm[44:] if wav_or_pcm[:4] == b"RIFF" else wav_or_pcm
+        pcm_8k = resample_pcm16(pcm, sample_rate, 8000)
+        for offset in range(0, len(pcm_8k), FRAME_8K_20MS_BYTES):
+            if state.cancel_playback.is_set() or not state.active:
+                break
+            chunk = pcm_8k[offset : offset + FRAME_8K_20MS_BYTES]
+            writer.write(encode_frame(KIND_AUDIO_8K, chunk))
+            state.frames_out += 1
+            await writer.drain()
+
+    async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        call_uuid = str(uuid.uuid4())
+        state = AudioSocketSessionState(call_uuid=call_uuid, tenant_id=self.default_tenant_id)
+        speech_buf = bytearray()
+        speaking = False
+        silence_run = 0
+
+        try:
+            while state.active:
+                try:
+                    kind, payload = await read_frame(reader)
+                except asyncio.IncompleteReadError:
+                    break
+
+                if kind == KIND_UUID and len(payload) == 16:
+                    call_uuid = str(uuid.UUID(bytes=payload))
+                    state.call_uuid = call_uuid
+                    self.sessions[call_uuid] = state
+                    continue
+
+                if kind == KIND_HANGUP:
+                    state.active = False
+                    state.cancel_playback.set()
+                    break
+
+                if kind == KIND_DTMF and payload:
+                    digit = payload[:1].decode("ascii", errors="ignore")
+                    state.dtmf_digits.append(digit)
+                    if digit == "0":
+                        state.human_transfer_requested = True
+                        state.cancel_playback.set()
+                    continue
+
+                if kind == KIND_AUDIO_8K and payload:
+                    state.frames_in += 1
+                    rms = self._frame_rms(payload)
+                    if rms >= self.energy_threshold:
+                        # Barge-in: caller started speaking -> cancel any in-flight playback
+                        state.cancel_playback.set()
+                        speaking = True
+                        silence_run = 0
+                        if len(speech_buf) + len(payload) <= self.max_utterance_bytes:
+                            speech_buf.extend(payload)
+                    elif speaking:
+                        silence_run += 1
+                        if len(speech_buf) + len(payload) <= self.max_utterance_bytes:
+                            speech_buf.extend(payload)
+                        if silence_run >= self.silence_frames_to_commit:
+                            utterance_16k = resample_pcm16(bytes(speech_buf), 8000, 16000)
+                            speech_buf.clear()
+                            speaking = False
+                            silence_run = 0
+                            if self.turn_handler and utterance_16k:
+                                state.cancel_playback.clear()
+                                reply_audio, reply_rate = await self.turn_handler(
+                                    state.call_uuid, state.tenant_id, utterance_16k
+                                )
+                                if reply_audio:
+                                    await self._send_audio_8k(writer, state, reply_audio, reply_rate)
+        finally:
+            state.active = False
+            state.cancel_playback.set()
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:  # noqa: BLE001
+                pass

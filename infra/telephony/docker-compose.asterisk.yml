@@ -1,0 +1,37 @@
+# Isolated Local Asterisk SIP/PJSIP Telephony Stack (Phase C05 — Task 10)
+# Loopback-only local laboratory PBX for genuine SIP/RTP + AudioSocket verification.
+# Does NOT expose SIP or ARI/AMI publicly and does NOT touch academic or unrelated stacks.
+#
+# Start with local test password (never commit real passwords):
+#   $env:SELIA_SIP_TEST_PASSWORD="local-sip-password-change-me"
+#   docker compose -p selia-telephony -f infra/telephony/docker-compose.asterisk.yml up -d
+name: selia-telephony
+
+services:
+  selia-asterisk-pbx:
+    image: andrius/asterisk:latest
+    container_name: selia-asterisk-pbx
+    environment:
+      SELIA_SIP_TEST_PASSWORD: ${SELIA_SIP_TEST_PASSWORD:?Set SELIA_SIP_TEST_PASSWORD for local SIP softphone auth}
+    volumes:
+      - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+    ports:
+      - "127.0.0.1:5060:5060/udp"
+      - "127.0.0.1:5060:5060/tcp"
+      - "127.0.0.1:10000-10020:10000-10020/udp"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "asterisk -rx 'core show uptime' >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - selia-telephony-net
+    restart: unless-stopped
+
+networks:
+  selia-telephony-net:
+    driver: bridge
