@@ -139,3 +139,101 @@ async def test_per_tenant_api_rate_limit_fails_closed_when_redis_down(monkeypatc
         assert r.status_code == 503
         assert r.headers.get("retry-after") == "30"
         assert r.headers.get("x-frame-options") == "DENY"
+
+
+def _live_redis_pair():
+    import os
+    import redis.asyncio as aioredis
+    port = os.environ.get("SELIA_TEST_REDIS_PORT", "6379")
+    pw = os.environ.get("SELIA_TEST_REDIS_PASSWORD") or os.environ.get("REDIS_PASSWORD") or "redis_dev_password"
+    url = f"redis://127.0.0.1:{port}/0"
+    env = f"c02-live-{uuid.uuid4().hex[:8]}"
+    return (
+        RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
+                    client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2)),
+        RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
+                    client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2)),
+    )
+
+
+@pytest.mark.asyncio
+async def test_real_redis_multi_worker_concurrency_window_expiry_and_unauth_isolation(monkeypatch):
+    """
+    Task 01 real Redis runtime verification:
+    - Two independent worker RateLimiter instances sharing real Redis
+    - Concurrent request bursts (10 parallel requests against limit=6 -> 6 allowed, 4x 429)
+    - Unauthenticated / invalid-token requests do NOT consume any tenant's quota
+    - Tenant A exhaustion does NOT affect Tenant B
+    - Window expiration (TTL=2s) resets the quota cleanly
+    """
+    import asyncio
+    w1, w2 = _live_redis_pair()
+    if not await w1.healthy():
+        pytest.skip("Real Redis not reachable on SELIA_TEST_REDIS_PORT")
+
+    t_a = f"rl-live-a-{uuid.uuid4().hex[:8]}"
+    u_a = f"u-live-a-{uuid.uuid4().hex[:8]}"
+    t_b = f"rl-live-b-{uuid.uuid4().hex[:8]}"
+    u_b = f"u-live-b-{uuid.uuid4().hex[:8]}"
+    await _seed_user(t_a, u_a)
+    await _seed_user(t_b, u_b)
+
+    tok_a = _token(t_a, u_a)
+    tok_b = _token(t_b, u_b)
+
+    monkeypatch.setattr(settings, "api_rate_limit_per_tenant_per_minute", 6)
+    monkeypatch.setattr(settings, "api_rate_limit_window_seconds", 2)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # 1. Unauthenticated and forged-token requests must NOT consume Tenant A's quota
+        reset_rate_limiter_for_tests(w1)
+        for _ in range(5):
+            r_unauth = await client.get("/api/v1/mlops/overview", headers={"X-Tenant-ID": t_a})
+            assert r_unauth.status_code == 401
+            r_bad = await client.get(
+                "/api/v1/mlops/overview",
+                headers={"Authorization": "Bearer not.a.valid.jwt", "X-Tenant-ID": t_a},
+            )
+            assert r_bad.status_code == 401
+
+        # 2. Worker 1 consumes 3 of 6, Worker 2 consumes 3 of 6 -> shared across real Redis
+        reset_rate_limiter_for_tests(w1)
+        for expected in ("5", "4", "3"):
+            r = await client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok_a}"})
+            assert r.status_code != 429
+            assert r.headers.get("x-ratelimit-remaining") == expected
+
+        reset_rate_limiter_for_tests(w2)
+        for expected in ("2", "1", "0"):
+            r = await client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok_a}"})
+            assert r.status_code != 429
+            assert r.headers.get("x-ratelimit-remaining") == expected
+
+        # 7th request via Worker 1 -> 429 with Retry-After=2 and security headers
+        reset_rate_limiter_for_tests(w1)
+        r7 = await client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok_a}"})
+        assert r7.status_code == 429
+        assert r7.headers.get("retry-after") == "2"
+        assert r7.headers.get("x-frame-options") == "DENY"
+        assert "strict-transport-security" in r7.headers
+
+        # Tenant B is completely unaffected in real Redis
+        r_b = await client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok_b}"})
+        assert r_b.status_code != 429
+        assert r_b.headers.get("x-ratelimit-remaining") == "5"
+
+        # 3. Wait for real 2-second Redis TTL expiration -> Tenant A quota resets!
+        await asyncio.sleep(2.3)
+
+        # 4. Concurrent burst of 10 parallel requests against limit=6 -> exactly 6 non-429, 4x 429
+        resps = await asyncio.gather(
+            *[
+                client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok_a}"})
+                for _ in range(10)
+            ]
+        )
+        codes = [r.status_code for r in resps]
+        assert codes.count(429) == 4, f"Expected exactly 4 throttled in 10-way burst (limit=6), got {codes}"
+        assert sum(1 for c in codes if c != 429) == 6
+

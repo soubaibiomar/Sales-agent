@@ -87,6 +87,15 @@ def _resolve_upstream(ctx: SecurityContext) -> tuple[str, str]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="MLOps predictive service URL is not configured.",
         )
+    if (
+        not settings.is_development
+        and not settings.mlops_allow_academic_demo_port
+        and (":8090" in base_url)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Commercial MLOps bridge cannot target the frozen academic demo port (:8090). Use the isolated commercial stack (:8092).",
+        )
     bindings = _parse_tenant_bindings()
     api_key = bindings.get(ctx.tenant_id)
     if not api_key:

@@ -237,3 +237,23 @@ async def test_mlops_bridge_admin_requires_permission_mfa_and_configured_key(mon
         assert r_ok.status_code == 200
         assert captured.get("X-Admin-Key") == "server-side-admin-secret"
         assert captured.get("X-API-Key") == "atlas-bound-key"
+
+
+@pytest.mark.asyncio
+async def test_mlops_bridge_blocks_academic_demo_port_outside_development(monkeypatch):
+    tid = f"t-iso-{uuid.uuid4().hex[:8]}"
+    uid = f"u-iso-{uuid.uuid4().hex[:8]}"
+    await _seed_user(tid, uid, f"{uid}@example.test")
+    tok = _make_token(user_id=uid, tenant_id=tid, roles=["sales_rep"])
+
+    monkeypatch.setattr(settings, "environment", "staging")
+    monkeypatch.setattr(settings, "mlops_allow_academic_demo_port", False)
+    monkeypatch.setattr(settings, "mlops_service_url", "http://127.0.0.1:8090")
+    monkeypatch.setattr(settings, "mlops_tenant_keys", f"{tid}=comm-key")
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        r = await client.get("/api/v1/mlops/overview", headers={"Authorization": f"Bearer {tok}"})
+    assert r.status_code == 503
+    assert "8090" in r.json()["detail"]
+
