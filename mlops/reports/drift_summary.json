@@ -1,5 +1,5 @@
 {
-  "reference_rows": 1080,
+  "reference_rows": 360,
   "current_rows": 400,
   "evidently": {
     "dataset_drift": true,
@@ -21,80 +21,80 @@
       "region"
     ],
     "drift_share": 1.0,
-    "max_psi": 6.9249,
+    "max_psi": 6.8733,
     "dataset_drift_detected": true,
     "numeric_controls": {
       "estimated_amount_mad": {
-        "psi": 0.8546,
+        "psi": 0.8893,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.4135,
+        "ks_statistic": 0.42,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "discount_pct": {
-        "psi": 4.3809,
+        "psi": 4.1106,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.7384,
+        "ks_statistic": 0.7047,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "interactions_count": {
-        "psi": 3.9203,
+        "psi": 3.5252,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.6102,
+        "ks_statistic": 0.5694,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "response_time_hours": {
-        "psi": 6.9249,
+        "psi": 6.8733,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.5929,
+        "ks_statistic": 0.6064,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "days_in_stage": {
-        "psi": 3.379,
+        "psi": 3.148,
         "psi_status": "CRITICAL",
         "ks_statistic": 0.52,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "account_tenure_months": {
-        "psi": 5.2469,
+        "psi": 5.1671,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.4981,
+        "ks_statistic": 0.4889,
         "ks_pvalue": 0.0,
         "drifted": true
       },
       "has_voice_contact": {
-        "psi": 0.421,
+        "psi": 0.4382,
         "psi_status": "CRITICAL",
-        "ks_statistic": 0.293,
+        "ks_statistic": 0.2994,
         "ks_pvalue": 0.0,
         "drifted": true
       }
     },
     "categorical_controls": {
       "channel": {
-        "chi2_statistic": 322.5872,
+        "chi2_statistic": 355.5686,
         "chi2_pvalue": 0.0,
         "drifted": true
       },
       "segment": {
-        "chi2_statistic": 53.2839,
+        "chi2_statistic": 48.8205,
         "chi2_pvalue": 0.0,
         "drifted": true
       },
       "region": {
-        "chi2_statistic": 69.1092,
+        "chi2_statistic": 54.7155,
         "chi2_pvalue": 0.0,
         "drifted": true
       }
     }
   },
   "prediction_shift": {
-    "psi": 6.4347,
-    "ks_statistic": 0.7926,
+    "psi": 7.481,
+    "ks_statistic": 0.7067,
     "ks_pvalue": 0.0,
     "drifted": true
   },

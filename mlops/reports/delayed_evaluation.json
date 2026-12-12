@@ -7,7 +7,7 @@
   "recall": 1.0,
   "f1": 1.0,
   "roc_auc": null,
-  "brier_score": 0.0,
+  "brier_score": 0.0076,
   "min_accuracy_threshold": 0.65,
   "degradation_alert": false
 }

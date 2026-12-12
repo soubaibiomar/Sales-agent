@@ -20,6 +20,7 @@ from selia_mlops.config import (
     ALLOWED_CHANNELS,
     ALLOWED_REGIONS,
     ALLOWED_SEGMENTS,
+    ALLOWED_TENANTS,
     DRIFT_BATCH_PATH,
     FEAST_OFFLINE_PATH,
     PROCESSED_DIR,
@@ -125,10 +126,13 @@ def generate_selia_leads_dataset(
     timestamps = [base_ts + timedelta(minutes=int(i * 15)) for i in range(n_samples)]
     prefix = "DRIFT" if drift else "LEAD"
     lead_ids = [f"{prefix}-{10000 + i}" for i in range(n_samples)]
+    # Deterministic tenant assignment (synthetic multi-tenant isolation test data)
+    tenant_ids = [ALLOWED_TENANTS[i % len(ALLOWED_TENANTS)] for i in range(n_samples)]
 
     df = pd.DataFrame(
         {
             "lead_id": lead_ids,
+            "tenant_id": tenant_ids,
             "event_timestamp": pd.to_datetime(timestamps, utc=True),
             "estimated_amount_mad": estimated_amount_mad.astype(float),
             "discount_pct": discount_pct.astype(float),

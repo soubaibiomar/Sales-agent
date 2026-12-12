@@ -1,4 +1,8 @@
-"""SQLite prediction history and delayed ground-truth storage ledger."""
+"""SQLite prediction history and delayed ground-truth storage ledger.
+
+Hardened for multi-tenant isolation, idempotent prediction logging,
+and concurrent multi-worker writes via SQLite WAL mode + busy_timeout.
+"""
 
 from __future__ import annotations
 
@@ -11,10 +15,12 @@ from typing import Any
 
 from selia_mlops.config import PREDICTIONS_DB_PATH
 
-SCHEMA_SQL = """
+TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS prediction_history (
     prediction_id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
+    tenant_id TEXT NOT NULL DEFAULT 'tenant-atlas',
+    idempotency_key TEXT,
     lead_id TEXT,
     model_name TEXT NOT NULL,
     model_version TEXT NOT NULL,
@@ -27,14 +33,20 @@ CREATE TABLE IF NOT EXISTS prediction_history (
     actual_label INTEGER,
     ground_truth_at TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_pred_lead_id ON prediction_history(lead_id);
-CREATE INDEX IF NOT EXISTS idx_pred_created_at ON prediction_history(created_at);
-CREATE INDEX IF NOT EXISTS idx_pred_model_ver ON prediction_history(model_version);
+"""
+
+INDEX_SQL = """
+CREATE INDEX IF NOT EXISTS idx_pred_tenant_created ON prediction_history(tenant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_pred_lead_id ON prediction_history(tenant_id, lead_id);
+CREATE INDEX IF NOT EXISTS idx_pred_model_ver ON prediction_history(tenant_id, model_version);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pred_tenant_idempotency
+    ON prediction_history(tenant_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL;
 """
 
 
 class PredictionStore:
-    """Thread-safe SQLite store for predictions and delayed ground-truth outcomes."""
+    """Thread- and process-safe SQLite store (WAL mode) for tenant-scoped prediction history."""
 
     def __init__(self, db_path: Path = PREDICTIONS_DB_PATH) -> None:
         self.db_path = Path(db_path)
@@ -42,13 +54,45 @@ class PredictionStore:
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
+        conn = sqlite3.connect(str(self.db_path), timeout=10.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=5000;")
         return conn
 
     def _init_db(self) -> None:
         with self._connect() as conn:
-            conn.executescript(SCHEMA_SQL)
+            conn.executescript(TABLE_SQL)
+            # Additive schema migration for pre-existing local SQLite databases
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(prediction_history)").fetchall()
+            }
+            if "tenant_id" not in cols:
+                conn.execute(
+                    "ALTER TABLE prediction_history ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'tenant-atlas'"
+                )
+            if "idempotency_key" not in cols:
+                conn.execute("ALTER TABLE prediction_history ADD COLUMN idempotency_key TEXT")
+            conn.executescript(INDEX_SQL)
+
+    def get_by_idempotency_key(
+        self, tenant_id: str, idempotency_key: str
+    ) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM prediction_history
+                WHERE tenant_id = ? AND idempotency_key = ?
+                """,
+                (tenant_id, idempotency_key),
+            ).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        item["features"] = json.loads(item.pop("features_json"))
+        return item
 
     def log_prediction(
         self,
@@ -62,33 +106,49 @@ class PredictionStore:
         predicted_label: int,
         probability: float,
         latency_ms: float,
+        tenant_id: str = "tenant-atlas",
+        idempotency_key: str | None = None,
         prediction_id: str | None = None,
     ) -> str:
+        if idempotency_key:
+            existing = self.get_by_idempotency_key(tenant_id, idempotency_key)
+            if existing is not None:
+                return str(existing["prediction_id"])
+
         pid = prediction_id or f"pred-{uuid.uuid4().hex[:12]}"
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO prediction_history (
-                    prediction_id, created_at, lead_id, model_name, model_version,
-                    algorithm, feature_source, features_json, predicted_label,
-                    probability, latency_ms
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    pid,
-                    now,
-                    lead_id,
-                    model_name,
-                    str(model_version),
-                    algorithm,
-                    feature_source,
-                    json.dumps(features),
-                    int(predicted_label),
-                    float(probability),
-                    float(latency_ms),
-                ),
-            )
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO prediction_history (
+                        prediction_id, created_at, tenant_id, idempotency_key, lead_id,
+                        model_name, model_version, algorithm, feature_source,
+                        features_json, predicted_label, probability, latency_ms
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        pid,
+                        now,
+                        tenant_id,
+                        idempotency_key,
+                        lead_id,
+                        model_name,
+                        str(model_version),
+                        algorithm,
+                        feature_source,
+                        json.dumps(features),
+                        int(predicted_label),
+                        float(probability),
+                        float(latency_ms),
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                if idempotency_key:
+                    existing = self.get_by_idempotency_key(tenant_id, idempotency_key)
+                    if existing is not None:
+                        return str(existing["prediction_id"])
+                raise
         return pid
 
     def record_ground_truth(
@@ -97,42 +157,76 @@ class PredictionStore:
         actual_label: int,
         prediction_id: str | None = None,
         lead_id: str | None = None,
+        tenant_id: str | None = None,
     ) -> int:
-        """Attach a delayed ground-truth outcome by ``prediction_id`` or ``lead_id``."""
+        """Attach delayed ground truth scoped to ``tenant_id`` when provided."""
         if not prediction_id and not lead_id:
             raise ValueError("Either prediction_id or lead_id must be provided.")
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             if prediction_id:
-                cur = conn.execute(
-                    """
-                    UPDATE prediction_history
-                    SET actual_label = ?, ground_truth_at = ?
-                    WHERE prediction_id = ?
-                    """,
-                    (int(actual_label), now, prediction_id),
-                )
+                if tenant_id:
+                    cur = conn.execute(
+                        """
+                        UPDATE prediction_history
+                        SET actual_label = ?, ground_truth_at = ?
+                        WHERE prediction_id = ? AND tenant_id = ?
+                        """,
+                        (int(actual_label), now, prediction_id, tenant_id),
+                    )
+                else:
+                    cur = conn.execute(
+                        """
+                        UPDATE prediction_history
+                        SET actual_label = ?, ground_truth_at = ?
+                        WHERE prediction_id = ?
+                        """,
+                        (int(actual_label), now, prediction_id),
+                    )
             else:
-                cur = conn.execute(
-                    """
-                    UPDATE prediction_history
-                    SET actual_label = ?, ground_truth_at = ?
-                    WHERE lead_id = ? AND actual_label IS NULL
-                    """,
-                    (int(actual_label), now, lead_id),
-                )
+                if tenant_id:
+                    cur = conn.execute(
+                        """
+                        UPDATE prediction_history
+                        SET actual_label = ?, ground_truth_at = ?
+                        WHERE lead_id = ? AND tenant_id = ? AND actual_label IS NULL
+                        """,
+                        (int(actual_label), now, lead_id, tenant_id),
+                    )
+                else:
+                    cur = conn.execute(
+                        """
+                        UPDATE prediction_history
+                        SET actual_label = ?, ground_truth_at = ?
+                        WHERE lead_id = ? AND actual_label IS NULL
+                        """,
+                        (int(actual_label), now, lead_id),
+                    )
             return int(cur.rowcount)
 
-    def list_predictions(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_predictions(
+        self, limit: int = 50, tenant_id: str | None = None
+    ) -> list[dict[str, Any]]:
         with self._connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT * FROM prediction_history
-                ORDER BY created_at DESC
-                LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
+            if tenant_id:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM prediction_history
+                    WHERE tenant_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                    """,
+                    (tenant_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM prediction_history
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
         results: list[dict[str, Any]] = []
         for row in rows:
             item = dict(row)
@@ -141,24 +235,20 @@ class PredictionStore:
         return results
 
     def fetch_labeled_predictions(
-        self, model_version: str | None = None
+        self, model_version: str | None = None, tenant_id: str | None = None
     ) -> list[dict[str, Any]]:
+        clauses = ["actual_label IS NOT NULL"]
+        params: list[Any] = []
+        if model_version is not None:
+            clauses.append("model_version = ?")
+            params.append(str(model_version))
+        if tenant_id is not None:
+            clauses.append("tenant_id = ?")
+            params.append(tenant_id)
+        where_sql = " AND ".join(clauses)
         with self._connect() as conn:
-            if model_version is not None:
-                rows = conn.execute(
-                    """
-                    SELECT * FROM prediction_history
-                    WHERE actual_label IS NOT NULL AND model_version = ?
-                    ORDER BY created_at ASC
-                    """,
-                    (str(model_version),),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    """
-                    SELECT * FROM prediction_history
-                    WHERE actual_label IS NOT NULL
-                    ORDER BY created_at ASC
-                    """
-                ).fetchall()
+            rows = conn.execute(
+                f"SELECT * FROM prediction_history WHERE {where_sql} ORDER BY created_at ASC",
+                params,
+            ).fetchall()
         return [dict(r) for r in rows]

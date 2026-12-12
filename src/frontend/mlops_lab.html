@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selia — MLOps & Intelligence Prédictive</title>
+  <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/pages/mlops_lab.css">
+</head>
+<body class="mlops-theme">
+  <div class="app-container">
+    <aside class="sidebar"><div data-app-nav></div></aside>
+    <div class="main-wrapper">
+      <header class="topbar"></header>
+      <main class="content-wrapper" id="main">
+        <div class="mlops-hero">
+          <div class="mlops-hero-text">
+            <span class="mlops-eyebrow">SELIA PREDICTIVE INTELLIGENCE · ACADEMIC MLOPS</span>
+            <h1>MLOps &amp; Intelligence Prédictive</h1>
+            <p>Scoring leads, prévision des ventes, churn client, suivi MLflow, Feast, Evidently, Prometheus et Grafana en temps réel.</p>
+          </div>
+          <div class="mlops-hero-controls">
+            <label class="mlops-field">
+              <span>API MLOps</span>
+              <input type="url" id="mlopsApiUrl" value="http://127.0.0.1:8090" autocomplete="off">
+            </label>
+            <label class="mlops-field">
+              <span>Tenant</span>
+              <select id="mlopsTenant">
+                <option value="tenant-atlas">tenant-atlas</option>
+                <option value="tenant-acme">tenant-acme</option>
+              </select>
+            </label>
+            <label class="mlops-field">
+              <span>Clé API (X-API-Key)</span>
+              <input type="password" id="mlopsApiKey" placeholder="Saisir la clé API" autocomplete="off">
+            </label>
+            <button type="button" class="btn-lime" id="btnRefreshOverview">Actualiser</button>
+          </div>
+        </div>
+
+        <nav class="mlops-tool-links" aria-label="Outils MLOps locaux">
+          <a href="http://127.0.0.1:5050" target="_blank" rel="noopener noreferrer" class="tool-pill">MLflow UI (:5050)</a>
+          <a href="http://127.0.0.1:9091/targets" target="_blank" rel="noopener noreferrer" class="tool-pill">Prometheus (:9091)</a>
+          <a href="http://127.0.0.1:3030" target="_blank" rel="noopener noreferrer" class="tool-pill">Grafana (:3030)</a>
+          <a href="http://127.0.0.1:4200" target="_blank" rel="noopener noreferrer" class="tool-pill">Prefect UI (:4200)</a>
+          <a href="http://127.0.0.1:8090/docs" target="_blank" rel="noopener noreferrer" class="tool-pill">FastAPI Swagger (:8090)</a>
+        </nav>
+
+        <div id="mlopsBanner" class="mlops-banner" role="status" aria-live="polite"></div>
+
+        <section class="mlops-kpis" id="mlopsKpis" aria-label="Indicateurs MLOps"></section>
+
+        <div class="mlops-grid">
+          <section class="mlops-card">
+            <div class="mlops-card-head">
+              <h2>Scoring Lead Temps Réel (FastAPI + MLflow)</h2>
+              <span class="mlops-tag">SYNTHETIC CRM</span>
+            </div>
+            <form id="leadScoreForm" class="mlops-form">
+              <div class="mlops-form-row">
+                <label>Montant estimé (MAD)<input type="number" id="fAmount" value="95000" min="100" step="100"></label>
+                <label>Remise (%)<input type="number" id="fDiscount" value="8" min="0" max="60" step="0.5"></label>
+                <label>Interactions<input type="number" id="fInteractions" value="9" min="0" max="500"></label>
+                <label>Temps réponse (h)<input type="number" id="fResponse" value="1.5" min="0" max="240" step="0.1"></label>
+              </div>
+              <div class="mlops-form-row">
+                <label>Jours dans étape<input type="number" id="fDays" value="6" min="0" max="365"></label>
+                <label>Ancienneté (mois)<input type="number" id="fTenure" value="24" min="0" max="360"></label>
+                <label>Canal
+                  <select id="fChannel">
+                    <option value="voice">voice</option>
+                    <option value="whatsapp">whatsapp</option>
+                    <option value="web">web</option>
+                    <option value="email">email</option>
+                  </select>
+                </label>
+                <label>Segment
+                  <select id="fSegment">
+                    <option value="enterprise">enterprise</option>
+                    <option value="mid_market">mid_market</option>
+                    <option value="smb">smb</option>
+                  </select>
+                </label>
+              </div>
+              <div class="mlops-form-actions">
+                <button type="submit" class="btn-lime">Prédire (Payload)</button>
+                <button type="button" class="btn-carbon" id="btnFeastPredict">Prédire via Feast (LEAD-10000)</button>
+              </div>
+            </form>
+            <pre class="mlops-output" id="leadScoreOutput">En attente d'une prédiction...</pre>
+          </section>
+
+          <section class="mlops-card">
+            <div class="mlops-card-head">
+              <h2>Comparaison des Modèles (MLflow Experiments)</h2>
+              <span class="mlops-tag">Train / Val / Test</span>
+            </div>
+            <div class="mlops-table-wrap">
+              <table class="mlops-table" id="experimentsTable">
+                <thead>
+                  <tr>
+                    <th>Algorithme</th>
+                    <th>Val ROC-AUC</th>
+                    <th>Val F1</th>
+                    <th>Val Brier</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="mlops-submodels" id="submodelsBox"></div>
+          </section>
+
+          <section class="mlops-card">
+            <div class="mlops-card-head">
+              <h2>Surveillance Drift (Evidently + PSI/KS) &amp; Vérité Terrain</h2>
+              <button type="button" class="btn-carbon" id="btnSimDrift">Simuler Drift</button>
+            </div>
+            <div id="driftMetricsBox" class="mlops-metrics-box"></div>
+            <div id="delayedEvalBox" class="mlops-metrics-box"></div>
+          </section>
+
+          <section class="mlops-card">
+            <div class="mlops-card-head">
+              <h2>Historique des Prédictions (SQLite WAL)</h2>
+              <span class="mlops-tag" id="historyTenantTag">tenant-atlas</span>
+            </div>
+            <div class="mlops-table-wrap">
+              <table class="mlops-table" id="historyTable">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Lead</th>
+                    <th>Source</th>
+                    <th>Version</th>
+                    <th>Proba</th>
+                    <th>Latence</th>
+                    <th>Vérité</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/app_shell.js"></script>
+  <script src="js/pages/mlops_lab.js"></script>
+</body>
+</html>

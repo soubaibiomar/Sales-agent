@@ -7,13 +7,13 @@ variable "kubeconfig_path" {
 variable "kube_context" {
   description = "Kubernetes context targeting the local kind cluster"
   type        = string
-  default     = "kind-selia-mlops-kind"
+  default     = "kind-selia-mlops-lab"
 }
 
 variable "namespace" {
-  description = "Kubernetes namespace for Selia Academic MLOps"
+  description = "Dedicated Terraform-owned Kubernetes namespace (isolated from kubectl-managed selia-mlops)"
   type        = string
-  default     = "selia-mlops"
+  default     = "selia-mlops-tf"
 }
 
 variable "image" {

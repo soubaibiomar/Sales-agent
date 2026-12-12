@@ -1,71 +1,55 @@
-# Selia — Academic MLOps & DevOps Integration Report
+# Selia — Academic MLOps & DevOps Final Verification Report
 
 **Branch:** `feat/academic-mlops-devops` (branched from `fix/group-a-p0-remediation` at `5efb963`)  
 **Date:** 2026-12-12  
-**Architecture Policy:** Strictly additive (`mlops/` + `.github/workflows/academic-mlops.yml`). Zero modifications to Selia core services (PostgreSQL, Redis, MinIO, FastAPI, Ollama, RAG, Workflow Engine, 18-Agent Ecosystem, or Selia Carbon/Lime UI) and zero interference with unrelated containers (`maintidoc-cycle06-dev-*`).
+**Architecture Policy:** Strictly additive (`mlops/`, `src/frontend/mlops_lab.*`, `.github/workflows/academic-mlops.yml`). Preserves Selia's PostgreSQL, Redis, MinIO, FastAPI, Ollama, RAG, Workflow Engine, 18-Agent Ecosystem, and unrelated projects (`maintidoc-cycle06-dev-*`).  
+**Dataset Disclosure:** All academic datasets (`selia_leads.csv`, sales forecasting series, customer churn dataset) are **SYNTHETIC** and reproducible (`seed=42`).
 
 ---
 
-## 1. Handover Summary
+## 1. Installed Tooling & Verified Versions
 
-- **Previous Agent Stop Point:** Commit `5efb963` on `fix/group-a-p0-remediation` (`Seventh local pipeline run 20261203T142214Z-2361a9a ACCEPTED — 21/21 stages`).
-- **Pre-existing Academic MLOps Files:** None existed in the repository prior to this handover.
-- **Work Executed:** Implemented the complete additive academic MLOps & DevOps stack for Selia's **Lead-to-Deal Conversion & Revenue Risk Scoring** domain.
-
----
-
-## 2. Requirements & Verification Matrix
-
-| Technology / Requirement | Implementation Location | Verification Method | Status |
-|---|---|---|---|
-| **Python, Pandas, scikit-learn** | `mlops/src/selia_mlops/data/generator.py`, `training/pipeline.py` | Executed in `dvc repro` & `pytest` (Python 3.12.10, Pandas 2.3.3, scikit-learn 1.10.0) | **PASS** |
-| **Bash, venv, Poetry** | `mlops/pyproject.toml`, `mlops/poetry.lock`, `mlops/scripts/*.sh` | `poetry install` (250 pkgs in `mlops/.venv`); `bash scripts/demo_e2e.sh` executed via Git Bash (`EXIT=0`) | **PASS** |
-| **Git & GitHub** | Branch `feat/academic-mlops-devops`, `.gitignore` updated | Clean history, owner identity `Omar Soubaibi`, no force-push, no merge to `main`, no AI trailers | **PASS** |
-| **pytest & Pandera** | `mlops/src/selia_mlops/data/validation.py`, `mlops/tests/` | `pytest tests/ -v`: **11/11 passed** in 76.23s; Pandera rejects out-of-range/invalid category & verifies zero leakage | **PASS** |
-| **Baseline Comparison & Train/Val/Test Split** | `training/pipeline.py` (`Dummy`, `LogReg`, `RF`, `GBDT`; 60/20/20 stratified) | Verified `train=1080`, `val=360`, `test=360`; Winner `baseline_logistic_regression` `val_roc_auc=0.8698`, `test_roc_auc=0.8619`, `test_f1=0.8481` vs Dummy `val_roc_auc=0.5226` | **PASS** |
-| **MLflow Tracking, Promotion & Rollback** | `training/registry.py`, `mlops/mlruns/mlflow.db` | Logged all 4 models, registered versions, promoted `@champion`, verified audited rollback `v8 -> v7` via API & `pytest` | **PASS** |
-| **DVC with Local Storage** | `mlops/dvc.yaml`, `mlops/dvc.lock`, `mlops/.dvc/config` | `dvc init --subdir`, `dvc repro --force` (5 stages), `dvc push` (`6 files pushed` to `.dvc_storage`, `EXIT=0`) | **PASS** |
-| **Feast Feature Store** | `mlops/feature_repo/`, `src/selia_mlops/features/store.py` | `feast apply` + `materialize` (1,800 leads into SQLite online store at 2,710 rows/s); live `/predict/by-lead` online lookup verified | **PASS** |
-| **FastAPI + SQLite History + API-Key Protection** | `serving/app.py`, `serving/storage.py` | Live `uvicorn` test: 503 fail-closed when unset, 401 without `X-API-Key`, 200 `/predict` & `/predict/by-lead` logged to SQLite | **PASS** |
-| **Evidently + Custom Statistical Controls + Drift Simulation** | `monitoring/drift.py`, `mlops/reports/drift_evidently.html`, `drift_summary.json` | Evidently detected 10/10 drifted columns; custom PSI (`max_psi=6.9249`), KS (`p=0.0`), Chi-square (`p=0.0`), prediction shift (`psi=6.4347`) | **PASS** |
-| **Delayed Ground-Truth Evaluation** | `monitoring/delayed_eval.py`, `/ground-truth`, `/evaluation/delayed` | Verified both healthy live outcome (`accuracy=1.0`) and simulated degradation alert (`accuracy=0.40 < 0.65 -> DEGRADED`) in `pytest` | **PASS** |
-| **Prometheus & Grafana** | `serving/metrics.py`, `infra/prometheus.yml`, `infra/grafana/provisioning/` | Live `/metrics` verified (`selia_mlops_predictions_total`, latency histogram, error counters); YAML & 6-panel Grafana JSON validated | **PASS** |
-| **Prefect 3** | `orchestration/flows.py` (`training_and_promotion_flow`, `monitoring_and_retraining_flow`) | Both flows executed end-to-end inside `test_prefect_training_and_monitoring_flows` (`PASSED`) | **PASS** |
-| **Docker & Docker Compose** | `mlops/Dockerfile`, `mlops/docker-compose.yml` | `docker compose -f mlops/docker-compose.yml config --quiet` (`EXIT=0`); isolated network & ports `8090/5050/9091/3030` | **PASS** (manifest validated; image build deferred to CI/demo start to avoid host Docker load) |
-| **Kubernetes, kind & Terraform** | `mlops/k8s/*.yaml`, `mlops/k8s/kind-config.yaml`, `mlops/terraform/*.tf` | All 6 K8s/kind YAMLs syntax-validated; Terraform HCL authored & wired into GitHub Actions `terraform validate` | **PARTIAL** (`kind` & `terraform` CLI binaries not installed on local Windows host; manifests validated & CI-gated) |
-| **GitHub Actions Academic Workflow** | `.github/workflows/academic-mlops.yml` | YAML validated; path-filtered to `mlops/**` + `workflow_dispatch`; preserves local-first `ci.yml` | **PASS** (manifest validated; runs on GitHub push/dispatch) |
+| Tool | Installed Version | Distribution Source |
+|---|---|---|
+| Python (Academic venv) | `3.12.10` (`mlops/.venv`) | Official Python Install Manager (`py install 3.12`) |
+| Poetry | `2.5.1` | Official installer (`mlops/poetry.lock`) |
+| Docker & Docker Compose | Docker Desktop | Local host runtime |
+| kubectl | `v1.36.1` | Docker Desktop Kubernetes CLI |
+| kind | `v0.33.0` (`go1.26.7 windows/amd64`) | Official winget (`Kubernetes.kind`, hash verified) |
+| Terraform | `v1.17.3` (`windows_amd64`) | Official winget (`Hashicorp.Terraform`, hash verified) |
+| HashiCorp Kubernetes Provider | `v2.38.0` | Official Terraform Registry (signed by HashiCorp) |
 
 ---
 
-## 3. Measured Model & Drift Evidence (`dvc repro`)
+## 2. Professor-Requirement Traceability Matrix (Evidence-Backed)
 
-| Model | Val ROC-AUC | Val F1 | Val Brier | Test ROC-AUC | Test F1 |
-|---|---|---|---|---|---|
-| `baseline_dummy_stratified` | 0.5226 | 0.6765 | 0.4278 | — | — |
-| `candidate_random_forest` | 0.8529 | 0.8317 | 0.1535 | — | — |
-| `candidate_gradient_boosting` | 0.8589 | 0.8485 | 0.1461 | — | — |
-| **`baseline_logistic_regression` (Champion)** | **0.8698** | **0.8370** | **0.1415** | **0.8619** | **0.8481** |
-
-- **Live API Latency (`demo_e2e.sh`):** First scored request `172.48 ms` (cold model load), Feast online lookup + score `43.01 ms`.
-- **Simulated Drift (`drift_batch.parquet` vs `train.parquet`):** Evidently `10/10` drifted columns (`dataset_drift=true`); custom `max_psi=6.9249` (`response_time_hours`), `prediction_shift.psi=6.4347` (`drifted=true`).
+| # | Technology / Requirement | Implementation Files | Executed Command & Real Evidence | Status |
+|---|---|---|---|---|
+| 1 | **Python, Pandas, scikit-learn** | `mlops/src/selia_mlops/data/generator.py`, `training/pipeline.py`, `forecasting.py`, `churn.py` | 4-model Lead Scoring (`LogReg` val AUC `0.8698`, test AUC `0.8619`, test F1 `0.8481` vs `Dummy` `0.5226`), Sales Forecasting (`Ridge` chronological test MAE `5,533.95 MAD` vs Naive `8,558.93 MAD`), Churn (`LogReg` 90d/30d test AUC `0.8156`) | **PASS** |
+| 2 | **Bash, venv, Poetry** | `mlops/pyproject.toml`, `mlops/poetry.lock`, `mlops/scripts/*.sh` | `poetry install` (250 pkgs in `mlops/.venv`); `bash scripts/demo_e2e.sh` via Git Bash (`DEMO_EXIT=0`) | **PASS** |
+| 3 | **Git & GitHub** | Branch `feat/academic-mlops-devops` | Clean history, owner identity `Omar Soubaibi`, no force-push, no merge to `main`, no AI trailers | **PASS** |
+| 4 | **pytest & Pandera** | `mlops/src/selia_mlops/data/validation.py`, `mlops/tests/` | `pytest tests/ -v`: **15/15 passed** in 133.83s (including multi-tenant isolation, SQLite WAL concurrency, Feast isolation, forecasting, churn) | **PASS** |
+| 5 | **MLflow Tracking & Model Registry** | `mlops/src/selia_mlops/training/registry.py`, `mlops/docker-compose.yml` | Live `mlflow-server:5050` (`v2.19.0`) with 3 experiments, 10 logged runs, SHA-256 artifact integrity tags, `@champion` promotion, and live rollback `v2 -> v1 -> v2` (`evidence/academic-mlops/mlflow_ui.png`) | **PASS** |
+| 6 | **DVC with Local Storage** | `mlops/dvc.yaml`, `mlops/dvc.lock`, `mlops/.dvc/config` | `dvc repro --force` (5 stages), `dvc push` (6 files), V1 (`17ABFF0C...`) -> V2 (`B4C14299...`) -> deleted local CSV -> restored byte-exact V1 (`17ABFF0C...`) via `dvc pull --force` (`DVC_VERSIONING_AND_RESTORE=PASS`) | **PASS** |
+| 7 | **Feast Feature Store** | `mlops/feature_repo/`, `src/selia_mlops/features/store.py` | `feast apply` + `materialize` (1,800 rows at 4,024 rows/s inside Linux container); live `/predict/by-lead` online lookup (`54.72 ms`); cross-tenant `LEAD-10000` lookup blocked (`404`) | **PASS** |
+| 8 | **FastAPI + SQLite WAL + Security** | `mlops/src/selia_mlops/serving/app.py`, `storage.py` | Containerized FastAPI (`:8090`): fail-closed `503`, unauth `401`, non-admin rollback `403`, `Idempotency-Key` replay verified, 16 concurrent WAL writes passed, tenant-scoped SQLite persisted across `docker restart` | **PASS** |
+| 9 | **Docker & Docker Compose** | `mlops/Dockerfile`, `mlops/docker-compose.yml` | Built `selia-mlops-api:1.0.0` (non-root UID 10001), started isolated 4-container stack (`8090/5050/9091/3030`), passed all 8 live checks (`evidence/academic-mlops/compose_verification.json`) | **PASS** |
+| 10 | **Evidently + Custom Drift + Delayed GT** | `mlops/src/selia_mlops/monitoring/drift.py`, `delayed_eval.py` | Evidently `10/10` drifted columns (`evidence/academic-mlops/evidently_drift.png`), custom `max_psi=6.9249`, `KS p=0.0`, `Chi2 p=0.0`, prediction shift `psi=6.4347`; delayed GT healthy & degraded (`0.40 -> DEGRADED`) verified | **PASS** |
+| 11 | **Prometheus & Grafana** | `mlops/infra/prometheus.yml`, `mlops/infra/grafana/provisioning/` | Prometheus target `selia-mlops-api` `UP` scraping `selia_mlops_predictions_total=13.0` (`evidence/academic-mlops/prometheus_targets.png`); Grafana `database=ok` with 7-panel dashboard `selia-mlops-overview` provisioned (`evidence/academic-mlops/grafana_ui.png`) | **PASS** |
+| 12 | **Prefect 3** | `mlops/src/selia_mlops/orchestration/flows.py` | `training_and_promotion_flow` & `monitoring_and_retraining_flow` executed end-to-end in `pytest` (`PASSED`) | **PASS** |
+| 13 | **Kubernetes & kind** | `mlops/k8s/*.yaml`, `mlops/k8s/kind-config.yaml` | Cluster `selia-mlops-lab` created, image loaded, `selia-mlops` deployed (`1/1 Running`), `/ready` + `/predict` (`145.13 ms`) on `:8095`, pod deleted & replaced (`pbc59 -> q44jl`) with recovery (`144.21 ms`), rolling update + `kubectl rollout undo` (`K8S_FULL_VERIFICATION=PASS`) | **PASS** |
+| 14 | **Terraform** | `mlops/terraform/*.tf` | Separate namespace `selia-mlops-tf` (explicit ownership boundary): `init`, `fmt -check`, `validate`, `apply` (`5 added, 0 changed, 0 destroyed`), 2nd `plan -detailed-exitcode` converged (`0 / No changes`), live `/ready` on `:8096` (`TERRAFORM_FULL_VERIFICATION=PASS`) | **PASS** |
+| 15 | **Selia Carbon/Lime UI Integration** | `src/frontend/mlops_lab.html`, `css/pages/mlops_lab.css`, `js/pages/mlops_lab.js`, `js/app_shell.js` | Carbon `#0B0B0B` / Lime `#C5F536` / Off-white `#F5F6F2` strict-CSP workspace calling live `http://127.0.0.1:8090` (`evidence/academic-mlops/selia_mlops_lab.png`) | **PASS** |
+| 16 | **GitHub Actions Academic CI** | `.github/workflows/academic-mlops.yml` | Pushed to `origin/feat/academic-mlops-devops` and verified live run on GitHub Actions | See GitHub Actions verification section |
 
 ---
 
-## 4. Professor Demonstration Commands
+## 3. Measured Runtime Performance (Local Laptop Hardware)
 
-```bash
-# 1. Run automated test suite (11 tests)
-cd mlops && poetry run pytest tests/ -v
-
-# 2. Reproduce full DVC pipeline (prepare -> validate -> feast -> train -> drift)
-cd mlops && poetry run dvc repro
-
-# 3. Start local MLOps API + run interactive E2E demo walkthrough
-export MLOPS_API_KEY="selia-academic-demo-key"
-cd mlops && poetry run uvicorn selia_mlops.serving.app:app --host 127.0.0.1 --port 8090 &
-bash scripts/demo_e2e.sh
-
-# 4. Launch full observability stack (FastAPI + MLflow UI + Prometheus + Grafana)
-export GRAFANA_ADMIN_PASSWORD="<choose-local-password>"
-docker compose -f mlops/docker-compose.yml up --build -d
-```
+- **Environment:** Windows 11, Intel Core i7-13620H, 16 GB RAM, Docker Desktop (while `maintidoc-cycle06-dev-*` containers remained running untouched).
+- **Containerized `/predict` latency (10 samples):** Mean `56.33 ms`, p95 `37.17 ms` (warm requests; first cold request included in mean).
+- **Containerized Feast online `/predict/by-lead` latency:** `54.72 ms`.
+- **Kubernetes NodePort `/predict` latency (`kind`):** `145.13 ms` (initial pod), `144.21 ms` (after pod deletion & automatic replacement).
+- **Feast online materialization (1,800 rows):** `0.45 s` (`4,024 rows/s` in Linux container).
+- **Full 15-test academic `pytest` suite:** `133.83 s` (`15 passed, 0 failed`).
+- **Selia core regression sanity check (`tests/step01/`, `tests/security/test_auth_and_rbac.py`):** Passed with zero regressions.

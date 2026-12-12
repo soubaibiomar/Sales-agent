@@ -11,7 +11,9 @@ from feast import FeatureStore
 
 from selia_mlops.config import ALL_FEATURES, FEATURE_REPO_DIR
 
-FEAST_FEATURE_REFS = [f"lead_commercial_features:{col}" for col in ALL_FEATURES]
+FEAST_FEATURE_REFS = ["lead_commercial_features:tenant_id"] + [
+    f"lead_commercial_features:{col}" for col in ALL_FEATURES
+]
 
 
 def get_feature_store(repo_path: Path = FEATURE_REPO_DIR) -> FeatureStore:
@@ -52,8 +54,13 @@ def apply_and_materialize(
 def fetch_online_features(
     lead_ids: list[str],
     repo_path: Path = FEATURE_REPO_DIR,
+    tenant_id: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Retrieve online features from Feast SQLite store keyed by ``lead_id``."""
+    """Retrieve online features from Feast SQLite store keyed by ``lead_id``.
+
+    When ``tenant_id`` is provided, rows belonging to another tenant are excluded
+    to enforce strict multi-tenant feature isolation.
+    """
     store = get_feature_store(repo_path)
     entity_rows = [{"lead_id": lid} for lid in lead_ids]
     response = store.get_online_features(
@@ -63,9 +70,14 @@ def fetch_online_features(
 
     results: dict[str, dict[str, Any]] = {}
     returned_ids = response.get("lead_id", [])
+    returned_tenants = response.get("tenant_id", [None] * len(returned_ids))
     for idx, lid in enumerate(returned_ids):
+        row_tenant = returned_tenants[idx] if idx < len(returned_tenants) else None
+        if tenant_id is not None and row_tenant != tenant_id:
+            continue
         row = {col: response[col][idx] for col in ALL_FEATURES if col in response}
         if any(v is not None for v in row.values()):
+            row["tenant_id"] = row_tenant
             results[str(lid)] = row
     return results
 

@@ -70,6 +70,41 @@ resource "kubernetes_deployment" "mlops_api" {
         security_context {
           run_as_non_root = true
           run_as_user     = 10001
+          fs_group        = 10001
+        }
+
+        init_container {
+          name              = "bootstrap-model-artifacts"
+          image             = var.image
+          image_pull_policy = "IfNotPresent"
+          command = [
+            "sh",
+            "-c",
+            "python -m selia_mlops.data.generator && python -m selia_mlops.features.store && python -m selia_mlops.training.pipeline"
+          ]
+
+          env_from {
+            config_map_ref {
+              name = kubernetes_config_map.mlops_config.metadata[0].name
+            }
+          }
+
+          volume_mount {
+            name       = "mlops-data"
+            mount_path = "/app/mlops/data"
+          }
+          volume_mount {
+            name       = "mlops-mlruns"
+            mount_path = "/app/mlops/mlruns"
+          }
+          volume_mount {
+            name       = "mlops-feast"
+            mount_path = "/app/mlops/feature_repo/data"
+          }
+          volume_mount {
+            name       = "mlops-reports"
+            mount_path = "/app/mlops/reports"
+          }
         }
 
         container {
@@ -94,6 +129,27 @@ resource "kubernetes_deployment" "mlops_api" {
             }
           }
 
+          volume_mount {
+            name       = "mlops-data"
+            mount_path = "/app/mlops/data"
+          }
+          volume_mount {
+            name       = "mlops-mlruns"
+            mount_path = "/app/mlops/mlruns"
+          }
+          volume_mount {
+            name       = "mlops-feast"
+            mount_path = "/app/mlops/feature_repo/data"
+          }
+          volume_mount {
+            name       = "mlops-state"
+            mount_path = "/app/mlops/state"
+          }
+          volume_mount {
+            name       = "mlops-reports"
+            mount_path = "/app/mlops/reports"
+          }
+
           resources {
             requests = {
               cpu    = "100m"
@@ -101,7 +157,7 @@ resource "kubernetes_deployment" "mlops_api" {
             }
             limits = {
               cpu    = "500m"
-              memory = "768Mi"
+              memory = "1Gi"
             }
           }
 
@@ -116,12 +172,33 @@ resource "kubernetes_deployment" "mlops_api" {
 
           readiness_probe {
             http_get {
-              path = "/health"
+              path = "/ready"
               port = 8090
             }
             initial_delay_seconds = 5
             period_seconds        = 10
           }
+        }
+
+        volume {
+          name = "mlops-data"
+          empty_dir {}
+        }
+        volume {
+          name = "mlops-mlruns"
+          empty_dir {}
+        }
+        volume {
+          name = "mlops-feast"
+          empty_dir {}
+        }
+        volume {
+          name = "mlops-state"
+          empty_dir {}
+        }
+        volume {
+          name = "mlops-reports"
+          empty_dir {}
         }
       }
     }
@@ -147,7 +224,7 @@ resource "kubernetes_service" "mlops_api" {
       name        = "http"
       port        = 8090
       target_port = 8090
-      node_port   = 30890
+      node_port   = 30891
     }
   }
 }

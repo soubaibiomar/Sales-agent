@@ -28,6 +28,7 @@ lead_commercial_features = FeatureView(
     entities=[lead_entity],
     ttl=timedelta(days=365),
     schema=[
+        Field(name="tenant_id", dtype=String),
         Field(name="estimated_amount_mad", dtype=Float64),
         Field(name="discount_pct", dtype=Float64),
         Field(name="interactions_count", dtype=Int64),

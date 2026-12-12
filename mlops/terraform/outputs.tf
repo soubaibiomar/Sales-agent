@@ -9,6 +9,6 @@ output "service_name" {
 }
 
 output "nodeport_endpoint" {
-  description = "Local kind endpoint mapped to NodePort 30890"
-  value       = "http://127.0.0.1:8095"
+  description = "Local kind endpoint mapped to Terraform NodePort 30891"
+  value       = "http://127.0.0.1:8096"
 }

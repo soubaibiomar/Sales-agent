@@ -52,6 +52,12 @@ TARGET_COLUMN = "deal_won"
 ALLOWED_CHANNELS = ("whatsapp", "voice", "web", "email")
 ALLOWED_SEGMENTS = ("enterprise", "mid_market", "smb")
 ALLOWED_REGIONS = ("casablanca", "rabat", "tangier", "marrakech", "agadir")
+ALLOWED_TENANTS = ("tenant-atlas", "tenant-acme")
+
+FORECAST_EXPERIMENT_NAME = os.getenv("MLFLOW_FORECAST_EXPERIMENT", "selia-sales-forecasting")
+FORECAST_MODEL_NAME = os.getenv("MLFLOW_FORECAST_MODEL", "selia-sales-forecasting")
+CHURN_EXPERIMENT_NAME = os.getenv("MLFLOW_CHURN_EXPERIMENT", "selia-customer-churn")
+CHURN_MODEL_NAME = os.getenv("MLFLOW_CHURN_MODEL", "selia-customer-churn")
 
 # Statistical drift control thresholds
 PSI_WARNING_THRESHOLD = 0.10

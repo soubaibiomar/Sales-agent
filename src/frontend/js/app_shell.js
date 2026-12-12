@@ -73,6 +73,7 @@
     ['logistics.html', 'Logistique'], ['support.html', 'Support & SAV'], ['agent_workspace.html', 'Espace agents IA'],
     ['voice_agent.html', 'Agent vocal client'], ['voice_copilot.html', 'Copilote vocal'], ['ai_governance.html', 'Gouvernance IA'],
     ['ai_operations_dashboard.html', 'Opérations IA'], ['voice_observability.html', 'Observabilité vocale'],
+    ['mlops_lab.html', 'MLOps & Intelligence Prédictive'],
     ['workflows.html', 'Workflows'], ['workflow_reliability_dashboard.html', 'Fiabilité & alertes'],
     ['notifications.html', 'Notifications'], ['integrations.html', 'Intégrations'],
     ['saas_admin_dashboard.html', 'Abonnement & quotas'], ['release_console.html', 'État de la plateforme']

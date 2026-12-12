@@ -73,5 +73,6 @@ jobs:
       - name: Terraform fmt & validate
         working-directory: mlops/terraform
         run: |
+          terraform fmt -check
           terraform init -backend=false
           terraform validate

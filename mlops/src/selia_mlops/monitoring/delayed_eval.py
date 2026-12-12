@@ -22,12 +22,13 @@ from selia_mlops.serving.storage import PredictionStore
 def evaluate_delayed_ground_truth(
     db_path: Path = PREDICTIONS_DB_PATH,
     model_version: str | None = None,
+    tenant_id: str | None = None,
     min_accuracy_threshold: float = 0.65,
     report_path: Path | None = None,
 ) -> dict[str, Any]:
     """Compute realized production metrics on predictions that received delayed ground truth."""
     store = PredictionStore(db_path=db_path)
-    rows = store.fetch_labeled_predictions(model_version=model_version)
+    rows = store.fetch_labeled_predictions(model_version=model_version, tenant_id=tenant_id)
 
     if not rows:
         return {

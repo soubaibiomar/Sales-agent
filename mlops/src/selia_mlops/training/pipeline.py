@@ -34,6 +34,7 @@ from selia_mlops.config import (
     MIN_VAL_ROC_AUC,
     MLFLOW_ARTIFACT_ROOT,
     MLFLOW_EXPERIMENT_NAME,
+    MLFLOW_TRACKING_URI,
     NUMERIC_FEATURES,
     REGISTERED_MODEL_NAME,
     REPORTS_DIR,
@@ -134,7 +135,11 @@ def run_training_and_selection(
     client = configure_mlflow(tracking_uri)
     existing_exp = client.get_experiment_by_name(experiment_name)
     if existing_exp is None:
-        mlflow.create_experiment(experiment_name, artifact_location=MLFLOW_ARTIFACT_ROOT)
+        uri_str = tracking_uri or MLFLOW_TRACKING_URI
+        if uri_str.startswith("http://") or uri_str.startswith("https://"):
+            mlflow.create_experiment(experiment_name)
+        else:
+            mlflow.create_experiment(experiment_name, artifact_location=MLFLOW_ARTIFACT_ROOT)
     mlflow.set_experiment(experiment_name)
 
     candidates = build_candidate_models(seed=seed)

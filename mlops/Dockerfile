@@ -12,13 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl git \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir "poetry==${POETRY_VERSION}"
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml poetry.lock README.md ./
 COPY src ./src
 COPY feature_repo ./feature_repo
 
-RUN poetry install --only main --no-interaction \
+RUN poetry install --only main --no-interaction --no-ansi \
     && useradd --create-home --uid 10001 mlops \
-    && mkdir -p /app/mlops/data /app/mlops/mlruns /app/mlops/state /app/mlops/reports /app/mlops/feature_repo/data \
+    && mkdir -p /app/mlops/data/raw /app/mlops/data/processed /app/mlops/mlruns /app/mlops/state /app/mlops/reports /app/mlops/feature_repo/data \
     && chown -R mlops:mlops /app/mlops
 
 USER mlops

@@ -1,8 +1,11 @@
-"""FastAPI MLOps Inference Service with API-key protection, Feast lookup, SQLite history, and Prometheus."""
+"""FastAPI MLOps Inference Service with multi-tenant isolation, API-key & admin RBAC,
+Feast lookup, SQLite WAL history, idempotency, artifact integrity, and Prometheus metrics.
+"""
 
 from __future__ import annotations
 
 import hmac
+import json
 import os
 import time
 from pathlib import Path
@@ -10,17 +13,19 @@ from typing import Any, Literal
 
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException, Response, status
+from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from selia_mlops.config import (
     ALL_FEATURES,
-    ALLOWED_CHANNELS,
-    ALLOWED_REGIONS,
-    ALLOWED_SEGMENTS,
+    ALLOWED_TENANTS,
+    CHURN_MODEL_NAME,
     DRIFT_BATCH_PATH,
+    FORECAST_MODEL_NAME,
     PREDICTIONS_DB_PATH,
     REGISTERED_MODEL_NAME,
+    REPORTS_DIR,
     TRAIN_PATH,
 )
 from selia_mlops.data.validation import validate_inference_dataframe
@@ -39,6 +44,8 @@ from selia_mlops.serving.metrics import (
     PREDICTIONS_TOTAL,
 )
 from selia_mlops.serving.storage import PredictionStore
+from selia_mlops.training.churn import CHURN_FEATURES
+from selia_mlops.training.forecasting import FORECAST_FEATURES
 from selia_mlops.training.registry import (
     get_champion_info,
     load_champion_model,
@@ -63,6 +70,26 @@ class LeadFeaturesPayload(BaseModel):
 
 class FeastLeadPredictRequest(BaseModel):
     lead_id: str = Field(..., min_length=3)
+
+
+class ForecastPayload(BaseModel):
+    day_of_week: int = Field(..., ge=0, le=6)
+    day_of_month: int = Field(..., ge=1, le=31)
+    month: int = Field(..., ge=1, le=12)
+    lag_1: float = Field(..., ge=0.0, le=1_000_000.0)
+    lag_7: float = Field(..., ge=0.0, le=1_000_000.0)
+    rolling_mean_7: float = Field(..., ge=0.0, le=1_000_000.0)
+    active_quotes: int = Field(..., ge=0, le=500)
+
+
+class ChurnPayload(BaseModel):
+    account_id: str | None = None
+    orders_last_90d: int = Field(..., ge=0, le=200)
+    revenue_last_90d_mad: float = Field(..., ge=0.0, le=5_000_000.0)
+    days_since_last_order: int = Field(..., ge=0, le=365)
+    support_tickets_90d: int = Field(..., ge=0, le=200)
+    avg_payment_delay_days: float = Field(..., ge=0.0, le=180.0)
+    account_tenure_months: int = Field(..., ge=0, le=360)
 
 
 class GroundTruthPayload(BaseModel):
@@ -106,27 +133,60 @@ class ModelRuntime:
         return self.model, self.info
 
 
+def _read_json_if_exists(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 def create_app(
     *,
     api_key: str | None = None,
+    admin_api_key: str | None = None,
     db_path: Path | None = None,
     tracking_uri: str | None = None,
     model_name: str = REGISTERED_MODEL_NAME,
 ) -> FastAPI:
     """Application factory enabling clean test isolation and production execution."""
     configured_key = api_key if api_key is not None else os.getenv("MLOPS_API_KEY", "")
+    configured_admin_key = (
+        admin_api_key if admin_api_key is not None else os.getenv("MLOPS_ADMIN_API_KEY", "")
+    )
     store = PredictionStore(db_path=db_path or PREDICTIONS_DB_PATH)
     runtime = ModelRuntime(model_name=model_name, tracking_uri=tracking_uri)
 
     app = FastAPI(
         title="Selia Academic MLOps Inference API",
-        version="1.0.0",
+        version="1.1.0",
         description=(
-            "Lead-to-Deal conversion scoring API backed by MLflow Model Registry, "
-            "Feast online feature store, Pandera validation, SQLite prediction ledger, "
-            "Evidently + statistical drift monitoring, and Prometheus metrics."
+            "Multi-tenant Lead Scoring, Sales Forecasting, and Customer Churn API backed by "
+            "MLflow Model Registry (with SHA-256 artifact verification), Feast online store, "
+            "Pandera contracts, SQLite WAL history, Evidently + statistical drift, and Prometheus."
         ),
     )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$|^null$",
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-API-Key", "X-Admin-Key", "X-Tenant-ID", "Idempotency-Key"],
+    )
+
+    def resolve_tenant(
+        x_tenant_id: str | None = Header(default=None, alias="X-Tenant-ID"),
+    ) -> str:
+        tid = (x_tenant_id or ALLOWED_TENANTS[0]).strip()
+        if tid not in ALLOWED_TENANTS:
+            PREDICTION_ERRORS_TOTAL.labels(error_type="invalid_tenant").inc()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Unauthorized or unknown tenant '{tid}'.",
+            )
+        return tid
 
     def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> str:
         expected = configured_key or os.getenv("MLOPS_API_KEY", "")
@@ -144,11 +204,48 @@ def create_app(
             )
         return x_api_key
 
+    def require_admin_key(
+        x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    ) -> str:
+        """Admin endpoints require X-Admin-Key when MLOPS_ADMIN_API_KEY is configured."""
+        admin_expected = configured_admin_key or os.getenv("MLOPS_ADMIN_API_KEY", "")
+        if admin_expected:
+            if not x_admin_key or not hmac.compare_digest(x_admin_key, admin_expected):
+                PREDICTION_ERRORS_TOTAL.labels(error_type="admin_forbidden").inc()
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Admin authorization required (valid X-Admin-Key).",
+                )
+            return x_admin_key
+        return require_api_key(x_api_key)
+
     def _score_features(
         features: dict[str, Any],
         lead_id: str | None,
         feature_source: str,
+        tenant_id: str,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
+        if idempotency_key:
+            existing = store.get_by_idempotency_key(tenant_id, idempotency_key)
+            if existing is not None:
+                prob = float(existing["probability"])
+                return {
+                    "prediction_id": existing["prediction_id"],
+                    "tenant_id": existing["tenant_id"],
+                    "lead_id": existing["lead_id"],
+                    "predicted_label": int(existing["predicted_label"]),
+                    "win_probability": round(prob, 4),
+                    "risk_band": "LOW" if prob >= 0.70 else "MEDIUM" if prob >= 0.40 else "HIGH",
+                    "model_name": existing["model_name"],
+                    "model_version": str(existing["model_version"]),
+                    "algorithm": existing["algorithm"],
+                    "feature_source": existing["feature_source"],
+                    "latency_ms": float(existing["latency_ms"]),
+                    "idempotent_replay": True,
+                }
+
         start = time.perf_counter()
         try:
             model, info = runtime.ensure_loaded()
@@ -184,6 +281,8 @@ def create_app(
             predicted_label=pred,
             probability=round(prob, 6),
             latency_ms=latency_ms,
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
         )
 
         PREDICTIONS_TOTAL.labels(
@@ -196,6 +295,7 @@ def create_app(
 
         return {
             "prediction_id": pid,
+            "tenant_id": tenant_id,
             "lead_id": lead_id,
             "predicted_label": pred,
             "win_probability": round(prob, 4),
@@ -205,6 +305,7 @@ def create_app(
             "algorithm": info.get("algorithm", "unknown"),
             "feature_source": feature_source,
             "latency_ms": latency_ms,
+            "idempotent_replay": False,
         }
 
     @app.get("/health", tags=["Health"])
@@ -229,56 +330,153 @@ def create_app(
             media_type=CONTENT_TYPE_LATEST,
         )
 
+    @app.get("/overview", tags=["Observability"], dependencies=[Depends(require_api_key)])
+    def overview(tenant_id: str = Depends(resolve_tenant)) -> dict[str, Any]:
+        champion: dict[str, Any] | None = None
+        try:
+            champion = get_champion_info(model_name=model_name, tracking_uri=tracking_uri)
+        except Exception:
+            champion = None
+        recent = store.list_predictions(limit=10, tenant_id=tenant_id)
+        delayed = evaluate_delayed_ground_truth(db_path=store.db_path, tenant_id=tenant_id)
+        return {
+            "tenant_id": tenant_id,
+            "champion": champion,
+            "training_summary": _read_json_if_exists(REPORTS_DIR / "training_summary.json"),
+            "forecasting_summary": _read_json_if_exists(REPORTS_DIR / "forecasting_summary.json"),
+            "churn_summary": _read_json_if_exists(REPORTS_DIR / "churn_summary.json"),
+            "drift_summary": _read_json_if_exists(REPORTS_DIR / "drift_summary.json"),
+            "delayed_evaluation": delayed,
+            "recent_predictions": recent,
+        }
+
     @app.post("/predict", tags=["Inference"], dependencies=[Depends(require_api_key)])
-    def predict(payload: LeadFeaturesPayload) -> dict[str, Any]:
+    def predict(
+        payload: LeadFeaturesPayload,
+        tenant_id: str = Depends(resolve_tenant),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ) -> dict[str, Any]:
         features = payload.model_dump(exclude={"lead_id"})
-        return _score_features(features=features, lead_id=payload.lead_id, feature_source="payload")
+        return _score_features(
+            features=features,
+            lead_id=payload.lead_id,
+            feature_source="payload",
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
+        )
 
     @app.post("/predict/by-lead", tags=["Inference"], dependencies=[Depends(require_api_key)])
-    def predict_by_lead(req: FeastLeadPredictRequest) -> dict[str, Any]:
-        online = fetch_online_features([req.lead_id])
+    def predict_by_lead(
+        req: FeastLeadPredictRequest,
+        tenant_id: str = Depends(resolve_tenant),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ) -> dict[str, Any]:
+        online = fetch_online_features([req.lead_id], tenant_id=tenant_id)
         if req.lead_id not in online:
             PREDICTION_ERRORS_TOTAL.labels(error_type="feast_not_found").inc()
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Lead {req.lead_id} not found in Feast online store.",
+                detail=f"Lead {req.lead_id} not found for tenant '{tenant_id}' in Feast online store.",
             )
         return _score_features(
             features=online[req.lead_id],
             lead_id=req.lead_id,
             feature_source="feast_online",
+            tenant_id=tenant_id,
+            idempotency_key=idempotency_key,
         )
 
+    @app.post("/predict/forecast", tags=["Inference"], dependencies=[Depends(require_api_key)])
+    def predict_forecast(
+        payload: ForecastPayload,
+        tenant_id: str = Depends(resolve_tenant),
+    ) -> dict[str, Any]:
+        try:
+            model, info = load_champion_model(
+                model_name=FORECAST_MODEL_NAME, tracking_uri=tracking_uri
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Forecast model unavailable: {exc}") from exc
+        df = pd.DataFrame([[getattr(payload, col) for col in FORECAST_FEATURES]], columns=FORECAST_FEATURES)
+        pred_mad = round(float(model.predict(df)[0]), 2)
+        return {
+            "tenant_id": tenant_id,
+            "predicted_daily_revenue_mad": pred_mad,
+            "model_name": info["model_name"],
+            "model_version": str(info["version"]),
+            "algorithm": info.get("algorithm", "unknown"),
+            "dataset_origin": "SYNTHETIC",
+        }
+
+    @app.post("/predict/churn", tags=["Inference"], dependencies=[Depends(require_api_key)])
+    def predict_churn(
+        payload: ChurnPayload,
+        tenant_id: str = Depends(resolve_tenant),
+    ) -> dict[str, Any]:
+        try:
+            model, info = load_champion_model(
+                model_name=CHURN_MODEL_NAME, tracking_uri=tracking_uri
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Churn model unavailable: {exc}") from exc
+        df = pd.DataFrame([[getattr(payload, col) for col in CHURN_FEATURES]], columns=CHURN_FEATURES)
+        prob = round(float(model.predict_proba(df)[0, 1]), 4)
+        return {
+            "tenant_id": tenant_id,
+            "account_id": payload.account_id,
+            "churn_probability_30d": prob,
+            "predicted_churn": int(prob >= 0.5),
+            "risk_band": "HIGH" if prob >= 0.65 else "MEDIUM" if prob >= 0.35 else "LOW",
+            "model_name": info["model_name"],
+            "model_version": str(info["version"]),
+            "algorithm": info.get("algorithm", "unknown"),
+            "dataset_origin": "SYNTHETIC",
+        }
+
     @app.get("/predictions", tags=["History"], dependencies=[Depends(require_api_key)])
-    def list_predictions(limit: int = 50) -> dict[str, Any]:
-        rows = store.list_predictions(limit=min(max(limit, 1), 500))
-        return {"count": len(rows), "items": rows}
+    def list_predictions(
+        limit: int = 50,
+        tenant_id: str = Depends(resolve_tenant),
+    ) -> dict[str, Any]:
+        rows = store.list_predictions(limit=min(max(limit, 1), 500), tenant_id=tenant_id)
+        return {"tenant_id": tenant_id, "count": len(rows), "items": rows}
 
     @app.post("/ground-truth", tags=["Monitoring"], dependencies=[Depends(require_api_key)])
-    def record_ground_truth(payload: GroundTruthPayload) -> dict[str, Any]:
+    def record_ground_truth(
+        payload: GroundTruthPayload,
+        tenant_id: str = Depends(resolve_tenant),
+    ) -> dict[str, Any]:
         try:
             updated = store.record_ground_truth(
                 actual_label=payload.actual_label,
                 prediction_id=payload.prediction_id,
                 lead_id=payload.lead_id,
+                tenant_id=tenant_id,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if updated == 0:
-            raise HTTPException(status_code=404, detail="No matching prediction record found.")
-        return {"status": "RECORDED", "updated_rows": updated}
+            raise HTTPException(
+                status_code=404,
+                detail=f"No matching prediction record found for tenant '{tenant_id}'.",
+            )
+        return {"status": "RECORDED", "tenant_id": tenant_id, "updated_rows": updated}
 
     @app.get("/evaluation/delayed", tags=["Monitoring"], dependencies=[Depends(require_api_key)])
-    def delayed_evaluation(model_version: str | None = None) -> dict[str, Any]:
+    def delayed_evaluation(
+        model_version: str | None = None,
+        tenant_id: str = Depends(resolve_tenant),
+    ) -> dict[str, Any]:
         summary = evaluate_delayed_ground_truth(
             db_path=store.db_path,
             model_version=model_version,
+            tenant_id=tenant_id,
         )
         if summary.get("accuracy") is not None:
             DELAYED_GROUND_TRUTH_ACCURACY.set(float(summary["accuracy"]))
         return summary
 
-    @app.post("/monitoring/drift/simulate", tags=["Monitoring"], dependencies=[Depends(require_api_key)])
+    @app.post("/monitoring/drift/simulate", tags=["Monitoring"], dependencies=[Depends(require_admin_key)])
     def simulate_drift() -> dict[str, Any]:
         if not TRAIN_PATH.exists() or not DRIFT_BATCH_PATH.exists():
             raise HTTPException(status_code=404, detail="Reference or drift dataset not prepared.")
@@ -301,7 +499,7 @@ def create_app(
     def champion_info() -> dict[str, Any]:
         return get_champion_info(model_name=model_name, tracking_uri=tracking_uri)
 
-    @app.post("/model/promote", tags=["Registry"], dependencies=[Depends(require_api_key)])
+    @app.post("/model/promote", tags=["Registry"], dependencies=[Depends(require_admin_key)])
     def promote_model(payload: ModelActionPayload) -> dict[str, Any]:
         if payload.target_version is None:
             raise HTTPException(status_code=400, detail="target_version is required for promotion.")
@@ -314,7 +512,7 @@ def create_app(
         runtime.reload()
         return res
 
-    @app.post("/model/rollback", tags=["Registry"], dependencies=[Depends(require_api_key)])
+    @app.post("/model/rollback", tags=["Registry"], dependencies=[Depends(require_admin_key)])
     def rollback_model(payload: ModelActionPayload) -> dict[str, Any]:
         res = rollback_to_previous_champion(
             model_name=model_name,

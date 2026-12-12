@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import mlflow
+from mlflow.artifacts import download_artifacts
 from mlflow.tracking import MlflowClient
 
 from selia_mlops.config import (
@@ -59,12 +61,18 @@ def promote_model_version(
 
     client.set_registered_model_alias(model_name, CHAMPION_ALIAS, target_version)
     client.set_model_version_tag(model_name, target_version, "promotion_reason", reason)
+    artifact_sha256 = stamp_model_artifact_integrity(
+        model_name=model_name,
+        version=target_version,
+        tracking_uri=tracking_uri,
+    )
 
     result = {
         "action": "PROMOTE",
         "model_name": model_name,
         "new_champion_version": target_version,
         "previous_champion_version": previous_version,
+        "artifact_sha256": artifact_sha256,
         "reason": reason,
     }
     _append_audit(result, audit_path=audit_path)
@@ -134,12 +142,50 @@ def get_champion_info(
     }
 
 
+def _compute_artifact_sha256(local_dir: Path) -> str:
+    """Compute a deterministic SHA-256 digest over model artifact files."""
+    hasher = hashlib.sha256()
+    if local_dir.is_file():
+        hasher.update(local_dir.read_bytes())
+        return hasher.hexdigest()
+    for p in sorted(local_dir.rglob("*")):
+        if p.is_file():
+            rel = p.relative_to(local_dir).as_posix().encode("utf-8")
+            hasher.update(rel)
+            hasher.update(p.read_bytes())
+    return hasher.hexdigest()
+
+
+def stamp_model_artifact_integrity(
+    model_name: str,
+    version: int | str,
+    tracking_uri: str | None = None,
+) -> str:
+    """Hash registered model artifact files and record ``artifact_sha256`` tag in MLflow."""
+    client = configure_mlflow(tracking_uri)
+    mv = client.get_model_version(model_name, str(version))
+    local_path = Path(download_artifacts(artifact_uri=mv.source))
+    digest = _compute_artifact_sha256(local_path)
+    client.set_model_version_tag(model_name, str(version), "artifact_sha256", digest)
+    return digest
+
+
 def load_champion_model(
     model_name: str = REGISTERED_MODEL_NAME,
     tracking_uri: str | None = None,
 ) -> tuple[Any, dict[str, Any]]:
-    """Load the active ``@champion`` scikit-learn pipeline and its registry metadata."""
+    """Load the active ``@champion`` scikit-learn pipeline after verifying artifact integrity."""
+    client = configure_mlflow(tracking_uri)
     info = get_champion_info(model_name=model_name, tracking_uri=tracking_uri)
-    model_uri = f"models:/{model_name}@{CHAMPION_ALIAS}"
-    model = mlflow.sklearn.load_model(model_uri)
+    mv = client.get_model_version(model_name, str(info["version"]))
+    expected_sha = mv.tags.get("artifact_sha256")
+    local_path = Path(download_artifacts(artifact_uri=mv.source))
+    actual_sha = _compute_artifact_sha256(local_path)
+    if expected_sha and expected_sha != actual_sha:
+        raise RuntimeError(
+            f"Artifact integrity check failed for {model_name} v{info['version']}: "
+            f"expected {expected_sha[:12]}, got {actual_sha[:12]}"
+        )
+    info["artifact_sha256"] = actual_sha
+    model = mlflow.sklearn.load_model(str(local_path))
     return model, info

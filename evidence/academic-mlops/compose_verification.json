@@ -1,0 +1,29 @@
+{
+  "champion": {
+    "model_name": "selia-lead-scoring",
+    "version": "2",
+    "previous_version": "1",
+    "run_id": "500c670a5bc34b2dbf28c6d5bfa68581",
+    "algorithm": "baseline_logistic_regression",
+    "val_roc_auc": 0.8698,
+    "test_roc_auc": 0.8619,
+    "artifact_sha256": "98858c4fc118dc7bef1aad87de68e550b7c1b90aa4fe8f5d5165ce532ce79b1c"
+  },
+  "latency_ms": {
+    "samples": 10,
+    "mean": 56.33,
+    "p95": 37.17,
+    "feast_online": 54.72
+  },
+  "rollback": {
+    "from": "2",
+    "to": "1",
+    "restored": "2"
+  },
+  "prometheus_predictions_total": 13.0,
+  "grafana_dashboard": "Selia Academic MLOps \u2014 Lead Scoring, Security & Drift",
+  "restart_recovery": {
+    "recovered": true,
+    "persisted_predictions": 13
+  }
+}
