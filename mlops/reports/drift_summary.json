@@ -1,0 +1,103 @@
+{
+  "reference_rows": 1080,
+  "current_rows": 400,
+  "evidently": {
+    "dataset_drift": true,
+    "drift_share": 1.0,
+    "number_of_drifted_columns": 10,
+    "number_of_columns": 10
+  },
+  "custom_controls": {
+    "drifted_features": [
+      "estimated_amount_mad",
+      "discount_pct",
+      "interactions_count",
+      "response_time_hours",
+      "days_in_stage",
+      "account_tenure_months",
+      "has_voice_contact",
+      "channel",
+      "segment",
+      "region"
+    ],
+    "drift_share": 1.0,
+    "max_psi": 6.9249,
+    "dataset_drift_detected": true,
+    "numeric_controls": {
+      "estimated_amount_mad": {
+        "psi": 0.8546,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.4135,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "discount_pct": {
+        "psi": 4.3809,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.7384,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "interactions_count": {
+        "psi": 3.9203,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.6102,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "response_time_hours": {
+        "psi": 6.9249,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.5929,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "days_in_stage": {
+        "psi": 3.379,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.52,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "account_tenure_months": {
+        "psi": 5.2469,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.4981,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      },
+      "has_voice_contact": {
+        "psi": 0.421,
+        "psi_status": "CRITICAL",
+        "ks_statistic": 0.293,
+        "ks_pvalue": 0.0,
+        "drifted": true
+      }
+    },
+    "categorical_controls": {
+      "channel": {
+        "chi2_statistic": 322.5872,
+        "chi2_pvalue": 0.0,
+        "drifted": true
+      },
+      "segment": {
+        "chi2_statistic": 53.2839,
+        "chi2_pvalue": 0.0,
+        "drifted": true
+      },
+      "region": {
+        "chi2_statistic": 69.1092,
+        "chi2_pvalue": 0.0,
+        "drifted": true
+      }
+    }
+  },
+  "prediction_shift": {
+    "psi": 6.4347,
+    "ks_statistic": 0.7926,
+    "ks_pvalue": 0.0,
+    "drifted": true
+  },
+  "overall_drift_alert": true,
+  "html_report": "C:\\Users\\omar\\Documents\\Sales agent\\mlops\\reports\\drift_evidently.html"
+}

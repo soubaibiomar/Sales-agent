@@ -1,0 +1,51 @@
+stages:
+  prepare:
+    cmd: poetry run python -m selia_mlops.data.generator
+    deps:
+      - src/selia_mlops/data/generator.py
+      - src/selia_mlops/config.py
+    outs:
+      - data/raw/selia_leads.csv
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+      - data/processed/lead_features.parquet
+      - data/processed/drift_batch.parquet
+
+  validate:
+    cmd: poetry run python -m selia_mlops.data.validation
+    deps:
+      - src/selia_mlops/data/validation.py
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+
+  feast_materialize:
+    cmd: poetry run python -m selia_mlops.features.store
+    deps:
+      - src/selia_mlops/features/store.py
+      - feature_repo/feature_store.yaml
+      - feature_repo/features.py
+      - data/processed/lead_features.parquet
+
+  train:
+    cmd: poetry run python -m selia_mlops.training.pipeline
+    deps:
+      - src/selia_mlops/training/pipeline.py
+      - src/selia_mlops/training/registry.py
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+    metrics:
+      - reports/training_summary.json:
+          cache: false
+
+  drift:
+    cmd: poetry run python -m selia_mlops.monitoring.drift
+    deps:
+      - src/selia_mlops/monitoring/drift.py
+      - data/processed/train.parquet
+      - data/processed/drift_batch.parquet
+    metrics:
+      - reports/drift_summary.json:
+          cache: false

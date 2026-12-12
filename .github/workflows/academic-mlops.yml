@@ -1,0 +1,77 @@
+# Isolated Academic MLOps & DevOps CI Workflow for Selia
+# Runs ONLY on changes to mlops/** or this workflow file, plus manual workflow_dispatch.
+# Preserves Selia's local-first production pipeline (scripts/local/pipeline.ps1) without conflict.
+name: academic-mlops-ci
+
+on:
+  push:
+    paths:
+      - "mlops/**"
+      - ".github/workflows/academic-mlops.yml"
+  pull_request:
+    paths:
+      - "mlops/**"
+      - ".github/workflows/academic-mlops.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mlops-pipeline-and-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mlops
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pip install "poetry==2.1.2"
+
+      - name: Install academic MLOps dependencies
+        run: |
+          poetry config virtualenvs.in-project true --local
+          poetry install --no-interaction
+
+      - name: Run full pytest + Pandera + MLflow + Feast + Evidently + Prefect test suite
+        run: poetry run pytest tests/ -v --tb=short
+
+      - name: Run end-to-end Bash academic pipeline
+        run: bash scripts/run_pipeline.sh
+
+      - name: Upload academic reports (MLflow summary + Evidently drift HTML/JSON)
+        uses: actions/upload-artifact@v4
+        with:
+          name: academic-mlops-reports
+          path: mlops/reports/
+
+  devops-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate Docker Compose manifest
+        env:
+          MLOPS_API_KEY: ci-placeholder-key-not-secret
+          GRAFANA_ADMIN_PASSWORD: ci-placeholder-grafana-pass
+        run: docker compose -f mlops/docker-compose.yml config --quiet
+
+      - name: Build MLOps FastAPI Docker image
+        run: docker build -t selia-mlops-api:ci mlops/
+
+      - name: Validate Terraform configuration (syntax & provider schema)
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Terraform fmt & validate
+        working-directory: mlops/terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
