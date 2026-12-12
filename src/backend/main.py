@@ -48,6 +48,7 @@ from src.backend.api.agent_ecosystem import router as agent_ecosystem_router
 from src.backend.api.analytics import router as analytics_router
 from src.backend.api.observability import router as observability_router
 from src.backend.api.saas_admin import router as saas_router
+from src.backend.api.mlops_bridge import router as mlops_bridge_router
 
 configure_logging()
 logger = logging.getLogger("SalesAI.API")
@@ -120,7 +121,8 @@ app = FastAPI(
 
 # Attach Middlewares (the last added is the outermost). The auth brute-force limiter sits
 # inside SecurityHeadersMiddleware so its 429 answers carry the same security headers.
-from src.backend.core.rate_limit import AuthFailureLimitMiddleware
+from src.backend.core.rate_limit import AuthFailureLimitMiddleware, TenantApiRateLimitMiddleware
+app.add_middleware(TenantApiRateLimitMiddleware)
 app.add_middleware(AuthFailureLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(MetricsMiddleware)
@@ -211,6 +213,7 @@ app.include_router(agent_ecosystem_router)
 app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1")
 app.include_router(saas_router, prefix="/api/v1")
+app.include_router(mlops_bridge_router, prefix="/api/v1")
 
 # Mount Static Frontend
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")

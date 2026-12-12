@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Selia — MLOps & Intelligence Prédictive</title>
+  <title>Selia — MLOps &amp; Intelligence Prédictive</title>
   <link rel="stylesheet" href="css/design_system.css">
   <link rel="stylesheet" href="css/pages/mlops_lab.css">
 </head>
@@ -15,36 +15,29 @@
       <main class="content-wrapper" id="main">
         <div class="mlops-hero">
           <div class="mlops-hero-text">
-            <span class="mlops-eyebrow">SELIA PREDICTIVE INTELLIGENCE · ACADEMIC MLOPS</span>
+            <span class="mlops-eyebrow">SELIA PREDICTIVE INTELLIGENCE · AUTHENTICATED BRIDGE</span>
             <h1>MLOps &amp; Intelligence Prédictive</h1>
-            <p>Scoring leads, prévision des ventes, churn client, suivi MLflow, Feast, Evidently, Prometheus et Grafana en temps réel.</p>
+            <p>Scoring leads, prévision des ventes, churn client, suivi MLflow, Feast, Evidently, Prometheus et Grafana via identité RS256 Selia.</p>
           </div>
           <div class="mlops-hero-controls">
-            <label class="mlops-field">
-              <span>API MLOps</span>
-              <input type="url" id="mlopsApiUrl" value="http://127.0.0.1:8090" autocomplete="off">
-            </label>
-            <label class="mlops-field">
-              <span>Tenant</span>
-              <select id="mlopsTenant">
-                <option value="tenant-atlas">tenant-atlas</option>
-                <option value="tenant-acme">tenant-acme</option>
-              </select>
-            </label>
-            <label class="mlops-field">
-              <span>Clé API (X-API-Key)</span>
-              <input type="password" id="mlopsApiKey" placeholder="Saisir la clé API" autocomplete="off">
-            </label>
+            <div class="mlops-field">
+              <span>Tenant Authentifié</span>
+              <output id="mlopsTenantBadge">—</output>
+            </div>
+            <div class="mlops-field">
+              <span>Utilisateur</span>
+              <output id="mlopsUserBadge">—</output>
+            </div>
             <button type="button" class="btn-lime" id="btnRefreshOverview">Actualiser</button>
           </div>
         </div>
 
         <nav class="mlops-tool-links" aria-label="Outils MLOps locaux">
-          <a href="http://127.0.0.1:5050" target="_blank" rel="noopener noreferrer" class="tool-pill">MLflow UI (:5050)</a>
-          <a href="http://127.0.0.1:9091/targets" target="_blank" rel="noopener noreferrer" class="tool-pill">Prometheus (:9091)</a>
-          <a href="http://127.0.0.1:3030" target="_blank" rel="noopener noreferrer" class="tool-pill">Grafana (:3030)</a>
-          <a href="http://127.0.0.1:4200" target="_blank" rel="noopener noreferrer" class="tool-pill">Prefect UI (:4200)</a>
-          <a href="http://127.0.0.1:8090/docs" target="_blank" rel="noopener noreferrer" class="tool-pill">FastAPI Swagger (:8090)</a>
+          <button type="button" class="tool-pill" data-tool-port="5050" data-tool-path="/">MLflow UI (:5050)</button>
+          <button type="button" class="tool-pill" data-tool-port="9091" data-tool-path="/targets">Prometheus (:9091)</button>
+          <button type="button" class="tool-pill" data-tool-port="3030" data-tool-path="/">Grafana (:3030)</button>
+          <button type="button" class="tool-pill" data-tool-port="4200" data-tool-path="/">Prefect UI (:4200)</button>
+          <button type="button" class="tool-pill" data-tool-port="8090" data-tool-path="/docs">FastAPI Swagger (:8090)</button>
         </nav>
 
         <div id="mlopsBanner" class="mlops-banner" role="status" aria-live="polite"></div>
@@ -115,7 +108,7 @@
           <section class="mlops-card">
             <div class="mlops-card-head">
               <h2>Surveillance Drift (Evidently + PSI/KS) &amp; Vérité Terrain</h2>
-              <button type="button" class="btn-carbon" id="btnSimDrift">Simuler Drift</button>
+              <button type="button" class="btn-carbon" id="btnSimDrift">Simuler Drift (Admin MFA)</button>
             </div>
             <div id="driftMetricsBox" class="mlops-metrics-box"></div>
             <div id="delayedEvalBox" class="mlops-metrics-box"></div>
@@ -124,7 +117,7 @@
           <section class="mlops-card">
             <div class="mlops-card-head">
               <h2>Historique des Prédictions (SQLite WAL)</h2>
-              <span class="mlops-tag" id="historyTenantTag">tenant-atlas</span>
+              <span class="mlops-tag" id="historyTenantTag">—</span>
             </div>
             <div class="mlops-table-wrap">
               <table class="mlops-table" id="historyTable">
@@ -147,6 +140,8 @@
       </main>
     </div>
   </div>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
   <script src="js/app_shell.js"></script>
   <script src="js/pages/mlops_lab.js"></script>
 </body>

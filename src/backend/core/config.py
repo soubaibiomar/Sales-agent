@@ -118,6 +118,9 @@ class Settings(BaseSettings):
     rate_limit_redis_failure_policy: str = ""
     # Number of API processes sharing the limits (all replicas x workers); used by local_strict.
     rate_limit_local_processes: int = Field(default=1, ge=1)
+    # General per-tenant API rate limit (F-29 completion, Phase C02).
+    api_rate_limit_per_tenant_per_minute: int = Field(default=600, ge=1)
+    api_rate_limit_window_seconds: int = Field(default=60, ge=1)
 
     @property
     def effective_rate_limit_policy(self) -> str:
@@ -128,6 +131,14 @@ class Settings(BaseSettings):
 
     # Peripheral n8n outbound signing secret.
     n8n_webhook_secret: str = "dev_n8n_webhook_secret_change_in_prod"
+
+    # Commercial-to-Academic MLOps integration bridge (Phase C01).
+    # Empty by default -> fail closed (503) until explicitly configured.
+    # mlops_tenant_keys format: "selia_tenant_id=academic_api_key,other_tenant=other_key"
+    mlops_service_url: str = ""
+    mlops_tenant_keys: str = ""
+    mlops_admin_api_key: str = ""
+    mlops_request_timeout_seconds: float = Field(default=15.0, ge=1.0, le=60.0)
 
     @property
     def cors_origins_list(self) -> List[str]:

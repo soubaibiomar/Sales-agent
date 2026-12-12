@@ -2,9 +2,8 @@
   'use strict';
 
   const els = {
-    apiUrl: document.getElementById('mlopsApiUrl'),
-    tenant: document.getElementById('mlopsTenant'),
-    apiKey: document.getElementById('mlopsApiKey'),
+    tenantBadge: document.getElementById('mlopsTenantBadge'),
+    userBadge: document.getElementById('mlopsUserBadge'),
     btnRefresh: document.getElementById('btnRefreshOverview'),
     banner: document.getElementById('mlopsBanner'),
     kpis: document.getElementById('mlopsKpis'),
@@ -20,26 +19,18 @@
     histTag: document.getElementById('historyTenantTag')
   };
 
-  const savedKey = sessionStorage.getItem('selia_mlops_key');
-  if (savedKey && els.apiKey) els.apiKey.value = savedKey;
-
   function showBanner(msg, isError) {
     els.banner.textContent = msg;
     els.banner.className = 'mlops-banner show ' + (isError ? 'err' : 'ok');
   }
 
-  function headers() {
-    const key = (els.apiKey.value || '').trim();
-    if (key) sessionStorage.setItem('selia_mlops_key', key);
-    return {
-      'Content-Type': 'application/json',
-      'X-API-Key': key,
-      'X-Tenant-ID': els.tenant.value
-    };
-  }
-
-  function baseUrl() {
-    return (els.apiUrl.value || 'http://127.0.0.1:8090').replace(/\/+$/, '');
+  function hydrateIdentity() {
+    const sess = window.SalesApi && window.SalesApi.session ? window.SalesApi.session() : null;
+    if (sess) {
+      if (els.tenantBadge) els.tenantBadge.textContent = sess.tenant_id || '—';
+      if (els.userBadge) els.userBadge.textContent = sess.email || sess.full_name || '—';
+      if (els.histTag) els.histTag.textContent = sess.tenant_id || '—';
+    }
   }
 
   function addCell(tr, text) {
@@ -141,7 +132,7 @@
   }
 
   function renderHistory(data) {
-    els.histTag.textContent = data.tenant_id || els.tenant.value;
+    els.histTag.textContent = data.selia_tenant_id || data.tenant_id || '—';
     els.histBody.textContent = '';
     (data.recent_predictions || []).forEach(function (item) {
       const tr = document.createElement('tr');
@@ -149,28 +140,39 @@
       addCell(tr, item.lead_id || '—');
       addCell(tr, item.feature_source);
       addCell(tr, 'v' + item.model_version);
-      addCell(tr, Number(item.probability).toFixed(3));
+      addCell(tr, item.probability != null ? Number(item.probability).toFixed(3) : (item.predicted_value != null ? Number(item.predicted_value).toFixed(2) : '—'));
       addCell(tr, Number(item.latency_ms).toFixed(1) + ' ms');
-      addCell(tr, item.actual_label != null ? item.actual_label : 'En attente');
+      addCell(tr, item.actual_label != null ? item.actual_label : (item.actual_value != null ? item.actual_value : 'En attente'));
       els.histBody.appendChild(tr);
     });
   }
 
-  async function refreshOverview() {
+  async function apiCall(path, options) {
+    const res = await window.SalesApi.fetch('/api/v1/mlops' + path, options || {});
+    let body = {};
     try {
-      const res = await fetch(baseUrl() + '/overview', { headers: headers() });
-      const body = await res.json();
-      if (!res.ok) {
-        showBanner('API MLOps (' + res.status + '): ' + (body.detail || 'Erreur'), true);
+      body = await res.json();
+    } catch (_) {
+      body = { detail: 'Réponse non JSON (HTTP ' + res.status + ')' };
+    }
+    return { res: res, body: body };
+  }
+
+  async function refreshOverview() {
+    hydrateIdentity();
+    try {
+      const out = await apiCall('/overview', { method: 'GET' });
+      if (!out.res.ok) {
+        showBanner('Pont MLOps (' + out.res.status + '): ' + (out.body.detail || 'Erreur'), true);
         return;
       }
-      renderKpis(body);
-      renderExperiments(body);
-      renderDriftAndDelayed(body);
-      renderHistory(body);
-      showBanner('Connecté à Selia MLOps API (' + baseUrl() + ') — Tenant: ' + body.tenant_id, false);
+      renderKpis(out.body);
+      renderExperiments(out.body);
+      renderDriftAndDelayed(out.body);
+      renderHistory(out.body);
+      showBanner('Connecté via Selia RS256 — Tenant: ' + (out.body.selia_tenant_id || out.body.tenant_id), false);
     } catch (err) {
-      showBanner('Impossible de joindre ' + baseUrl() + ' (' + err.message + '). Vérifiez la stack Docker/Uvicorn.', true);
+      showBanner('Impossible de joindre /api/v1/mlops/overview (' + err.message + ').', true);
     }
   }
 
@@ -189,43 +191,43 @@
       segment: document.getElementById('fSegment').value,
       region: 'casablanca'
     };
-    const res = await fetch(baseUrl() + '/predict', {
+    const out = await apiCall('/predict/lead', {
       method: 'POST',
-      headers: headers(),
       body: JSON.stringify(payload)
     });
-    const body = await res.json();
-    els.leadOut.textContent = JSON.stringify(body, null, 2);
-    if (res.ok) refreshOverview();
+    els.leadOut.textContent = JSON.stringify(out.body, null, 2);
+    if (out.res.ok) refreshOverview();
   });
 
   els.btnFeast.addEventListener('click', async function () {
-    const res = await fetch(baseUrl() + '/predict/by-lead', {
+    const out = await apiCall('/predict/lead/by-id', {
       method: 'POST',
-      headers: headers(),
       body: JSON.stringify({ lead_id: 'LEAD-10000' })
     });
-    const body = await res.json();
-    els.leadOut.textContent = JSON.stringify(body, null, 2);
-    if (res.ok) refreshOverview();
+    els.leadOut.textContent = JSON.stringify(out.body, null, 2);
+    if (out.res.ok) refreshOverview();
   });
 
   els.btnDrift.addEventListener('click', async function () {
-    const res = await fetch(baseUrl() + '/monitoring/drift/simulate', {
-      method: 'POST',
-      headers: headers()
-    });
-    const body = await res.json();
-    if (res.ok) {
-      showBanner('Simulation Drift terminée — Max PSI: ' + body.custom_controls.max_psi, false);
+    const out = await apiCall('/monitoring/drift/simulate', { method: 'POST' });
+    if (out.res.ok) {
+      showBanner('Simulation Drift terminée — Max PSI: ' + out.body.custom_controls.max_psi, false);
       refreshOverview();
     } else {
-      showBanner('Erreur simulation drift: ' + (body.detail || res.status), true);
+      showBanner('Simulation drift refusée (' + out.res.status + '): ' + (out.body.detail || 'Accès refusé'), true);
     }
   });
 
-  els.btnRefresh.addEventListener('click', refreshOverview);
-  els.tenant.addEventListener('change', refreshOverview);
+  document.querySelectorAll('.tool-pill[data-tool-port]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const port = btn.getAttribute('data-tool-port');
+      const path = btn.getAttribute('data-tool-path') || '/';
+      if (/^\d{2,5}$/.test(port || '')) {
+        window.open('http://127.0.0.1:' + port + path, '_blank', 'noopener,noreferrer');
+      }
+    });
+  });
 
+  els.btnRefresh.addEventListener('click', refreshOverview);
   refreshOverview();
 })();

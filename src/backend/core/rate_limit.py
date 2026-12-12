@@ -295,6 +295,118 @@ class AuthFailureLimitMiddleware:
                 pass  # the response is already sent; the next attempt is refused with 503
 
 
+class TenantApiRateLimitMiddleware:
+    """
+    General per-tenant API rate limiter across all workers (F-29 completion, Phase C02).
+    Applies to authenticated `/api/v1/*` requests (excluding auth endpoints handled by
+    AuthFailureLimitMiddleware). Resolves `tenant_id` strictly from the cryptographically
+    verified RS256 Bearer JWT — never from client-supplied `X-Tenant-ID`.
+    """
+
+    def __init__(
+        self,
+        app,
+        limiter: Optional[RateLimiter] = None,
+        max_requests: Optional[int] = None,
+        window_s: Optional[int] = None,
+    ):
+        self.app = app
+        self._limiter = limiter
+        self._max_requests = max_requests
+        self._window_s = window_s
+
+    @property
+    def limiter(self) -> RateLimiter:
+        return self._limiter or get_rate_limiter()
+
+    def _effective_limits(self) -> Tuple[int, int]:
+        from src.backend.core.config import settings
+        limit = self._max_requests if self._max_requests is not None else settings.api_rate_limit_per_tenant_per_minute
+        window = self._window_s if self._window_s is not None else settings.api_rate_limit_window_seconds
+        return max(1, int(limit)), max(1, int(window))
+
+    async def _respond(self, send, status_code: int, message: str, retry_after: int, limit: int) -> None:
+        body = json.dumps({"detail": {"error": message}}).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": status_code,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"retry-after", str(retry_after).encode()),
+                    (b"x-ratelimit-limit", str(limit).encode()),
+                    (b"x-ratelimit-remaining", b"0"),
+                    (b"cache-control", b"no-store"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path") or ""
+        if not path.startswith("/api/v1/") or path in AUTH_LIMITED_PATHS:
+            return await self.app(scope, receive, send)
+
+        headers = dict(scope.get("headers") or [])
+        auth = headers.get(b"authorization", b"").decode("latin-1").strip()
+        if not auth.lower().startswith("bearer "):
+            return await self.app(scope, receive, send)
+        raw_token = auth[7:].strip()
+        if not raw_token:
+            return await self.app(scope, receive, send)
+
+        # Verify token signature cryptographically; invalid tokens fall through to
+        # get_security_context so they receive the standard 401 response.
+        tenant_id: Optional[str] = None
+        try:
+            from src.backend.core.security import SecurityService
+            payload = SecurityService.decode_token(raw_token)
+            if payload.get("type") == "access" and payload.get("tenant_id"):
+                tenant_id = str(payload["tenant_id"])
+        except Exception:  # noqa: BLE001
+            return await self.app(scope, receive, send)
+
+        if not tenant_id:
+            return await self.app(scope, receive, send)
+
+        limit, window_s = self._effective_limits()
+        rl = self.limiter
+        key = rl.key("api-tenant", tenant_id, tenant_id)
+        try:
+            count = await rl.hit(key, window_s)
+        except RateLimitUnavailable:
+            return await self._respond(
+                send,
+                503,
+                "Rate limiting store unavailable; request refused under fail_closed policy.",
+                30,
+                limit,
+            )
+
+        if count > limit:
+            return await self._respond(
+                send,
+                429,
+                "Tenant API rate limit exceeded. Please retry later.",
+                window_s,
+                limit,
+            )
+
+        remaining = max(0, limit - count)
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                hdrs = list(message.get("headers") or [])
+                hdrs.append((b"x-ratelimit-limit", str(limit).encode()))
+                hdrs.append((b"x-ratelimit-remaining", str(remaining).encode()))
+                message = {**message, "headers": hdrs}
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
 def reset_rate_limiter_for_tests(limiter: Optional[RateLimiter] = None) -> None:
     """Test isolation: a fresh limiter (each test starts with empty counters)."""
     global _limiter
