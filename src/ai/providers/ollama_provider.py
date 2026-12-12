@@ -17,7 +17,7 @@ import asyncio
 import json
 import logging
 import time
-from typing import Dict, Any, List, Optional, AsyncIterator
+from typing import Dict, Any, List, Optional, AsyncIterator, Tuple
 
 import httpx
 
@@ -62,6 +62,27 @@ def effective_context_length(model: str, requested: Optional[int]) -> int:
 class OllamaProvider(BaseModelProvider):
     def __init__(self, base_url: Optional[str] = None):
         self.base_url = (base_url or ai_config.ollama_base_url).rstrip("/")
+        self._http_client: Optional[httpx.AsyncClient] = None
+        self._resident_cache: Tuple[float, set] = (0.0, set())
+        self._last_direct_reply: Optional[str] = None
+
+    def _client(self) -> httpx.AsyncClient:
+        """Reusable pooled HTTP client eliminating per-request TCP setup overhead (Task 09)."""
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(
+                limits=httpx.Limits(max_keepalive_connections=8, max_connections=16, keepalive_expiry=30.0)
+            )
+        return self._http_client
+
+    async def aclose(self) -> None:
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+            self._http_client = None
+
+    def consume_last_direct_reply(self) -> Optional[str]:
+        reply = self._last_direct_reply
+        self._last_direct_reply = None
+        return reply
 
     def _payload(self, model: str, prompt: str, system_prompt: Optional[str], max_tokens: int,
                  temperature: float, num_ctx: int, stream: bool) -> Dict[str, Any]:
@@ -91,15 +112,21 @@ class OllamaProvider(BaseModelProvider):
     def _load_budget(model: str) -> float:
         return COLD_START_TIMEOUT_S if "9b" in model.lower() else COLD_LOAD_4B_TIMEOUT_S
 
-    async def _resident_models(self) -> set:
+    async def _resident_models(self, *, use_cache: bool = True) -> set:
         """Ollama's own residency list. Unreachable Ollama fails the request at once (no long
-        wait on a dead endpoint)."""
+        wait on a dead endpoint). Cached briefly (2s) inside active turns to avoid redundant
+        /api/ps round-trips."""
+        now = time.monotonic()
+        if use_cache and (now - self._resident_cache[0]) < 2.0 and self._resident_cache[1]:
+            return set(self._resident_cache[1])
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0)) as client:
-                r = await client.get(f"{self.base_url}/api/ps")
-                r.raise_for_status()
-                return {m.get("name") or m.get("model") for m in r.json().get("models", [])}
+            r = await self._client().get(f"{self.base_url}/api/ps", timeout=httpx.Timeout(3.0, connect=2.0))
+            r.raise_for_status()
+            models = {m.get("name") or m.get("model") for m in r.json().get("models", [])}
+            self._resident_cache = (now, models)
+            return models
         except Exception as exc:  # noqa: BLE001
+            self._resident_cache = (0.0, set())
             raise ModelUnavailableError(f"Ollama unreachable at {self.base_url}: {type(exc).__name__}: {exc}") from exc
 
     async def _ensure_loaded(self, model: str, load_budget: float, keep_alive: str = "30m") -> Dict[str, Any]:
@@ -110,10 +137,13 @@ class OllamaProvider(BaseModelProvider):
             return {"cold_load": False, "load_ms": 0, "placement": lifecycle_manager.model_placement(model)}
         t0 = time.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(load_budget, connect=5.0)) as client:
-                resp = await client.post(f"{self.base_url}/api/generate",
-                                         json={"model": model, "prompt": "", "keep_alive": keep_alive})
-                resp.raise_for_status()
+            resp = await self._client().post(
+                f"{self.base_url}/api/generate",
+                json={"model": model, "prompt": "", "keep_alive": keep_alive},
+                timeout=httpx.Timeout(load_budget, connect=5.0),
+            )
+            resp.raise_for_status()
+            self._resident_cache = (time.monotonic(), {model})
         except Exception as exc:  # noqa: BLE001
             raise ModelUnavailableError(
                 f"Loading {model} failed after {time.monotonic() - t0:.1f}s (budget {load_budget:.0f}s): "
@@ -156,13 +186,13 @@ class OllamaProvider(BaseModelProvider):
                     async with asyncio.timeout(deadline):
                         load = await self._ensure_loaded(actual_model, min(deadline, self._load_budget(actual_model)))
                         gen_budget = self._generation_budget(actual_model, deadline_at)
-                        async with httpx.AsyncClient(timeout=httpx.Timeout(gen_budget, connect=5.0)) as client:
-                            resp = await client.post(
-                                f"{self.base_url}/api/generate",
-                                json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False),
-                            )
-                            resp.raise_for_status()
-                            data = resp.json()
+                        resp = await self._client().post(
+                            f"{self.base_url}/api/generate",
+                            json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False),
+                            timeout=httpx.Timeout(gen_budget, connect=5.0),
+                        )
+                        resp.raise_for_status()
+                        data = resp.json()
                 except ModelUnavailableError:
                     tracker.finish()
                     raise
@@ -200,6 +230,7 @@ class OllamaProvider(BaseModelProvider):
         Returns [{"name": str, "arguments": dict}]. The caller must still authorize and
         schema-validate every call; this only proposes (F-17).
         """
+        self._last_direct_reply = None
         target_model = model or ai_config.primary_llm
         deadline = self._deadline(target_model, timeout)
         deadline_at = time.monotonic() + deadline
@@ -209,17 +240,24 @@ class OllamaProvider(BaseModelProvider):
                 async with asyncio.timeout(deadline):
                     await self._ensure_loaded(actual_model, min(deadline, self._load_budget(actual_model)))
                     gen_budget = self._generation_budget(actual_model, deadline_at)
-                    async with httpx.AsyncClient(timeout=httpx.Timeout(gen_budget, connect=5.0)) as client:
-                        resp = await client.post(f"{self.base_url}/api/chat", json={
+                    resp = await self._client().post(
+                        f"{self.base_url}/api/chat",
+                        json={
                             "model": actual_model, "messages": messages, "tools": tools, "stream": False,
                             "think": False, "options": {"temperature": 0.0, "num_ctx": 4096}
-                        })
-                        resp.raise_for_status()
-                        message = resp.json().get("message") or {}
+                        },
+                        timeout=httpx.Timeout(gen_budget, connect=5.0),
+                    )
+                    resp.raise_for_status()
+                    message = resp.json().get("message") or {}
             except ModelUnavailableError:
                 raise
             except Exception as exc:  # noqa: BLE001
                 raise ModelUnavailableError(f"Tool planning failed for {actual_model}: {type(exc).__name__}: {exc}") from exc
+        schema_by_name = {
+            (t.get("function") or {}).get("name"): ((t.get("function") or {}).get("parameters") or {})
+            for t in (tools or [])
+        }
         calls = []
         for call in message.get("tool_calls") or []:
             fn = call.get("function") or {}
@@ -229,8 +267,24 @@ class OllamaProvider(BaseModelProvider):
                     args = json.loads(args)
                 except ValueError:
                     args = {}
-            if fn.get("name"):
-                calls.append({"name": fn["name"], "arguments": args if isinstance(args, dict) else {}})
+            if not isinstance(args, dict):
+                args = {}
+            # Trim whitespace on string arguments and coerce unambiguous single-key aliases
+            cleaned: Dict[str, Any] = {
+                k: (v.strip() if isinstance(v, str) else v) for k, v in args.items()
+            }
+            tool_name = fn.get("name")
+            if tool_name:
+                req = (schema_by_name.get(tool_name) or {}).get("required") or []
+                if len(req) == 1 and req[0] not in cleaned and len(cleaned) == 1:
+                    only_val = next(iter(cleaned.values()))
+                    if isinstance(only_val, str) and only_val:
+                        cleaned = {req[0]: only_val}
+                calls.append({"name": tool_name, "arguments": cleaned})
+        if not calls:
+            direct = (message.get("content") or "").strip()
+            if direct:
+                self._last_direct_reply = direct
         return calls
 
     async def stream(

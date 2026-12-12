@@ -109,6 +109,89 @@ class ManagerVoiceCopilot:
                 "action_preview": preview
             }
 
+        # 2b. Predictive ML Insights via Authenticated Commercial MLOps Bridge (Task 06 / C03)
+        predictive_markers = (
+            "prévision", "prevision", "forecast", "scoring", "score lead",
+            "churn", "attrition", "prédiction", "prediction", "mlops"
+        )
+        if any(m in cmd_lower for m in predictive_markers):
+            from src.backend.api.mlops_bridge import _parse_tenant_bindings, _send_upstream
+            from src.backend.core.config import settings
+
+            base_url = (settings.mlops_service_url or "").strip().rstrip("/")
+            tenant_key = _parse_tenant_bindings().get(self.tenant_id)
+            if not base_url or not tenant_key:
+                return {
+                    "insight_text": (
+                        "Le service d'intelligence prédictive (MLOps) n'est pas configuré pour ce tenant. "
+                        "Aucune prédiction n'a été générée."
+                    ),
+                    "redacted_transcript": redacted_cmd,
+                    "requires_confirmation": False,
+                    "action_preview": None,
+                    "mlops_status": "UNCONFIGURED",
+                }
+            if (
+                not settings.is_development
+                and not settings.mlops_allow_academic_demo_port
+                and ":8090" in base_url
+            ):
+                return {
+                    "insight_text": (
+                        "L'accès vocal commercial au port académique gelé (:8090) est bloqué. "
+                        "Configurez le service MLOps commercial isolé (:8092)."
+                    ),
+                    "redacted_transcript": redacted_cmd,
+                    "requires_confirmation": False,
+                    "action_preview": None,
+                    "mlops_status": "BLOCKED_ACADEMIC_PORT",
+                }
+            try:
+                resp = await _send_upstream(
+                    "GET",
+                    f"{base_url}/overview",
+                    payload=None,
+                    params=None,
+                    headers={"X-API-Key": tenant_key, "Accept": "application/json"},
+                )
+                if resp.status_code != 200:
+                    raise RuntimeError(f"HTTP {resp.status_code}")
+                data = resp.json()
+                champ = data.get("champion") or {}
+                fc = data.get("forecasting_summary") or {}
+                ch = data.get("churn_summary") or {}
+                drift = data.get("drift_summary") or {}
+                insight_text = (
+                    "[MODÈLE SYNTHÉTIQUE — NON VALIDÉ EN PRODUCTION] "
+                    f"Modèle champion Lead Scoring v{champ.get('version', 'N/A')} "
+                    f"({champ.get('algorithm', 'N/A')}, Test ROC-AUC={champ.get('test_roc_auc', 'N/A')}). "
+                    f"Prévision ventes ({fc.get('winner_algorithm', 'N/A')}): "
+                    f"Test MAE={(fc.get('winner_test_metrics') or {}).get('test_mae', 'N/A')} MAD. "
+                    f"Churn ({ch.get('winner_algorithm', 'N/A')}): "
+                    f"Test ROC-AUC={(ch.get('winner_test_metrics') or {}).get('test_roc_auc', 'N/A')}. "
+                    f"Alerte drift: {'ACTIVE' if drift.get('overall_drift_alert') else 'stable'}."
+                )
+                return {
+                    "insight_text": insight_text,
+                    "redacted_transcript": redacted_cmd,
+                    "requires_confirmation": False,
+                    "action_preview": None,
+                    "mlops_status": "OK_SYNTHETIC",
+                    "synthetic_model_disclosure": True,
+                }
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Manager copilot MLOps overview failed: %s", type(exc).__name__)
+                return {
+                    "insight_text": (
+                        "Le service prédictif MLOps est temporairement indisponible. "
+                        "Veuillez réessayer ultérieurement."
+                    ),
+                    "redacted_transcript": redacted_cmd,
+                    "requires_confirmation": False,
+                    "action_preview": None,
+                    "mlops_status": "UNAVAILABLE",
+                }
+
         # 3. Read Queries: Pipeline Valuation
         if "valeur du pipeline" in cmd_lower or "pipeline commercial" in cmd_lower or "taille du pipeline" in cmd_lower or "valeur pipeline" in cmd_lower:
             stmt = select(func.count(Quote.id), func.sum(Quote.grand_total_cents)).where(

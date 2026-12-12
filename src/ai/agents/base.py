@@ -129,14 +129,24 @@ class BaseAgent:
             prompt=input_data.user_prompt,
             tools=tool_specs,
             system_prompt=(
-                f"You are the {self.role_def.display_name} of a B2B sales platform. Call a tool only when "
-                "verified business data is needed to answer. Use only identifiers (order numbers, SKUs, "
-                "account ids, dates) that appear in the user's message; never invent identifiers. "
-                "If no tool is needed, call none."
+                f"You are the {self.role_def.display_name} of a B2B sales platform (handling French, English, "
+                "Arabic, Moroccan Darija, and Arabizi). Whenever the user asks about live business data "
+                "(order status, stock availability, catalog, pricing, quotes, invoices, appointments, tickets, "
+                "or account details) OR mentions an explicit identifier (order number like SO-778, SKU like "
+                "PANEL-400, quote/invoice/account ID, or date), you MUST call the matching read tool immediately "
+                "with the exact identifier from the user's message. Do NOT ask the user for email, shipping "
+                "address, or extra details before calling a read-only lookup tool. Never invent or guess "
+                "identifiers that are not in the user's message. Only skip tools for pure greetings, thanks, "
+                "or general conversation needing no business data."
             ),
             model="qwen3.5:4b",
             channel=input_data.channel,
         ) if tool_specs else []
+        direct_planner_reply = (
+            getattr(model_gateway.local_provider, "consume_last_direct_reply", lambda: None)()
+            if not planned and not rag_context_snippets
+            else None
+        )
         allowed = set(self.role_def.allowed_tools)
         for call in planned[:self.MAX_TOOL_CALLS]:
             tool_name, tool_params = call["name"], call.get("arguments") or {}
@@ -163,44 +173,48 @@ class BaseAgent:
                     tools_called.append({"tool": tool_name, "params": tool_params, "result": None, "error": str(tge)})
                     logger.warning(f"Tool invocation failed: {tge}")
 
-        # Step 4: Model Gateway Reasoning Turn
+        # Step 4: Model Gateway Reasoning Turn (skip redundant 2nd call if planner already answered directly)
         model_name = "qwen3.5:9b-q4_K_M" if self.role_def.model_tier == "REASONING_9B" else "qwen3.5:4b"
-        prompt_parts = [
-            f"Role: {self.role_def.display_name}",
-            f"Instructions: {self.role_def.system_prompt}",
-            f"User Query: {input_data.user_prompt}"
-        ]
-        if rag_context_snippets:
-            prompt_parts.append("Approved Knowledge Context: " + "\n".join(rag_context_snippets))
-        if tool_results_for_prompt:
-            prompt_parts.append("Verified Tool Evidence: " + "\n".join(tool_results_for_prompt))
+        if direct_planner_reply and model_name == "qwen3.5:4b":
+            raw_text = direct_planner_reply
+            tokens_used = len(raw_text.split())
+        else:
+            prompt_parts = [
+                f"Role: {self.role_def.display_name}",
+                f"Instructions: {self.role_def.system_prompt}",
+                f"User Query: {input_data.user_prompt}"
+            ]
+            if rag_context_snippets:
+                prompt_parts.append("Approved Knowledge Context: " + "\n".join(rag_context_snippets))
+            if tool_results_for_prompt:
+                prompt_parts.append("Verified Tool Evidence: " + "\n".join(tool_results_for_prompt))
 
-        full_prompt = "\n\n".join(prompt_parts)
+            full_prompt = "\n\n".join(prompt_parts)
 
-        # Build Model Gateway Request
-        gw_req = ModelGatewayRequest(
-            tenant_id=security_context.tenant_id,
-            user_id=security_context.user_id,
-            prompt=full_prompt,
-            model=model_name,
-            max_tokens=min(512, self.role_def.context_token_cap),
-            channel=input_data.channel,
-            turn_id=input_data.turn_id
-        )
+            # Build Model Gateway Request
+            gw_req = ModelGatewayRequest(
+                tenant_id=security_context.tenant_id,
+                user_id=security_context.user_id,
+                prompt=full_prompt,
+                model=model_name,
+                max_tokens=min(512, self.role_def.context_token_cap),
+                channel=input_data.channel,
+                turn_id=input_data.turn_id
+            )
 
-        gw_res = await model_gateway.generate(gw_req, db_session=db_session)
-        raw_text = gw_res.content or ""
-        tokens_used = gw_res.total_tokens
-        if gw_res.status in ("BUSY", "DEFERRED"):
-            # GPU held by in-flight generation: a controlled busy answer, never reported as a
-            # successful model turn and never a human handoff by itself.
-            status = "MODEL_BUSY"
-            error_details = gw_res.error_message
-        elif gw_res.status in ("UNAVAILABLE_HANDOFF", "ERROR"):
-            # F-16: the model could not answer; the turn must go to a human, and this is
-            # recorded explicitly instead of looking like a normal successful answer.
-            status = "MODEL_UNAVAILABLE_HANDOFF"
-            error_details = gw_res.error_message
+            gw_res = await model_gateway.generate(gw_req, db_session=db_session)
+            raw_text = gw_res.content or ""
+            tokens_used = gw_res.total_tokens
+            if gw_res.status in ("BUSY", "DEFERRED"):
+                # GPU held by in-flight generation: a controlled busy answer, never reported as a
+                # successful model turn and never a human handoff by itself.
+                status = "MODEL_BUSY"
+                error_details = gw_res.error_message
+            elif gw_res.status in ("UNAVAILABLE_HANDOFF", "ERROR"):
+                # F-16: the model could not answer; the turn must go to a human, and this is
+                # recorded explicitly instead of looking like a normal successful answer.
+                status = "MODEL_UNAVAILABLE_HANDOFF"
+                error_details = gw_res.error_message
 
         # Step 5: Commercial Claim Grounding & Output Guard (Invariant 2 & Control 65, 66)
         # Extract evidence envelope from tool results, explicit evidence param, or input

@@ -80,9 +80,9 @@ class ClaimVerifier:
         re.IGNORECASE
     )
 
-    # Payment assertions: e.g. "votre commande est payée", "paiement validé", "payment confirmed"
+    # Payment assertions: e.g. "votre commande est payée", "commande SO-778 est payée", "order SO-999 is paid"
     PAID_ASSERTION_PATTERN = re.compile(
-        r'\b(?:commande|order)\s*(?:est|a été|has been)?\s*(?:payée?|validée?|confirmée?|paid|confirmed)\b',
+        r'\b(?:commande|order)\s+(?:n°\s*)?(?:#?[A-Za-z0-9_-]{2,24}\s+)?(?:est|a été|is|has been)?\s*(?:payée?|validée?|confirmée?|paid|confirmed)\b',
         re.IGNORECASE
     )
 
