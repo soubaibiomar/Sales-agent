@@ -16,6 +16,7 @@ if (-not $AdminApiKey) { $AdminApiKey = "selia-academic-admin-key-2026" }
 if (-not $GrafanaPassword) { $GrafanaPassword = "SeliaGrafana!2026" }
 
 $env:MLOPS_API_KEY = $ApiKey
+$env:MLOPS_TENANT_API_KEYS = '{"selia-academic-stack-key-2026":"tenant-atlas","selia-academic-acme-key-2026":"tenant-acme"}'
 $env:MLOPS_ADMIN_API_KEY = $AdminApiKey
 $env:GRAFANA_ADMIN_PASSWORD = $GrafanaPassword
 

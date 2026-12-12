@@ -1,16 +1,16 @@
 {
   "winner_algorithm": "candidate_random_forest",
-  "winner_run_id": "4e24eac5d48640fea9a7b205708073b5",
+  "winner_run_id": "053c78ec020645b78c92101a89d0390c",
   "registered_model_name": "selia-lead-scoring",
-  "baseline_version": 9,
-  "winner_version": 10,
+  "baseline_version": 11,
+  "winner_version": 12,
   "gate_passed": true,
   "promotion": {
     "action": "PROMOTE",
     "model_name": "selia-lead-scoring",
-    "new_champion_version": "10",
-    "previous_champion_version": "9",
-    "artifact_sha256": "9965f85f3ca9d787bdda6a39eb34a3621dc1207398f84e24a3b5b6732527e432",
+    "new_champion_version": "12",
+    "previous_champion_version": "11",
+    "artifact_sha256": "afa46dce697f0146738c17464de1f273394b4b1aefb718b6cb7538f77de8bf3e",
     "reason": "Selected candidate_random_forest: val_roc_auc=0.9169 (>= 0.72), test_roc_auc=0.8391"
   },
   "winner_val_metrics": {
@@ -32,7 +32,7 @@
   "comparison": [
     {
       "algorithm": "candidate_random_forest",
-      "run_id": "4e24eac5d48640fea9a7b205708073b5",
+      "run_id": "053c78ec020645b78c92101a89d0390c",
       "train_accuracy": 0.9444,
       "train_precision": 0.93,
       "train_recall": 0.9917,
@@ -48,7 +48,7 @@
     },
     {
       "algorithm": "baseline_logistic_regression",
-      "run_id": "a6ef688fea6044d9bf880feefa4441fa",
+      "run_id": "491fe7ba8eb841adb00f3303305fe9cb",
       "train_accuracy": 0.825,
       "train_precision": 0.8477,
       "train_recall": 0.9004,
@@ -64,7 +64,7 @@
     },
     {
       "algorithm": "candidate_gradient_boosting",
-      "run_id": "ca4e45ac271e4092915322f3cf1103f6",
+      "run_id": "b5019e6cbfd545d1aa71c95f95a23fde",
       "train_accuracy": 0.9778,
       "train_precision": 0.9717,
       "train_recall": 0.9959,
@@ -80,7 +80,7 @@
     },
     {
       "algorithm": "baseline_dummy_stratified",
-      "run_id": "4c6e6a9bae1c4a398c7d65260b22278d",
+      "run_id": "2753e0685ba14e8fbefd6eca001553a1",
       "train_accuracy": 0.5694,
       "train_precision": 0.6734,
       "train_recall": 0.6929,

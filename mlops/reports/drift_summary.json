@@ -93,11 +93,11 @@
     }
   },
   "prediction_shift": {
-    "psi": 7.481,
-    "ks_statistic": 0.7067,
+    "psi": 7.1672,
+    "ks_statistic": 0.7944,
     "ks_pvalue": 0.0,
     "drifted": true
   },
   "overall_drift_alert": true,
-  "html_report": "C:\\Users\\omar\\Documents\\Sales agent\\mlops\\reports\\drift_evidently.html"
+  "html_report": "/app/mlops/reports/drift_evidently.html"
 }

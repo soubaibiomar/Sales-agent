@@ -60,6 +60,7 @@ jobs:
       - name: Validate Docker Compose manifest
         env:
           MLOPS_API_KEY: ci-placeholder-key-not-secret
+          MLOPS_ADMIN_API_KEY: ci-placeholder-admin-not-secret
           GRAFANA_ADMIN_PASSWORD: ci-placeholder-grafana-pass
         run: docker compose -f mlops/docker-compose.yml config --quiet
 

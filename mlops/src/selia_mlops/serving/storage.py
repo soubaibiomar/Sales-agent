@@ -1,7 +1,8 @@
 """SQLite prediction history and delayed ground-truth storage ledger.
 
 Hardened for multi-tenant isolation, idempotent prediction logging,
-and concurrent multi-worker writes via SQLite WAL mode + busy_timeout.
+concurrent multi-worker writes (SQLite WAL mode + busy_timeout),
+and unified support across lead_scoring, sales_forecasting, and customer_churn.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS prediction_history (
     prediction_id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
     tenant_id TEXT NOT NULL DEFAULT 'tenant-atlas',
+    task_type TEXT NOT NULL DEFAULT 'lead_scoring',
     idempotency_key TEXT,
     lead_id TEXT,
     model_name TEXT NOT NULL,
@@ -27,16 +29,19 @@ CREATE TABLE IF NOT EXISTS prediction_history (
     algorithm TEXT NOT NULL,
     feature_source TEXT NOT NULL,
     features_json TEXT NOT NULL,
-    predicted_label INTEGER NOT NULL,
-    probability REAL NOT NULL,
+    predicted_label INTEGER,
+    probability REAL,
+    predicted_value REAL,
     latency_ms REAL NOT NULL,
     actual_label INTEGER,
+    actual_value REAL,
     ground_truth_at TEXT
 );
 """
 
 INDEX_SQL = """
 CREATE INDEX IF NOT EXISTS idx_pred_tenant_created ON prediction_history(tenant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_pred_tenant_task ON prediction_history(tenant_id, task_type);
 CREATE INDEX IF NOT EXISTS idx_pred_lead_id ON prediction_history(tenant_id, lead_id);
 CREATE INDEX IF NOT EXISTS idx_pred_model_ver ON prediction_history(tenant_id, model_version);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pred_tenant_idempotency
@@ -64,7 +69,7 @@ class PredictionStore:
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(TABLE_SQL)
-            # Additive schema migration for pre-existing local SQLite databases
+            # Additive schema migration preserving pre-existing lead_scoring rows
             cols = {
                 row["name"]
                 for row in conn.execute("PRAGMA table_info(prediction_history)").fetchall()
@@ -73,8 +78,16 @@ class PredictionStore:
                 conn.execute(
                     "ALTER TABLE prediction_history ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'tenant-atlas'"
                 )
+            if "task_type" not in cols:
+                conn.execute(
+                    "ALTER TABLE prediction_history ADD COLUMN task_type TEXT NOT NULL DEFAULT 'lead_scoring'"
+                )
             if "idempotency_key" not in cols:
                 conn.execute("ALTER TABLE prediction_history ADD COLUMN idempotency_key TEXT")
+            if "predicted_value" not in cols:
+                conn.execute("ALTER TABLE prediction_history ADD COLUMN predicted_value REAL")
+            if "actual_value" not in cols:
+                conn.execute("ALTER TABLE prediction_history ADD COLUMN actual_value REAL")
             conn.executescript(INDEX_SQL)
 
     def get_by_idempotency_key(
@@ -103,9 +116,11 @@ class PredictionStore:
         algorithm: str,
         feature_source: str,
         features: dict[str, Any],
-        predicted_label: int,
-        probability: float,
         latency_ms: float,
+        predicted_label: int | None = None,
+        probability: float | None = None,
+        predicted_value: float | None = None,
+        task_type: str = "lead_scoring",
         tenant_id: str = "tenant-atlas",
         idempotency_key: str | None = None,
         prediction_id: str | None = None,
@@ -117,20 +132,24 @@ class PredictionStore:
 
         pid = prediction_id or f"pred-{uuid.uuid4().hex[:12]}"
         now = datetime.now(timezone.utc).isoformat()
+        # Preserve legacy NOT NULL compatibility on older SQLite files for predicted_label/probability
+        stored_label = int(predicted_label) if predicted_label is not None else 0
+        stored_prob = float(probability) if probability is not None else 0.0
         with self._connect() as conn:
             try:
                 conn.execute(
                     """
                     INSERT INTO prediction_history (
-                        prediction_id, created_at, tenant_id, idempotency_key, lead_id,
-                        model_name, model_version, algorithm, feature_source,
-                        features_json, predicted_label, probability, latency_ms
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        prediction_id, created_at, tenant_id, task_type, idempotency_key,
+                        lead_id, model_name, model_version, algorithm, feature_source,
+                        features_json, predicted_label, probability, predicted_value, latency_ms
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         pid,
                         now,
                         tenant_id,
+                        task_type,
                         idempotency_key,
                         lead_id,
                         model_name,
@@ -138,8 +157,9 @@ class PredictionStore:
                         algorithm,
                         feature_source,
                         json.dumps(features),
-                        int(predicted_label),
-                        float(probability),
+                        stored_label,
+                        stored_prob,
+                        float(predicted_value) if predicted_value is not None else None,
                         float(latency_ms),
                     ),
                 )
@@ -154,79 +174,78 @@ class PredictionStore:
     def record_ground_truth(
         self,
         *,
-        actual_label: int,
+        actual_label: int | None = None,
+        actual_value: float | None = None,
         prediction_id: str | None = None,
         lead_id: str | None = None,
         tenant_id: str | None = None,
     ) -> int:
-        """Attach delayed ground truth scoped to ``tenant_id`` when provided."""
+        """Attach delayed ground truth (classification label or regression value) scoped to ``tenant_id``."""
         if not prediction_id and not lead_id:
             raise ValueError("Either prediction_id or lead_id must be provided.")
+        if actual_label is None and actual_value is None:
+            raise ValueError("Either actual_label or actual_value must be provided.")
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             if prediction_id:
+                sql = """
+                    UPDATE prediction_history
+                    SET actual_label = COALESCE(?, actual_label),
+                        actual_value = COALESCE(?, actual_value),
+                        ground_truth_at = ?
+                    WHERE prediction_id = ?
+                """
+                params: list[Any] = [
+                    int(actual_label) if actual_label is not None else None,
+                    float(actual_value) if actual_value is not None else None,
+                    now,
+                    prediction_id,
+                ]
                 if tenant_id:
-                    cur = conn.execute(
-                        """
-                        UPDATE prediction_history
-                        SET actual_label = ?, ground_truth_at = ?
-                        WHERE prediction_id = ? AND tenant_id = ?
-                        """,
-                        (int(actual_label), now, prediction_id, tenant_id),
-                    )
-                else:
-                    cur = conn.execute(
-                        """
-                        UPDATE prediction_history
-                        SET actual_label = ?, ground_truth_at = ?
-                        WHERE prediction_id = ?
-                        """,
-                        (int(actual_label), now, prediction_id),
-                    )
+                    sql += " AND tenant_id = ?"
+                    params.append(tenant_id)
+                cur = conn.execute(sql, params)
             else:
+                sql = """
+                    UPDATE prediction_history
+                    SET actual_label = COALESCE(?, actual_label),
+                        actual_value = COALESCE(?, actual_value),
+                        ground_truth_at = ?
+                    WHERE lead_id = ? AND ground_truth_at IS NULL
+                """
+                params = [
+                    int(actual_label) if actual_label is not None else None,
+                    float(actual_value) if actual_value is not None else None,
+                    now,
+                    lead_id,
+                ]
                 if tenant_id:
-                    cur = conn.execute(
-                        """
-                        UPDATE prediction_history
-                        SET actual_label = ?, ground_truth_at = ?
-                        WHERE lead_id = ? AND tenant_id = ? AND actual_label IS NULL
-                        """,
-                        (int(actual_label), now, lead_id, tenant_id),
-                    )
-                else:
-                    cur = conn.execute(
-                        """
-                        UPDATE prediction_history
-                        SET actual_label = ?, ground_truth_at = ?
-                        WHERE lead_id = ? AND actual_label IS NULL
-                        """,
-                        (int(actual_label), now, lead_id),
-                    )
+                    sql += " AND tenant_id = ?"
+                    params.append(tenant_id)
+                cur = conn.execute(sql, params)
             return int(cur.rowcount)
 
     def list_predictions(
-        self, limit: int = 50, tenant_id: str | None = None
+        self,
+        limit: int = 50,
+        tenant_id: str | None = None,
+        task_type: str | None = None,
     ) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if tenant_id:
+            clauses.append("tenant_id = ?")
+            params.append(tenant_id)
+        if task_type:
+            clauses.append("task_type = ?")
+            params.append(task_type)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(limit)
         with self._connect() as conn:
-            if tenant_id:
-                rows = conn.execute(
-                    """
-                    SELECT * FROM prediction_history
-                    WHERE tenant_id = ?
-                    ORDER BY created_at DESC
-                    LIMIT ?
-                    """,
-                    (tenant_id, limit),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    """
-                    SELECT * FROM prediction_history
-                    ORDER BY created_at DESC
-                    LIMIT ?
-                    """,
-                    (limit,),
-                ).fetchall()
+            rows = conn.execute(
+                f"SELECT * FROM prediction_history {where_sql} ORDER BY created_at DESC LIMIT ?",
+                params,
+            ).fetchall()
         results: list[dict[str, Any]] = []
         for row in rows:
             item = dict(row)
@@ -235,10 +254,16 @@ class PredictionStore:
         return results
 
     def fetch_labeled_predictions(
-        self, model_version: str | None = None, tenant_id: str | None = None
+        self,
+        model_version: str | None = None,
+        tenant_id: str | None = None,
+        task_type: str = "lead_scoring",
     ) -> list[dict[str, Any]]:
-        clauses = ["actual_label IS NOT NULL"]
-        params: list[Any] = []
+        if task_type == "sales_forecasting":
+            clauses = ["actual_value IS NOT NULL", "task_type = ?"]
+        else:
+            clauses = ["actual_label IS NOT NULL", "task_type = ?"]
+        params: list[Any] = [task_type]
         if model_version is not None:
             clauses.append("model_version = ?")
             params.append(str(model_version))

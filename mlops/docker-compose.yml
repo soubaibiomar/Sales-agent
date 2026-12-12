@@ -34,7 +34,8 @@ services:
     container_name: selia-mlops-api
     environment:
       MLOPS_API_KEY: ${MLOPS_API_KEY:?Set MLOPS_API_KEY in your shell or .env}
-      MLOPS_ADMIN_API_KEY: ${MLOPS_ADMIN_API_KEY:-}
+      MLOPS_TENANT_API_KEYS: ${MLOPS_TENANT_API_KEYS:-}
+      MLOPS_ADMIN_API_KEY: ${MLOPS_ADMIN_API_KEY:?Set MLOPS_ADMIN_API_KEY in your shell or .env}
       MLFLOW_TRACKING_URI: http://mlflow-server:5050
       MLOPS_PREDICTIONS_DB: /app/mlops/state/predictions.db
     volumes:

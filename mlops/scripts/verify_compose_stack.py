@@ -10,11 +10,12 @@ from pathlib import Path
 import httpx
 
 BASE = "http://127.0.0.1:8090"
-API_KEY = "selia-academic-stack-key-2026"
+API_KEY_ATLAS = "selia-academic-stack-key-2026"
+API_KEY_ACME = "selia-academic-acme-key-2026"
 ADMIN_KEY = "selia-academic-admin-key-2026"
-H_ATLAS = {"X-API-Key": API_KEY, "X-Tenant-ID": "tenant-atlas"}
-H_ACME = {"X-API-Key": API_KEY, "X-Tenant-ID": "tenant-acme"}
-H_ADMIN = {"X-API-Key": API_KEY, "X-Admin-Key": ADMIN_KEY, "X-Tenant-ID": "tenant-atlas"}
+H_ATLAS = {"X-API-Key": API_KEY_ATLAS}
+H_ACME = {"X-API-Key": API_KEY_ACME}
+H_ADMIN = {"X-Admin-Key": ADMIN_KEY}
 
 
 def main() -> None:

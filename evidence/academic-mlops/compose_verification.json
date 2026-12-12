@@ -11,19 +11,19 @@
   },
   "latency_ms": {
     "samples": 10,
-    "mean": 56.33,
-    "p95": 37.17,
-    "feast_online": 54.72
+    "mean": 35.95,
+    "p95": 41.79,
+    "feast_online": 61.79
   },
   "rollback": {
     "from": "2",
     "to": "1",
     "restored": "2"
   },
-  "prometheus_predictions_total": 13.0,
+  "prometheus_predictions_total": 27.0,
   "grafana_dashboard": "Selia Academic MLOps \u2014 Lead Scoring, Security & Drift",
   "restart_recovery": {
     "recovered": true,
-    "persisted_predictions": 13
+    "persisted_predictions": 40
   }
 }

@@ -105,8 +105,9 @@ flowchart TD
    - Rollback authentifié via `X-Admin-Key` sur `POST /model/rollback` : le modèle servi par FastAPI bascule immédiatement vers la version précédente avec journal d'audit.
 8. **Inférence FastAPI (`:8090`), Sécurité Multi-Tenant & SQLite WAL** :
    - Requête sans `X-API-Key` -> `HTTP 401`.
-   - Requête authentifiée (`X-API-Key` + `X-Tenant-ID` + `Idempotency-Key`) -> prédiction journalisée dans SQLite (mode WAL, concurrence multi-thread) sans doublon.
-   - Requête croisée d'un autre tenant -> `HTTP 404` / liste vide (isolation stricte).
+   - Clés liées par tenant (`MLOPS_TENANT_API_KEYS`) : toute tentative d'usurpation via `X-Tenant-ID` est bloquée (`HTTP 403`).
+   - Endpoints administratifs (`/model/promote`, `/model/rollback`, `/monitoring/drift/simulate`) : fail-closed (`HTTP 503` si `MLOPS_ADMIN_API_KEY` absent, `HTTP 403` pour une clé tenant ordinaire).
+   - Prédictions `lead_scoring`, `sales_forecasting` et `customer_churn` servies via `ModelRuntime` en cache (médiane `< 7 ms`) et journalisées dans SQLite WAL avec `Idempotency-Key` sans doublon.
 9. **Orchestration (Prefect 3)** : `mlops/src/selia_mlops/orchestration/flows.py` exécute `training_and_promotion_flow` et `monitoring_and_retraining_flow` avec retries et traçabilité par tâche.
 10. **Détection de Drift (Evidently + Contrôles Statistiques Custom)** :
     - `POST /monitoring/drift/simulate` compare `train.parquet` vs `drift_batch.parquet`.
