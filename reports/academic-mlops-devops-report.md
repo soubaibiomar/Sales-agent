@@ -40,7 +40,7 @@
 | 13 | **Kubernetes & kind** | `mlops/k8s/*.yaml`, `mlops/k8s/kind-config.yaml` | Cluster `selia-mlops-lab` created, image loaded, `selia-mlops` deployed (`1/1 Running`), `/ready` + `/predict` (`145.13 ms`) on `:8095`, pod deleted & replaced (`pbc59 -> q44jl`) with recovery (`144.21 ms`), rolling update + `kubectl rollout undo` (`K8S_FULL_VERIFICATION=PASS`) | **PASS** |
 | 14 | **Terraform** | `mlops/terraform/*.tf` | Separate namespace `selia-mlops-tf` (explicit ownership boundary): `init`, `fmt -check`, `validate`, `apply` (`5 added, 0 changed, 0 destroyed`), 2nd `plan -detailed-exitcode` converged (`0 / No changes`), live `/ready` on `:8096` (`TERRAFORM_FULL_VERIFICATION=PASS`) | **PASS** |
 | 15 | **Selia Carbon/Lime UI Integration** | `src/frontend/mlops_lab.html`, `css/pages/mlops_lab.css`, `js/pages/mlops_lab.js`, `js/app_shell.js` | Carbon `#0B0B0B` / Lime `#C5F536` / Off-white `#F5F6F2` strict-CSP workspace calling live `http://127.0.0.1:8090` (`evidence/academic-mlops/selia_mlops_lab.png`) | **PASS** |
-| 16 | **GitHub Actions Academic CI** | `.github/workflows/academic-mlops.yml` | Pushed to `origin/feat/academic-mlops-devops` and verified live run on GitHub Actions | See GitHub Actions verification section |
+| 16 | **GitHub Actions Academic CI** | `.github/workflows/academic-mlops.yml` | Live run `#49035350317` on commit `6afe433` (`https://github.com/soubaibiomar/Sales-agent/actions/runs/49035350317`): `mlops-pipeline-and-tests` = `success`, `devops-validation` = `success` | **PASS** |
 
 ---
 
@@ -52,4 +52,4 @@
 - **Kubernetes NodePort `/predict` latency (`kind`):** `145.13 ms` (initial pod), `144.21 ms` (after pod deletion & automatic replacement).
 - **Feast online materialization (1,800 rows):** `0.45 s` (`4,024 rows/s` in Linux container).
 - **Full 15-test academic `pytest` suite:** `133.83 s` (`15 passed, 0 failed`).
-- **Selia core regression sanity check (`tests/step01/`, `tests/security/test_auth_and_rbac.py`):** Passed with zero regressions.
+- **Selia core regression sanity check (`tests/step01/`, `tests/security/test_auth_and_rbac.py`):** **33/33 passed** in `198.72 s` (`0` regressions).
