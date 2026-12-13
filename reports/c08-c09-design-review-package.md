@@ -84,8 +84,13 @@ Captured via headless Chrome CDP against the live `src/frontend/` assets (`evide
 
 ---
 
-## 6. Owner Decision Requested Before Production Rollout
+## 6. Proposed Combined Direction & Owner Decision Requested
 
-Please confirm:
-1. **Which direction** you approve as the production standard (**Direction A**, **Direction B**, or **Direction C — Recommended**).
-2. Whether you authorize **migrating the shared `app_shell.js` sidebar/logo and production pages** from the legacy terracotta/olive palette to the approved Carbon `#0B0B0B` / Lime `#C5F536` / Off-White `#F5F6F2` system.
+### Proposed Unified Direction (Proposal Only — Pending Owner Approval)
+Rather than forcing one layout across every workflow, we propose combining the three verified directions into one cohesive design system using the approved Selia palette (`#0B0B0B`, `#C5F536`, `#DFFF9A`, `#F5F6F2`, `#292929`), rounded S ribbon logo, locally bundled GSAP `3.12.7`, and curved mobile navigation:
+
+- **Direction C — Unified Commercial OS:** Primary application shell, navigation chrome, and overview home.
+- **Direction A — Commercial Intelligence:** Executive dashboards, pipeline analytics, multi-tenant telephony tables, and MLOps/predictive intelligence views.
+- **Direction B — AI-First Voice:** Immersive Customer Voice Agent, Manager Voice Copilot, and Omnichannel Inbox workspaces centered on the 9-state Organic AI Voice Sphere.
+
+> **Approval Gate Preserved:** Zero production pages (`src/frontend/*.html`) have been migrated yet. Please confirm whether you approve **Direction A**, **Direction B**, **Direction C**, or the **Proposed Combined Direction (C shell + A analytics + B voice/AI)** before we begin the production rollout.

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from src.backend.core.database import AsyncSessionLocal, init_db
 from src.backend.core.security import SecurityService
@@ -78,10 +79,11 @@ async def test_c11_live_authenticated_voice_websocket_pcm_asr_tts_and_barge_in()
         ws_token = sess_data["session_token"]
         assert session_id and ws_token
 
-        # 2. Invalid token MUST fail closed (4401)
-        with pytest.raises(Exception):
+        # 2. Invalid token MUST fail closed with exact WebSocket close code 4401
+        with pytest.raises(WebSocketDisconnect) as exc_info:
             with client.websocket_connect(f"/api/v1/voice/ws/{session_id}?token=invalid.token") as bad_ws:
                 bad_ws.receive_json()
+        assert exc_info.value.code == 4401, f"Expected exact close code 4401, got {exc_info.value.code}"
 
         # 3. Genuine authenticated Voice WebSocket conversation
         with client.websocket_connect(f"/api/v1/voice/ws/{session_id}?token={ws_token}") as ws:
@@ -116,10 +118,11 @@ async def test_c11_live_authenticated_voice_websocket_pcm_asr_tts_and_barge_in()
             assert barge_msg["type"] == "BARGE_IN_CONFIRMED"
 
     evidence = {
-        "task": "C11_NATIVE_VOICE_WEBSOCKET_E2E",
+        "task": "BACKEND_VOICE_WEBSOCKET_INTEGRATION",
+        "classification": "BACKEND_INTEGRATION_ONLY (NOT native WebView2 GUI or Android device runtime)",
         "status": "PASS",
         "session_id": session_id,
-        "invalid_token_rejected_4401": True,
+        "invalid_token_close_code": exc_info.value.code,
         "disclosure_received": True,
         "pcm16_bytes_sent": len(pcm16_16k),
         "user_transcript": turn_msg["user_transcript"],

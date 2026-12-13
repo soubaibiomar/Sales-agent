@@ -8,6 +8,7 @@
     'android-emulator': { origin: 'http://10.0.2.2:8000', allowLoopbackDev: true }
   };
 
+  var MAX_WS_BACKPRESSURE_BYTES = 65536;
   var p = document.getElementById('diagPlatform');
   var s = document.getElementById('diagStorage');
   var sess = document.getElementById('diagSession');
@@ -23,9 +24,13 @@
 
   var pendingMfaToken = null;
   var voiceSocket = null;
+  var voiceRawWs = null;
+  var voiceSessionInitialized = false;
   var voiceMicStream = null;
   var voiceAudioCtx = null;
+  var voiceWorkletNode = null;
   var activeAudioEl = null;
+  var playbackGeneration = 0;
 
   function setLog(msg) { if (logEl) { logEl.textContent = msg; } }
   function appendTranscript(line) {
@@ -57,11 +62,28 @@
     refreshDiagnostics();
   }
 
+  function stopPlayback() {
+    playbackGeneration += 1;
+    if (activeAudioEl) {
+      try { activeAudioEl.pause(); activeAudioEl.src = ''; } catch (e) { /* ignore */ }
+      activeAudioEl = null;
+    }
+  }
+
   function stopVoiceCall() {
-    if (activeAudioEl) { try { activeAudioEl.pause(); } catch (e) {} activeAudioEl = null; }
-    if (voiceAudioCtx) { try { voiceAudioCtx.close(); } catch (e) {} voiceAudioCtx = null; }
+    voiceSessionInitialized = false;
+    stopPlayback();
+    if (voiceWorkletNode) {
+      try { voiceWorkletNode.disconnect(); } catch (e) { /* ignore */ }
+      voiceWorkletNode = null;
+    }
+    if (voiceAudioCtx) {
+      try { voiceAudioCtx.close(); } catch (e) { /* ignore */ }
+      voiceAudioCtx = null;
+    }
     if (voiceMicStream) { window.SeliaNative.releaseMediaStream(voiceMicStream); voiceMicStream = null; }
     if (voiceSocket) { voiceSocket.close(); voiceSocket = null; }
+    voiceRawWs = null;
     if (btnStartVoice) { btnStartVoice.disabled = false; }
     if (btnBargeIn) { btnBargeIn.disabled = true; }
     if (btnEndVoice) { btnEndVoice.disabled = true; }
@@ -69,22 +91,79 @@
 
   function playBase64Wav(b64) {
     if (!b64) { return; }
-    if (activeAudioEl) { try { activeAudioEl.pause(); } catch (e) {} }
-    activeAudioEl = new Audio('data:audio/wav;base64,' + b64);
-    activeAudioEl.play().catch(function () {});
+    stopPlayback();
+    var gen = playbackGeneration;
+    var el = new Audio('data:audio/wav;base64,' + b64);
+    activeAudioEl = el;
+    el.onended = function () {
+      if (playbackGeneration === gen) {
+        activeAudioEl = null;
+        setLog('Voice response playback finished — listening...');
+      }
+    };
+    el.onerror = function () {
+      if (playbackGeneration === gen) {
+        activeAudioEl = null;
+        setLog('Audio playback error: unable to decode/play synthesized WAV.');
+      }
+    };
+    var playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(function (err) {
+        if (playbackGeneration === gen) {
+          setLog('Audio playback blocked or failed: ' + (err && err.message ? err.message : String(err)));
+        }
+      });
+    }
   }
 
-  function downsampleToInt16(float32, inRate, outRate) {
-    var ratio = inRate / outRate;
-    var outLen = Math.max(1, Math.round(float32.length / ratio));
-    var out = new Int16Array(outLen);
-    for (var i = 0; i < outLen; i++) {
-      var idx = Math.min(float32.length - 1, Math.round(i * ratio));
-      var sample = Math.max(-1, Math.min(1, float32[idx]));
-      out[i] = sample < 0 ? sample * 32768 : sample * 32767;
+  function sendPcmChunkBounded(arrayBuf) {
+    if (!voiceSessionInitialized || !voiceSocket || voiceSocket.isClosed()) { return; }
+    if (voiceRawWs && typeof voiceRawWs.bufferedAmount === 'number' && voiceRawWs.bufferedAmount > MAX_WS_BACKPRESSURE_BYTES) {
+      // Backpressure guard: drop stale mic chunk rather than buffering unbounded memory
+      return;
     }
-    return out.buffer;
+    voiceSocket.send(arrayBuf);
   }
+
+  function startMicStreaming() {
+    return window.SeliaNative.requestMicrophone().then(function (stream) {
+      if (!voiceSessionInitialized || !voiceSocket || voiceSocket.isClosed()) {
+        window.SeliaNative.releaseMediaStream(stream);
+        return;
+      }
+      voiceMicStream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        setLog('Web Audio API unavailable in this runtime.');
+        return;
+      }
+      voiceAudioCtx = new AC();
+      var src = voiceAudioCtx.createMediaStreamSource(stream);
+      if (voiceAudioCtx.audioWorklet && typeof voiceAudioCtx.audioWorklet.addModule === 'function') {
+        return voiceAudioCtx.audioWorklet.addModule('pcm-worklet.js').then(function () {
+          if (!voiceSessionInitialized || !voiceAudioCtx) { return; }
+          voiceWorkletNode = new AudioWorkletNode(voiceAudioCtx, 'selia-pcm16-processor');
+          voiceWorkletNode.port.onmessage = function (ev) {
+            if (ev.data) { sendPcmChunkBounded(ev.data); }
+          };
+          src.connect(voiceWorkletNode);
+          setLog('Live AudioWorklet 16 kHz PCM16 streaming active.');
+        });
+      }
+      setLog('AudioWorklet unsupported; microphone capture cannot stream safely.');
+    }).catch(function (err) {
+      setLog('Microphone error: ' + (err && err.message ? err.message : String(err)));
+    });
+  }
+
+  // Stop microphone & audio cleanly when app backgrounds
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && voiceMicStream) {
+      stopVoiceCall();
+      setLog('Voice session paused & microphone released on backgrounding.');
+    }
+  });
 
   // Default profile based on platform before attempting startup session restore
   var defaultProfile = window.SeliaNative.detectPlatform() === 'capacitor' ? 'android-emulator' : 'local-windows';
@@ -123,7 +202,6 @@
       setLog('Authenticating via RS256...');
       window.SalesApi.login(email, pw, tenantId || undefined).then(function (res) {
         if (res.ok && res.data && res.data.mfa_required) {
-          // NEVER report MFA-required as authenticated
           pendingMfaToken = res.data.temp_token || res.data.mfa_token;
           if (mfaPanel) { mfaPanel.hidden = false; }
           setLog('MFA required: enter your 6-digit TOTP code to complete authentication.');
@@ -195,43 +273,37 @@
         btnStartVoice.disabled = true;
         btnBargeIn.disabled = false;
         btnEndVoice.disabled = false;
-        if (transcriptEl) { transcriptEl.textContent = '[Session ' + data.session_id + ' connected]'; }
+        if (transcriptEl) { transcriptEl.textContent = '[Session ' + data.session_id + ' connecting...]'; }
 
         voiceSocket = window.SeliaNative.createReconnectingVoiceSocket(wsPath, {
-          onOpen: function () { setLog('Voice WebSocket connected. Requesting microphone...'); },
+          onOpen: function (_ev, rawWs) {
+            voiceRawWs = rawWs;
+            setLog('Voice WebSocket open — awaiting SESSION_INITIALIZED...');
+          },
           onMessage: function (ev) {
             try {
               var msg = JSON.parse(ev.data);
-              if (msg.type === 'SESSION_INITIALIZED' && msg.disclosure_text) {
-                appendTranscript('AI Disclosure: ' + msg.disclosure_text);
+              if (msg.type === 'SESSION_INITIALIZED') {
+                voiceSessionInitialized = true;
+                if (msg.disclosure_text) { appendTranscript('AI Disclosure: ' + msg.disclosure_text); }
+                startMicStreaming();
               } else if (msg.type === 'TURN_COMPLETED') {
                 appendTranscript('You: ' + (msg.user_transcript || ''));
                 appendTranscript('Selia: ' + (msg.agent_response || ''));
                 playBase64Wav(msg.audio_base64);
               } else if (msg.type === 'BARGE_IN_CONFIRMED') {
+                stopPlayback();
                 appendTranscript('[Playback interrupted]');
+                setLog('Barge-in confirmed; ready for next utterance.');
+              } else if (msg.type === 'ERROR') {
+                setLog('Voice backend error: ' + (msg.error || 'VOICE_SESSION_FAILED'));
               }
             } catch (e) { /* ignore non-JSON frames */ }
           },
-          onClose: function () { setLog('Voice WebSocket closed.'); }
-        });
-
-        return window.SeliaNative.requestMicrophone().then(function (stream) {
-          voiceMicStream = stream;
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) {
-            voiceAudioCtx = new AC();
-            var src = voiceAudioCtx.createMediaStreamSource(stream);
-            var proc = voiceAudioCtx.createScriptProcessor(4096, 1, 1);
-            proc.onaudioprocess = function (e) {
-              if (!voiceSocket || voiceSocket.isClosed()) { return; }
-              var buf = downsampleToInt16(e.inputBuffer.getChannelData(0), voiceAudioCtx.sampleRate, 16000);
-              voiceSocket.send(buf);
-            };
-            src.connect(proc);
-            proc.connect(voiceAudioCtx.destination);
+          onClose: function () {
+            voiceSessionInitialized = false;
+            setLog('Voice WebSocket closed.');
           }
-          setLog('Live microphone streaming to Selia Voice WebSocket.');
         });
       }).catch(function (err) {
         stopVoiceCall();
@@ -242,7 +314,7 @@
 
   if (btnBargeIn) {
     btnBargeIn.addEventListener('click', function () {
-      if (activeAudioEl) { try { activeAudioEl.pause(); } catch (e) {} }
+      stopPlayback();
       if (voiceSocket && !voiceSocket.isClosed()) {
         voiceSocket.send(JSON.stringify({ type: 'BARGE_IN' }));
       }
