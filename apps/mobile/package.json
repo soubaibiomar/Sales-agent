@@ -1,0 +1,19 @@
+{
+  "name": "selia-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Selia Capacitor 7 Mobile Foundation (Isolated Dev Shell — Pending C08/C09 UI Approval)",
+  "scripts": {
+    "cap:sync": "cap sync",
+    "cap:android": "cap add android"
+  },
+  "dependencies": {
+    "@capacitor/app": "7.0.1",
+    "@capacitor/core": "7.1.0",
+    "@capacitor/local-notifications": "7.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "7.1.0",
+    "@capacitor/cli": "7.1.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "selia-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Selia Tauri v2 Desktop Foundation (Isolated Dev Shell — Pending C08/C09 UI Approval)",
+  "scripts": {
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.4.0"
+  }
+}

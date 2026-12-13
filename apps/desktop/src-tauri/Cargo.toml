@@ -1,0 +1,15 @@
+[package]
+name = "selia-desktop"
+version = "0.1.0"
+description = "Selia Commercial Desktop Application (Tauri v2)"
+authors = ["Omar Soubaibi"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.4", features = [] }
+tauri-plugin-notification = "2.2"
+serde = { version = "1.0", features = ["derive"] }
+keyring = "3.6"
