@@ -142,10 +142,15 @@ class AudioSocketServer:
         for offset in range(0, len(pcm_8k), FRAME_8K_20MS_BYTES):
             if state.cancel_playback.is_set() or not state.active:
                 break
-            chunk = pcm_8k[offset : offset + FRAME_8K_20MS_BYTES]
-            writer.write(encode_frame(KIND_AUDIO_8K, chunk))
-            state.frames_out += 1
-            await writer.drain()
+            chunk = pcm_8k[offset : offset + FRAME_8K_20MS_BYTES].ljust(FRAME_8K_20MS_BYTES, b"\x00")
+            try:
+                writer.write(encode_frame(KIND_AUDIO_8K, chunk))
+                state.frames_out += 1
+                await writer.drain()
+            except (ConnectionResetError, BrokenPipeError):
+                state.active = False
+                break
+            await asyncio.sleep(0.018)
 
     async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         call_uuid = str(uuid.uuid4())
@@ -214,3 +219,80 @@ class AudioSocketServer:
                 await writer.wait_closed()
             except Exception:  # noqa: BLE001
                 pass
+
+
+def build_selia_audiosocket_turn_handler(
+    *,
+    language: str = "fr-FR",
+    session_factory=None,
+) -> TurnHandler:
+    """
+    Connects AudioSocketServer directly to Selia's live voice pipeline (Task 03):
+      8kHz->16kHz PCM16 -> SpeechToTextEngine (faster-whisper)
+      -> VoiceSessionService + CustomerVoiceAgent (18-role ecosystem + Qwen + Tools + OutputGuard)
+      -> StreamingTTSSynthesizer (Piper) -> 8kHz PCM16 back to Asterisk RTP.
+    """
+    from src.ai.output_guard import EvidenceEnvelope
+    from src.backend.core.database import AsyncSessionLocal
+    from src.backend.voice.customer_agent import CustomerVoiceAgent
+    from src.backend.voice.service import VoiceSessionService
+    from src.backend.voice.speech_engines import SpeechToTextEngine, TextToSpeechEngine
+    from src.backend.voice.streaming_tts import StreamingTTSSynthesizer
+
+    factory = session_factory or AsyncSessionLocal
+    synth = StreamingTTSSynthesizer(max_queue_size=4)
+
+    async def _handler(call_uuid: str, tenant_id: str, pcm16_16k: bytes) -> Tuple[bytes, int]:
+        tr = await asyncio.to_thread(SpeechToTextEngine.transcribe, pcm16_16k, 16000, language)
+        utterance = (tr.text or "").strip()
+        if not utterance:
+            return b"", 16000
+
+        async with factory() as db:
+            svc = VoiceSessionService(db)
+            sess_id = f"sip_{call_uuid[:16]}"
+            sess = await svc.get_session(tenant_id, sess_id)
+            if not sess:
+                sess = await svc.create_session(
+                    tenant_id=tenant_id,
+                    voice_mode="CUSTOMER",
+                    channel_type="SIP",
+                    caller_identifier=f"sip:{call_uuid[:8]}",
+                    language=tr.language or language,
+                    recording_consent=False,
+                    session_id=sess_id,
+                )
+            agent = CustomerVoiceAgent(db, tenant_id)
+            turn_res = await agent.process_turn(
+                session_id=sess.session_id,
+                user_utterance=utterance,
+                is_caller_verified=bool(sess.is_caller_verified),
+                language=tr.language or language,
+            )
+            await db.commit()
+
+        reply_text = (turn_res.get("agent_response") or "").strip()
+        if not reply_text:
+            return b"", 16000
+
+        # Stream through StreamingTTSSynthesizer (verified sentence-by-sentence)
+        async def _verified_tokens():
+            yield reply_text
+
+        pcm_chunks = bytearray()
+        out_rate = 22050
+        async for ch in synth.stream_audio(
+            _verified_tokens(),
+            language=tr.language or language,
+            evidence=EvidenceEnvelope(
+                tenant_id=tenant_id,
+                verified_prices=dict(turn_res.get("verified_prices") or {}),
+            ),
+        ):
+            out_rate = ch.sample_rate
+            pcm = ch.wav_bytes[44:] if ch.wav_bytes[:4] == b"RIFF" else ch.wav_bytes
+            pcm_chunks.extend(pcm)
+        return bytes(pcm_chunks), out_rate
+
+    return _handler
+

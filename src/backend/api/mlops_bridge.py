@@ -329,7 +329,7 @@ async def mlops_promote_model(
         "POST",
         "/model/promote",
         ctx,
-        payload=body.model_dump(),
+        payload={"target_version": str(body.version), "reason": body.reason},
         admin_key=admin_key,
     )
 
@@ -344,6 +344,6 @@ async def mlops_rollback_model(
         "POST",
         "/model/rollback",
         ctx,
-        payload=body.model_dump(),
+        payload={"target_version": str(body.version), "reason": body.reason},
         admin_key=admin_key,
     )

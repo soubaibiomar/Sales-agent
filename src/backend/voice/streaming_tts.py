@@ -93,12 +93,21 @@ class StreamingTTSSynthesizer:
 
         async def _producer() -> None:
             seq = 0
+            prev_sentence = ""
             try:
                 async for sentence in segment_sentences(token_stream, cancel_event=cancel):
                     if cancel.is_set():
                         break
-                    # Safety gate: never speak unverified commercial claims
+                    # Task 09 Safety gate: verify BOTH the standalone sentence AND a rolling
+                    # 2-sentence window so claims split across punctuation cannot bypass OutputGuard.
                     is_valid, violations = ClaimVerifier.verify(sentence, evidence)
+                    if is_valid and prev_sentence:
+                        is_valid_win, win_violations = ClaimVerifier.verify(
+                            f"{prev_sentence} {sentence}", evidence
+                        )
+                        if not is_valid_win:
+                            is_valid = False
+                            violations = win_violations
                     if not is_valid:
                         logger.warning(
                             "StreamingTTS blocked unverified claim in sentence seq=%d: %s",
@@ -109,6 +118,7 @@ class StreamingTTSSynthesizer:
                             "Je dois vérifier ces informations commerciales auprès de notre système "
                             "avant de vous les confirmer."
                         )
+                    prev_sentence = sentence
                     t_tts0 = time.perf_counter()
                     try:
                         wav, rate, voice_name = await asyncio.to_thread(

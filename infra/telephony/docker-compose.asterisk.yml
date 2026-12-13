@@ -20,7 +20,7 @@ services:
     ports:
       - "127.0.0.1:5060:5060/udp"
       - "127.0.0.1:5060:5060/tcp"
-      - "127.0.0.1:10000-10020:10000-10020/udp"
+      - "127.0.0.1:10200-10220:10200-10220/udp"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

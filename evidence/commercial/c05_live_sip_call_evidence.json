@@ -1,0 +1,24 @@
+{
+  "asterisk_version": "Asterisk 24.0.0",
+  "protocol": "RFC 3261 SIP/PJSIP (Digest Auth) + RFC 3550 RTP PCMU/8000 + Asterisk AudioSocket TCP",
+  "call_result": {
+    "sip_auth_challenge_401": true,
+    "sip_setup_ms": 798.4,
+    "remote_rtp_port": 10216,
+    "rtp_packets_sent": 207,
+    "rtp_packets_received": 519,
+    "first_rtp_audio_ms": 5340.1,
+    "received_audio_seconds": 10.38,
+    "received_wav_path": "evidence/commercial/c05_sip_received_reply.wav",
+    "received_transcript": "Voici les produits disponibles dans notre catalogue. Panneau solaire 400 W 1800.00, MADD. Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
+    "sip_bye_status": 200
+  },
+  "audiosocket_sessions": {
+    "19722385-0a6e-4c96-abd1-e81d6361e19c": {
+      "tenant_id": "tenant-sip-live",
+      "frames_in": 290,
+      "frames_out": 519,
+      "active": false
+    }
+  }
+}

@@ -106,7 +106,19 @@ async def lifespan(_app: FastAPI):
         logger.warning(f"signing keys not loaded from the database ({exc}); development ephemeral key in use")
     stop = _asyncio.Event()
     refresher = _asyncio.create_task(refresh_loop(stop))
+    audiosocket_server = None
+    if settings.audiosocket_enabled and settings.audiosocket_default_tenant_id:
+        from src.backend.voice.audiosocket_bridge import AudioSocketServer, build_selia_audiosocket_turn_handler
+        audiosocket_server = AudioSocketServer(
+            host=settings.audiosocket_host,
+            port=settings.audiosocket_port,
+            default_tenant_id=settings.audiosocket_default_tenant_id,
+            turn_handler=build_selia_audiosocket_turn_handler(),
+        )
+        await audiosocket_server.start()
     yield
+    if audiosocket_server is not None:
+        await audiosocket_server.stop()
     stop.set()
     refresher.cancel()
 

@@ -143,6 +143,12 @@ class Settings(BaseSettings):
     # academic demonstration service on port 8090 unless explicitly permitted in dev.
     mlops_allow_academic_demo_port: bool = False
 
+    # Phase C05: Local Asterisk AudioSocket TCP media bridge (disabled by default in tests).
+    audiosocket_enabled: bool = False
+    audiosocket_host: str = "127.0.0.1"
+    audiosocket_port: int = 9092
+    audiosocket_default_tenant_id: str = ""
+
     @property
     def cors_origins_list(self) -> List[str]:
         return [o.strip() for o in self.cors_allowed_origins.split(",") if o.strip()]

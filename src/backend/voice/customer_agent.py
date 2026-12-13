@@ -171,29 +171,42 @@ class CustomerVoiceAgent:
                 "handoff_triggered": False
             }
 
-        # 5. Check for Catalog & Stock Availability Inquiries (Public / Safe)
-        if "stock" in utterance_lower or "disponible" in utterance_lower or "prix" in utterance_lower or "laptop" in utterance_lower or "produit" in utterance_lower:
+        # 5. Check for Catalog & Stock Availability Inquiries (Public / Safe, authoritative DB only)
+        if re.search(r"\b(stock|disponible|prix|tarif|produit|produits|catalogue|panneau|solaire|laptop|cherche)\b", utterance_lower):
             products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
-            prod_names = [p.name for p in products] if products else ["Laptop Pro 16", "Serveur AI 8000"]
             executed_tools.append({
                 "tool_name": "list_catalog_products",
                 "arguments": {"category": "ALL"},
                 "success": True,
                 "output_preview": f"Found {len(products)} active products in catalog."
             })
-            agent_response = (
-                f"Nos produits disponibles comprennent notamment: {', '.join(prod_names[:3])}. "
-                "Tous nos articles sont en stock et livrables sous 24 à 48 heures au Maroc."
-            )
+            if products:
+                summaries = [
+                    f"{p.name} ({p.base_price_cents / 100.0:.2f} {p.currency})"
+                    for p in products[:3]
+                ]
+                agent_response = (
+                    f"Voici les produits disponibles dans notre catalogue : {', '.join(summaries)}. "
+                    "Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+                )
+            else:
+                agent_response = (
+                    "Nous n'avons actuellement aucun article parmi nos produits disponibles dans le catalogue. "
+                    "Puis-je vous mettre en relation avec un conseiller commercial ?"
+                )
+            verified_prices = {
+                p.sku: p.base_price_cents / 100.0 for p in products[:3]
+            } if products else {}
             return {
                 "agent_response": agent_response,
                 "redacted_transcript": redacted_user_utterance,
                 "executed_tools": executed_tools,
+                "verified_prices": verified_prices,
                 "handoff_triggered": False
             }
 
         # 6. Check for Appointment Booking Inquiries
-        if "rendez-vous" in utterance_lower or "appointment" in utterance_lower or "booking" in utterance_lower or "visite" in utterance_lower:
+        if re.search(r"\b(rendez-vous|appointment|booking|visite)\b", utterance_lower):
             agent_response = (
                 "Je peux planifier un rendez-vous avec l'un de nos conseillers experts. "
                 "Quel jour et créneau horaire vous conviendrait le mieux cette semaine ?"
@@ -205,8 +218,8 @@ class CustomerVoiceAgent:
                 "handoff_triggered": False
             }
 
-        # 7. Check for Support / Issue Filing
-        if "problème" in utterance_lower or "support" in utterance_lower or "panne" in utterance_lower or "réclamation" in utterance_lower:
+        # 7. Check for Support / Issue Filing (word-boundary regex so 'panneau' never matches 'panne')
+        if re.search(r"\b(problème|support|panne|réclamation)\b", utterance_lower):
             agent_response = (
                 "Je comprends tout à fait votre demande de support. "
                 "Pouvez-vous me décrire brièvement le problème rencontré afin que j'ouvre un ticket d'assistance ?"

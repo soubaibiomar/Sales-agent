@@ -84,6 +84,26 @@ async def test_streaming_tts_cancels_promptly_on_barge_in():
 
 
 @pytest.mark.asyncio
+async def test_streaming_tts_blocks_split_window_commercial_claims():
+    """Task 09: Rolling 2-sentence window blocks unverified commercial claims split across chunks."""
+    synth = StreamingTTSSynthesizer(max_queue_size=2)
+    text = (
+        "Voici la mise à jour de votre commande SO-888. "
+        "Elle est confirmée pour 4500 MAD dès aujourd'hui."
+    )
+    chunks = []
+    async for ch in synth.stream_audio(
+        _token_gen(text),
+        language="fr-FR",
+        evidence=EvidenceEnvelope(tenant_id="t_stream"),
+    ):
+        chunks.append(ch)
+    assert len(chunks) == 2
+    assert "4500" not in chunks[1].sentence
+    assert "vérifier ces informations commerciales" in chunks[1].sentence
+
+
+@pytest.mark.asyncio
 async def test_audiosocket_tcp_bidirectional_media_dtmf_and_hangup():
     handled_turns = []
 
@@ -115,18 +135,19 @@ async def test_audiosocket_tcp_bidirectional_media_dtmf_and_hangup():
             writer.write(encode_frame(KIND_AUDIO_8K, silence))
         await writer.drain()
 
-        # Receive synthesized audio back over the same AudioSocket TCP connection
-        out_kind, out_payload = await asyncio.wait_for(read_frame(reader), timeout=3.0)
-        assert out_kind == KIND_AUDIO_8K
-        assert len(out_payload) > 0
+        # Receive synthesized audio frames (0.06s @ 8kHz = 3 x 20ms frames)
+        for _ in range(3):
+            out_kind, out_payload = await asyncio.wait_for(read_frame(reader), timeout=3.0)
+            assert out_kind == KIND_AUDIO_8K
+            assert len(out_payload) > 0
 
         # Send DTMF '0' (human transfer) and HANGUP (0x00)
         writer.write(encode_frame(KIND_DTMF, b"0"))
         writer.write(encode_frame(KIND_HANGUP, b""))
         await writer.drain()
+        await asyncio.sleep(0.1)
         writer.close()
         await writer.wait_closed()
-        await asyncio.sleep(0.1)
 
         state = server.sessions[str(call_id)]
         assert state.tenant_id == "tenant-sip-a"
