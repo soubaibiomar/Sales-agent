@@ -43,9 +43,10 @@ class CustomerVoiceAgent:
         "ary-Latn": "Had l-moukalama mosajjala w katsta3mel moussa3id dkaye stina3i. T9der thder b Darija, Français wla Arabe."
     }
 
-    # Per-session pending/confirmed voice quotation proposals (enforces explicit confirmation + idempotency)
+    # Per-session pending/confirmed voice quotation proposals (enforces explicit confirmation, TTL expiry & idempotency)
     _PENDING_QUOTES: Dict[Tuple[str, str], Dict[str, Any]] = {}
     _CONFIRMED_QUOTES: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    PENDING_QUOTE_TTL_SECONDS: float = 600.0
 
     def __init__(self, db: AsyncSession, tenant_id: str):
         self.db = db
@@ -180,7 +181,20 @@ class CustomerVoiceAgent:
         confirm_match = re.search(r"\b(oui|je confirme|confirme|confirmer|d'accord|valider|yes|confirm)\b", utterance_lower)
         decline_match = re.search(r"\b(non|annuler|refuse|no|cancel)\b", utterance_lower)
         if pending_key in self._PENDING_QUOTES and (confirm_match or decline_match):
+            import time as _time
             proposal = self._PENDING_QUOTES[pending_key]
+            if (_time.monotonic() - float(proposal.get("created_at", 0.0))) > self.PENDING_QUOTE_TTL_SECONDS:
+                del self._PENDING_QUOTES[pending_key]
+                return {
+                    "agent_response": (
+                        "Cette proposition de devis a expiré. "
+                        "Veuillez reformuler votre demande afin que je recalcule le tarif officiel à jour."
+                    ),
+                    "redacted_transcript": redacted_user_utterance,
+                    "executed_tools": executed_tools,
+                    "handoff_triggered": False,
+                    "quote_expired": True,
+                }
             if decline_match and not confirm_match:
                 del self._PENDING_QUOTES[pending_key]
                 return {
@@ -260,7 +274,7 @@ class CustomerVoiceAgent:
             })
             return {
                 "agent_response": (
-                    f"Parfait, votre devis officiel {priced.quote_number} a été créé pour {proposal['quantity']} x {proposal['product_name']}, "
+                    f"Parfait, votre devis officiel {priced.quote_number} a été créé pour {proposal['quantity']} unité(s) de {proposal['product_name']}, "
                     f"pour un montant total TTC de {priced.grand_total_cents / 100.0:.2f} {priced.currency}."
                 ),
                 "redacted_transcript": redacted_user_utterance,
@@ -272,6 +286,19 @@ class CustomerVoiceAgent:
 
         # 4c. Quotation Proposal Request (Deterministic PricingService preview; requires explicit confirmation)
         if re.search(r"\b(devis|de\s+vie|quote|quotation|proposition commerciale)\b", utterance_lower):
+            import time as _time
+            # Reject explicit zero or out-of-range quantities (>100) before pricing
+            explicit_qty = re.search(r"\b(\d{1,5})\s*(?:x|unités?|panneaux?|pièces?|articles?)\b", utterance_lower)
+            if explicit_qty:
+                raw_q = int(explicit_qty.group(1))
+                if raw_q <= 0 or raw_q > 100:
+                    return {
+                        "agent_response": "La quantité demandée pour un devis vocal doit être comprise entre 1 et 100 unités.",
+                        "redacted_transcript": redacted_user_utterance,
+                        "executed_tools": executed_tools,
+                        "handoff_triggered": False,
+                        "invalid_quantity": True,
+                    }
             products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
             if not products:
                 return {
@@ -316,6 +343,7 @@ class CustomerVoiceAgent:
                 "currency": chosen.currency,
                 "grand_total_cents": grand_total_cents,
                 "proposal_hash": pricing["terms_hash"],
+                "created_at": _time.monotonic(),
             }
             executed_tools.append({
                 "tool_name": "calculate_quote_pricing",
