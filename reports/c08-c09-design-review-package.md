@@ -66,12 +66,21 @@ Captured via headless Chrome CDP against the live `src/frontend/` assets (`evide
 
 ---
 
-## 5. Automated Security & Regression Verification
+## 5. Automated Security, Accessibility & Motion Hygiene Verification
 
-- **Frontend CSP, Auth & Multi-Tenant Suite:** `408/408 PASSED` (`3.34 s`) across:
+- **Frontend CSP, Auth & Multi-Tenant Suite:** `408/408 PASSED` (`3.64 s`) across:
   - `tests/security/test_group_e_regressions.py` (strict `script-src 'self'`, zero inline scripts/styles, `api_client.js` loaded first, zero `X-Tenant-ID`, `PUBLIC_PAGES` intact)
   - `tests/voice/test_c05_c07_normalizer_and_tenant_telephony.py` (including real-Redis multi-worker `DistributedCallAdmission`)
-  - `tests/voice/test_c07_telephony_admin_and_rls.py` (live PostgreSQL 16 `FORCE RLS` under `sales_app_user`)
+  - `tests/security/test_c07_telephony_admin_and_rls.py` (live PostgreSQL 16 `FORCE RLS` under `sales_app_user`)
+- **GSAP Dependency Provenance & License:**
+  - Package: `gsap@3.12.7` (locally bundled at `src/frontend/js/vendor/gsap.min.js`, `72,304` bytes).
+  - License: Standard GreenSock "No Charge" License (permits commercial use in free/standard SaaS frontends where end users are not charged specifically for GSAP plugins; zero paid Club GSAP plugins used; zero Three.js/WebGL overhead added).
+- **Simulated Preview States vs. Live Application Data (Honest Separation):**
+  - *Live API-wired:* `Pipeline Commercial` (`/api/v1/analytics/overview`), `Lignes SIP Actives` & Telephony table (`/api/v1/telephony/configs`, RS256-authenticated).
+  - *Verified Measured Telemetry:* `Barge-In SIP Mesuré: 300.9 ms` (`c05_c07_live_qualification.json`), `Transfert Humain PJSIP: Bridgé 1001 <-> 1002` (`c05_handoff_outbound_recovery.json`).
+  - *Interactive Preview Controls:* The 9-state Organic AI Voice Sphere buttons (`idle` through `error`) and 3-direction switcher (`A / B / C`) are interactive design-review controls clearly badged `PREVIEW`; once approved, the sphere binds directly to live Voice WebSocket / AudioSocket session events.
+- **Reduced Motion & Cleanup:** `window.matchMedia('(prefers-reduced-motion: reduce)')` bypasses continuous GSAP loops; `beforeunload` kills active GSAP timelines (`activeSphereTl.kill()`).
+- **Reference Benchmark Patterns Inspected:** High-contrast Carbon/Lime executive fintech & AI-assistant patterns (FinCrew-style curved mobile tab bar + floating center action pill, clean bento KPI hierarchy, and ambient organic voice orb inspired by modern AI voice interfaces on Refero/Mobbin/Godly/Awwwards) adapted strictly to Selia's own brand identity without copying third-party branding.
 
 ---
 
