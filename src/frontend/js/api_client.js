@@ -79,10 +79,18 @@
     return headers;
   }
 
+  function resolveEndpoint(url) {
+    if (window.SeliaNative && typeof window.SeliaNative.resolveApiUrl === 'function') {
+      return window.SeliaNative.resolveApiUrl(url);
+    }
+    return url;
+  }
+
   function apiFetch(url, init) {
     init = init || {};
+    var targetUrl = resolveEndpoint(url);
     var first = Object.assign({}, init, { headers: buildHeaders(init) });
-    return window.fetch(url, first).then(function (resp) {
+    return window.fetch(targetUrl, first).then(function (resp) {
       if (resp.status !== 401) { return resp; }
       return refreshTokens().then(function (ok) {
         if (!ok) { goToLogin(); return resp; }
