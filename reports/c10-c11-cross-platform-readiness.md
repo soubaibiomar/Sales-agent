@@ -1,53 +1,45 @@
-# Selia — C10 (Capacitor Mobile) & C11 (Tauri Desktop) Cross-Platform Readiness & Foundation Report
+# Selia — C10 (Capacitor Mobile) & C11 (Tauri Desktop) Cross-Platform Qualification Report
 
 - **Branch:** `feat/selia-commercial-production`
-- **Status:**
-  - **Shared Native Bridge & Native Auth Integration (Tasks 01–02):** **`PASS`** (`5/5` Node.js behavioral tests in `486.9 ms` + `407/407` Python CSP/security tests in `5.11 s`)
-  - **Capacitor 7 Mobile Foundation (`apps/mobile/`):** **`PARTIAL (Foundation & CLI 7.1.0 Verified; Native APK Build Pending Android SDK + JDK 21)`**
-  - **Tauri v2 Desktop Foundation (`apps/desktop/`):** **`PARTIAL (Foundation, Rust 1.100.1 & CLI 2.4.0 Verified; Windows Linking Blocked Solely on Elevated MSVC Build Tools)`**
-  - **iOS & macOS Native Compilation/Signing:** **`BLOCKED (Apple Hardware / macOS + Xcode Required)`**
-  - **Linux Packaging:** **`PLANNED (Reproducible via Docker Container Once C08/C09 UI Approved)`**
 - **Updated:** 2026-12-13
 
 ---
 
-## 1. Corrected Local Toolchain Audit (Per-User vs. Elevated)
+## 1. Independent Acceptance Status Matrix
 
-Per Task 03, non-admin per-user tools were installed and verified cleanly without UAC elevation and without modifying existing global JDK 25:
+| Dimension | Status | Verified Evidence / Exact Blocker |
+|---|---|---|
+| **Shared Native Foundation (`native_bridge.js` + `api_client.js`)** | **`PASS`** | **7/7** Node.js behavioral tests (`387.9 ms`, [test_native_bridge_behavior.mjs](file:///c:/Users/omar/Documents/Sales%20agent/tests/frontend/test_native_bridge_behavior.mjs)) + **407/407** Python CSP/security tests (`2.78 s`). Covers fail-closed native storage, canonical origin allowlist, origin-switch credential wipe, logout-vs-refresh epoch race immunity, bounded WebSocket reconnect, and mic cleanup. |
+| **Native Asset Packaging (`scripts/prepare_native_assets.mjs`)** | **`PASS`** | Deterministically packages `native_bridge.js`, `api_client.js`, `gsap.min.js` + SHA-256 `asset-manifest.json` inside `apps/mobile/www/vendor/`. Verified all 8 files inside generated `apps/mobile/android/app/src/main/assets/public/` with zero references outside `webDir`. |
+| **Android Native Project & Plugins (`apps/mobile/`)** | **`PASS (Project & Manifest Generated)`** | `npm run cap:android` generated `apps/mobile/android/` registering `@aparajita/capacitor-secure-storage@7.1.6` (MIT, Android Keystore), `@capacitor/app@7.0.1`, and `@capacitor/local-notifications@7.0.1`. `scripts/sync_android_permissions.mjs` injected and verified `INTERNET`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, and `POST_NOTIFICATIONS` inside `AndroidManifest.xml`. |
+| **Android Debug APK Compilation (`gradlew assembleDebug`)** | **`BLOCKED (Network Bandwidth for JDK 21 + SDK 35 Download)`** | Reproducible per-user script [setup_android_per_user.ps1](file:///c:/Users/omar/Documents/Sales%20agent/scripts/setup_android_per_user.ps1) (zero UAC, preserves Zulu JDK 25) hit `~48 KB/s` CDN throttling on the 195.9 MB Temurin JDK 21 zip (~70 min ETA). |
+| **Android Runtime Acceptance (Emulator / Device)** | **`NOT TESTED`** | Awaits completed Gradle debug APK + Android emulator or authorized physical device. |
+| **Windows Tauri Foundation (`apps/desktop/`)** | **`PARTIAL (CLI 2.4.0, Rust 1.100.1 & Native Keyring Configured)`** | Per-user `rustc 1.100.1` + `cargo 1.100.1` + `tauri-cli 2.4.0` + `WebView2 158.0.4370.61` verified. `Cargo.toml` explicitly pins `keyring = { version = "3.6", default-features = false, features = ["windows-native"] }` (plus `apple-native` on macOS and `sync-secret-service` on Linux) — zero mock credential store fallback. Least-privilege `capabilities/default.json` grants only `core:default` and `notification:default`. |
+| **Windows Tauri Compilation (`.exe` / NSIS)** | **`BLOCKED (Owner Admin Elevation for MSVC Build Tools)`** | `vswhere.exe` absent; MSVC 2022 C++ Build Tools (`link.exe` + Windows SDK) requires Administrator UAC (`IsAdmin=False`). |
+| **Windows Tauri Runtime Acceptance** | **`NOT TESTED`** | Awaits elevated MSVC Build Tools installation and compiled `.exe`. |
+| **Linux Desktop Build (Tauri v2)** | **`PLANNED`** | Target-specific `sync-secret-service` configured in `Cargo.toml`; reproducible via Ubuntu/Debian Docker container (`libwebkit2gtk-4.1-dev`, `libsecret-1-dev`, `cargo`) once C08/C09 UI direction is approved. |
+| **iOS & macOS Compilation / Signing** | **`BLOCKED (Apple Hardware)`** | Requires macOS + Xcode + Apple Developer signing certificates. |
 
-| Toolchain Component | Status | Measured Version / Location | Elevation Required? |
-|---|---|---|---|
-| **Node.js / npm** | `VERIFIED` | `Node v24.18.0`, `npm 11.16.0` | No |
-| **Capacitor CLI (`apps/mobile`)** | `VERIFIED` | `@capacitor/cli 7.1.0`, `@capacitor/core 7.1.0`, `@capacitor/android 7.1.0` | No |
-| **Tauri CLI (`apps/desktop`)** | `VERIFIED` | `@tauri-apps/cli 2.4.0` | No |
-| **Rust & Cargo (Per-User)** | `VERIFIED` | `rustc 1.100.1 (20ddd0171 2026-11-25)`, `cargo 1.100.1` in `%USERPROFILE%\.cargo\bin` | **No** (installed per-user without UAC) |
-| **Microsoft Edge WebView2** | `VERIFIED` | `158.0.4370.61` (`C:\Program Files (x86)\Microsoft\EdgeWebView\Application`) | No (pre-installed on Windows 11) |
-| **Existing Host JDK** | `PRESERVED` | `OpenJDK 25.0.4.1 LTS` (Zulu 25) — untouched | N/A |
-| **JDK 21 + Android SDK (`adb`, API 35)** | `NOT INSTALLED (Per-User Zip Supported)` | Can be extracted per-user to `%LOCALAPPDATA%\selia-toolchains\` (Temurin 21 zip + Android `commandlinetools-win` zip) without UAC and without overriding global `JAVA_HOME` | **No** |
-| **MSVC 2022 C++ Build Tools (`link.exe` + Windows SDK)** | **`BLOCKED (Owner Elevation Required)`** | Exact single Windows component requiring Administrator UAC (`IsAdmin=False`); confirmed by Rustup warning `installing msvc toolchain without its prerequisites` | **Yes (Administrator)** |
-| **macOS / Xcode** | `BLOCKED (OS)` | Host OS is Windows 11 | Apple hardware required |
+---
 
-**Exact Reproducible Owner Command for the Single Elevated Windows Prerequisite (MSVC Build Tools):**
+## 2. Trusted Backend Environment Profiles (Task 04)
+
+Unverified domain assumptions (`https://api.selia.ma`) were removed from `apps/mobile/www/index.html` and replaced with explicit environment templates in [env-profiles.json](file:///c:/Users/omar/Documents/Sales%20agent/apps/mobile/www/env-profiles.json):
+- `local-windows`: `http://127.0.0.1:8000` (`allowLoopbackDev: true`, non-production only)
+- `android-emulator`: `http://10.0.2.2:8000` (`allowLoopbackDev: true`, non-production only)
+- `physical-device-lan`: explicit local HTTPS reverse proxy required (`allowLoopbackDev: false`)
+- `commercial-production`: explicit owner-authorized HTTPS domain required (`allowLoopbackDev: false`)
+
+Switching backend origin automatically invokes `SeliaNative.safeLogoutCleanup()` so credentials cannot leak across environments.
+
+---
+
+## 3. Exact Reproducible Owner Commands to Unblock Native Builds
+
 ```powershell
-# Run in an Administrator PowerShell window:
+# 1. Android per-user JDK 21 + Android SDK 35 (NO admin required; preserves Zulu JDK 25):
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_android_per_user.ps1"
+
+# 2. Windows MSVC 2022 C++ Build Tools (Run in an Administrator PowerShell window):
 winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 ```
-
----
-
-## 2. Hardened Shared Native Bridge & Auth Integration (Tasks 01–02 — `PASS`)
-
-Implemented in [native_bridge.js](file:///c:/Users/omar/Documents/Sales%20agent/src/frontend/js/native_bridge.js) and integrated into [api_client.js](file:///c:/Users/omar/Documents/Sales%20agent/src/frontend/js/api_client.js), verified by real behavioral tests in [test_native_bridge_behavior.mjs](file:///c:/Users/omar/Documents/Sales%20agent/tests/frontend/test_native_bridge_behavior.mjs):
-
-1. **Fail-Closed Native Secure Storage:** On `'capacitor'` and `'tauri'`, if the native secure-storage plugin/command is unavailable, calls reject with `NATIVE_SECURE_STORAGE_UNAVAILABLE` and **never** downgrade to `sessionStorage` or `localStorage`.
-2. **Canonical Trusted-Origin Allowlist:** `configure({ trustedOrigins, allowLoopbackDev })` rejects untrusted HTTPS domains, embedded credentials (`user:pass@`), unexpected ports, paths, query strings, fragments, and loopback HTTP unless `allowLoopbackDev: true` is explicitly enabled.
-3. **Complete WebSocket Lifecycle:** `releaseAllMedia()` and `safeLogoutCleanup()` permanently close managed socket controllers and cancel pending reconnect timers. Auth close codes (`1008`, `4001`, `4003`, `4401`, `4403`) stop retries immediately; rapid short-lived disconnects (`< 5 s`) cannot reset the retry budget; total recovery duration is capped (`30 s`).
-4. **Native Auth Flow:** Access tokens live in memory on native runtimes; only refresh tokens persist in native secure storage; `login()`, `verifyMfa()`, `restoreSession()` (refresh rotation), and `logout()` (full media/storage wipe) route strictly through the trusted backend origin.
-
----
-
-## 3. Native Foundations Created (Tasks 04–05 — Isolated Dev Shell Only)
-
-- **Mobile (`apps/mobile/`):** Version-pinned Capacitor `7.1.0` (`package.json`, `capacitor.config.json` with `androidScheme: "https"` and `cleartext: false`, `android-permissions.xml` with `INTERNET`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `POST_NOTIFICATIONS`, and isolated Carbon `#0B0B0B` / Lime `#C5F536` dev shell `www/index.html`).
-- **Desktop (`apps/desktop/`):** Version-pinned Tauri `2.4.0` (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` with strict CSP, least-privilege `src-tauri/capabilities/default.json` granting **only** `core:default` and `notification:default` — zero broad `fs`/`shell` permissions — and `src-tauri/src/main.rs` implementing allowlisted OS keyring `secure_storage_get/set/remove`).
-- **Acceptance Honesty:** Configuration and CLI verification alone do **not** constitute native runtime acceptance (`PASS`). Actual Android debug APK execution (emulator/device) and Windows `.exe` runtime acceptance remain `NOT TESTED` until Android SDK + MSVC Build Tools are installed and C08/C09 visual direction is approved.
