@@ -48,4 +48,11 @@ h1 { margin: 0; font-size: 20px; }
 .btn-carbon { background: var(--selia-carbon); color: var(--selia-lime); border: none; }
 .btn-outline { background: transparent; color: var(--selia-carbon); border: 1px solid var(--selia-graphite); }
 .action-log { margin: 10px 0 0; font-size: 12px; color: var(--selia-graphite); }
+.mfa-panel { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #D1D6C8; }
+.transcript-box {
+  margin-top: 12px; padding: 12px; border-radius: 12px;
+  background: var(--selia-carbon); color: #F5F6F2;
+  font-size: 12px; min-height: 72px; white-space: pre-wrap;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 .gate-note { margin-top: 14px; font-size: 12px; color: var(--selia-graphite); }
