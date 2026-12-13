@@ -43,6 +43,10 @@ class CustomerVoiceAgent:
         "ary-Latn": "Had l-moukalama mosajjala w katsta3mel moussa3id dkaye stina3i. T9der thder b Darija, Français wla Arabe."
     }
 
+    # Per-session pending/confirmed voice quotation proposals (enforces explicit confirmation + idempotency)
+    _PENDING_QUOTES: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    _CONFIRMED_QUOTES: Dict[Tuple[str, str], Dict[str, Any]] = {}
+
     def __init__(self, db: AsyncSession, tenant_id: str):
         self.db = db
         self.tenant_id = tenant_id
@@ -169,6 +173,167 @@ class CustomerVoiceAgent:
                 "redacted_transcript": redacted_user_utterance,
                 "executed_tools": executed_tools,
                 "handoff_triggered": False
+            }
+
+        # 4b. Explicit Confirmation of a Pending Voice Quotation Proposal (Idempotent + Authoritative QuotationService)
+        pending_key = (self.tenant_id, session_id)
+        confirm_match = re.search(r"\b(oui|je confirme|confirme|confirmer|d'accord|valider|yes|confirm)\b", utterance_lower)
+        decline_match = re.search(r"\b(non|annuler|refuse|no|cancel)\b", utterance_lower)
+        if pending_key in self._PENDING_QUOTES and (confirm_match or decline_match):
+            proposal = self._PENDING_QUOTES[pending_key]
+            if decline_match and not confirm_match:
+                del self._PENDING_QUOTES[pending_key]
+                return {
+                    "agent_response": "D'accord, j'ai annulé la proposition de devis. N'hésitez pas si vous avez besoin d'autre chose.",
+                    "redacted_transcript": redacted_user_utterance,
+                    "executed_tools": executed_tools,
+                    "handoff_triggered": False,
+                    "quote_cancelled": True,
+                }
+            # Idempotency: if already confirmed for this proposal key, return existing persisted quote
+            if pending_key in self._CONFIRMED_QUOTES and self._CONFIRMED_QUOTES[pending_key].get("proposal_hash") == proposal["proposal_hash"]:
+                existing = self._CONFIRMED_QUOTES[pending_key]
+                return {
+                    "agent_response": (
+                        f"Votre devis {existing['quote_number']} a déjà été enregistré pour un montant total de "
+                        f"{existing['grand_total_cents'] / 100.0:.2f} {existing['currency']}."
+                    ),
+                    "redacted_transcript": redacted_user_utterance,
+                    "executed_tools": [{"tool_name": "create_voice_quote", "idempotent_replay": True, "quote_number": existing["quote_number"]}],
+                    "verified_prices": {existing["quote_number"]: existing["grand_total_cents"] / 100.0},
+                    "handoff_triggered": False,
+                    "quote_created": existing,
+                    "idempotent_replay": True,
+                }
+
+            from src.backend.domains.quotations.service import QuotationService
+            from src.backend.models.entities import AuditEvent
+            import uuid as _uuid
+
+            draft = await QuotationService.create_draft_quote(
+                session=self.db,
+                tenant_id=self.tenant_id,
+                currency=proposal["currency"],
+                notes=f"Voice session {session_id} (caller={caller_id or 'sip'}, verified={is_caller_verified})",
+            )
+            priced = await QuotationService.update_and_price_quote(
+                session=self.db,
+                tenant_id=self.tenant_id,
+                quote_id=draft.id,
+                item_requests=[{"product_id": proposal["product_id"], "quantity": proposal["quantity"]}],
+                expected_version=draft.version,
+            )
+            self.db.add(
+                AuditEvent(
+                    id=str(_uuid.uuid4()),
+                    tenant_id=self.tenant_id,
+                    actor_id=caller_id or f"voice:{session_id}",
+                    event_type="VOICE_QUOTE_CREATED",
+                    action="VOICE_QUOTE_CREATED",
+                    resource_type="quote",
+                    resource_id=priced.id,
+                    payload={
+                        "quote_number": priced.quote_number,
+                        "session_id": session_id,
+                        "quantity": proposal["quantity"],
+                        "grand_total_cents": priced.grand_total_cents,
+                        "currency": priced.currency,
+                        "terms_hash": priced.terms_hash,
+                    },
+                )
+            )
+            await self.db.flush()
+            record = {
+                "quote_id": priced.id,
+                "quote_number": priced.quote_number,
+                "grand_total_cents": priced.grand_total_cents,
+                "currency": priced.currency,
+                "terms_hash": priced.terms_hash,
+                "proposal_hash": proposal["proposal_hash"],
+            }
+            self._CONFIRMED_QUOTES[pending_key] = record
+            executed_tools.append({
+                "tool_name": "create_voice_quote",
+                "arguments": {"product_id": proposal["product_id"], "quantity": proposal["quantity"]},
+                "success": True,
+                "output_preview": f"Created Quote {priced.quote_number} ({priced.grand_total_cents / 100.0:.2f} {priced.currency})",
+            })
+            return {
+                "agent_response": (
+                    f"Parfait, votre devis officiel {priced.quote_number} a été créé pour {proposal['quantity']} x {proposal['product_name']}, "
+                    f"pour un montant total TTC de {priced.grand_total_cents / 100.0:.2f} {priced.currency}."
+                ),
+                "redacted_transcript": redacted_user_utterance,
+                "executed_tools": executed_tools,
+                "verified_prices": {priced.quote_number: priced.grand_total_cents / 100.0},
+                "handoff_triggered": False,
+                "quote_created": record,
+            }
+
+        # 4c. Quotation Proposal Request (Deterministic PricingService preview; requires explicit confirmation)
+        if re.search(r"\b(devis|de\s+vie|quote|quotation|proposition commerciale)\b", utterance_lower):
+            products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
+            if not products:
+                return {
+                    "agent_response": "Aucun produit actif n'est disponible pour établir un devis actuellement.",
+                    "redacted_transcript": redacted_user_utterance,
+                    "executed_tools": executed_tools,
+                    "handoff_triggered": False,
+                }
+            # Match product by keyword or default to first active catalog item
+            chosen = products[0]
+            for p in products:
+                if p.sku.lower() in utterance_lower or any(w in utterance_lower for w in p.name.lower().split() if len(w) >= 4):
+                    chosen = p
+                    break
+            qty = 1
+            qty_match = re.search(r"\b([1-9][0-9]{0,2})\s*(?:x|unités?|panneaux?|pièces?|articles?)?\b", utterance_lower)
+            if qty_match and int(qty_match.group(1)) <= 100:
+                qty = int(qty_match.group(1))
+            else:
+                word_nums = {
+                    "deux": 2, "trois": 3, "quatre": 4, "cinq": 5,
+                    "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
+                }
+                for w, val in word_nums.items():
+                    if re.search(rf"\b{w}\b", utterance_lower):
+                        qty = val
+                        break
+
+            from src.backend.domains.pricing.service import PricingService
+            pricing = await PricingService.calculate_quote_pricing(
+                session=self.db,
+                tenant_id=self.tenant_id,
+                item_requests=[{"product_id": chosen.id, "quantity": qty}],
+                currency=chosen.currency,
+                payment_terms="NET_30",
+            )
+            grand_total_cents = int(pricing["grand_total_cents"])
+            self._PENDING_QUOTES[pending_key] = {
+                "product_id": chosen.id,
+                "product_name": chosen.name,
+                "quantity": qty,
+                "currency": chosen.currency,
+                "grand_total_cents": grand_total_cents,
+                "proposal_hash": pricing["terms_hash"],
+            }
+            executed_tools.append({
+                "tool_name": "calculate_quote_pricing",
+                "arguments": {"product_id": chosen.id, "quantity": qty},
+                "success": True,
+                "output_preview": f"Quoted {qty}x {chosen.name} = {grand_total_cents / 100.0:.2f} {chosen.currency}",
+            })
+            return {
+                "agent_response": (
+                    f"Je peux préparer un devis officiel pour {qty} unité(s) de {chosen.name} au montant total TTC de "
+                    f"{grand_total_cents / 100.0:.2f} {chosen.currency}. "
+                    "Souhaitez-vous confirmer la création de ce devis ?"
+                ),
+                "redacted_transcript": redacted_user_utterance,
+                "executed_tools": executed_tools,
+                "verified_prices": {chosen.sku: grand_total_cents / 100.0},
+                "handoff_triggered": False,
+                "requires_quote_confirmation": True,
             }
 
         # 5. Check for Catalog & Stock Availability Inquiries (Public / Safe, authoritative DB only)

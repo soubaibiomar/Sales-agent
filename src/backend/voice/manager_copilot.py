@@ -256,8 +256,12 @@ class ManagerVoiceCopilot:
 
         # 6. Read Queries: Critical Inventory & Stock Balances
         if "stock" in cmd_lower or "inventaire" in cmd_lower or "alerte" in cmd_lower or "rupture" in cmd_lower:
+            low_stock_threshold = 5
             stmt = select(func.count(InventoryItem.id)).where(
-                and_(InventoryItem.tenant_id == self.tenant_id, InventoryItem.on_hand_quantity <= InventoryItem.reorder_point)
+                and_(
+                    InventoryItem.tenant_id == self.tenant_id,
+                    (InventoryItem.on_hand_quantity - InventoryItem.reserved_quantity) <= low_stock_threshold,
+                )
             )
             res = await self.db.execute(stmt)
             low_stock_count = res.scalar() or 0
