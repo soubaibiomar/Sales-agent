@@ -123,6 +123,49 @@ class DistributedCallAdmission:
         await self._limiter.release_slot(key)
         return True
 
+    async def renew_lease(self, tenant_id: str, call_uuid: str) -> bool:
+        """Refreshes the Redis TTL lease for an active call so long calls never expire prematurely."""
+        if (tenant_id, call_uuid) not in self._held:
+            return False
+        key = self._limiter.key("sip-concurrent", tenant_id, tenant_id)
+        getter = getattr(self._limiter, "_redis", None)
+        redis_client = getter() if callable(getter) else getter
+        if redis_client is not None:
+            try:
+                await redis_client.expire(key, self.lease_ttl_s)
+                return True
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Failed to renew Redis call lease for %s/%s: %s", tenant_id, call_uuid, exc)
+                return False
+        return True
+
+
+async def resolve_telephony_destination_from_db(
+    destination: str,
+    session_factory=None,
+) -> Optional[Dict[str, object]]:
+    """
+    Authoritative PostgreSQL lookup using SECURITY DEFINER `resolve_telephony_destination(TEXT)`
+    (Migration 024). Returns tenant_id, endpoint_name, assigned_agent_role, max_concurrent_calls,
+    human_escalation_ext, recording_enabled, recording_retention_days, config_version.
+    """
+    from sqlalchemy import text
+    from src.backend.core.database import AsyncSessionLocal
+
+    factory = session_factory or AsyncSessionLocal
+    async with factory() as db:
+        res = await db.execute(
+            text(
+                "SELECT id, tenant_id, endpoint_name, assigned_agent_role, is_enabled, "
+                "max_concurrent_calls, human_escalation_ext, recording_enabled, "
+                "recording_retention_days, config_version "
+                "FROM resolve_telephony_destination(:dest)"
+            ),
+            {"dest": destination},
+        )
+        row = res.mappings().first()
+        return dict(row) if row else None
+
 
 class AsteriskAMIClient:
     """

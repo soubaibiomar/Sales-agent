@@ -308,10 +308,10 @@ async def main():
             daemon=True,
         )
         t_out.start()
-        out_ready.wait(timeout=8.0)
+        await asyncio.to_thread(out_ready.wait, 8.0)
         await asyncio.sleep(0.3)
         orig_res = await ami.originate_local_call(endpoint="PJSIP/1002", context="selia-inbound", exten="7000")
-        t_out.join(timeout=25.0)
+        await asyncio.to_thread(t_out.join, 25.0)
 
         # =====================================================================
         # TASK 03 — CONTROLLED ASTERISK RESTART & RECOVERY DRILL

@@ -76,17 +76,28 @@ class AudioSocketSessionState:
     frames_out: int = 0
     dtmf_digits: list[str] = field(default_factory=list)
     human_transfer_requested: bool = False
+    transfer_result: Optional[Dict[str, object]] = None
+    admission_granted: bool = False
+    admission_denied: bool = False
+    admission_reason: str = ""
+    human_escalation_ext: str = "2000"
+    assigned_agent_role: str = "customer_voice_agent"
+    max_concurrent_calls: int = 5
     cancel_playback: asyncio.Event = field(default_factory=asyncio.Event)
 
 
 # Callback signature: (call_uuid, tenant_id, pcm16_16k_bytes) -> (reply_wav_bytes, sample_rate)
 TurnHandler = Callable[[str, str, bytes], Awaitable[Tuple[bytes, int]]]
+DestinationResolver = Callable[[str], Awaitable[Optional[Dict[str, object]]]]
+HumanTransferHandler = Callable[[AudioSocketSessionState], Awaitable[Dict[str, object]]]
 
 
 class AudioSocketServer:
     """
     Loopback-bound Asterisk AudioSocket TCP server connecting SIP calls to Selia's
-    existing voice pipeline with bounded buffers and instant hangup/barge-in cleanup.
+    existing voice pipeline with bounded buffers, distributed Redis call admission,
+    authoritative PostgreSQL tenant routing, DTMF-0 human transfer, and instant
+    hangup/barge-in cleanup.
     """
 
     def __init__(
@@ -95,6 +106,12 @@ class AudioSocketServer:
         host: str = "127.0.0.1",
         port: int = 9092,
         default_tenant_id: str = "tenant-default",
+        destination_ext: Optional[str] = None,
+        destination_resolver: Optional[DestinationResolver] = None,
+        admission=None,
+        max_concurrent_calls: int = 5,
+        on_human_transfer: Optional[HumanTransferHandler] = None,
+        greeting_audio: Optional[Tuple[bytes, int]] = None,
         turn_handler: Optional[TurnHandler] = None,
         max_utterance_bytes: int = 160_000,  # ~10s at 8kHz PCM16 (bounded)
         silence_frames_to_commit: int = 12,
@@ -103,11 +120,18 @@ class AudioSocketServer:
         self.host = host
         self.port = port
         self.default_tenant_id = default_tenant_id
+        self.destination_ext = destination_ext
+        self.destination_resolver = destination_resolver
+        self.admission = admission
+        self.max_concurrent_calls = max_concurrent_calls
+        self.on_human_transfer = on_human_transfer
+        self.greeting_audio = greeting_audio
         self.turn_handler = turn_handler
         self.max_utterance_bytes = max_utterance_bytes
         self.silence_frames_to_commit = silence_frames_to_commit
         self.energy_threshold = energy_threshold
         self._server: Optional[asyncio.AbstractServer] = None
+        self._writers: set[asyncio.StreamWriter] = set()
         self.sessions: Dict[str, AudioSocketSessionState] = {}
 
     async def start(self) -> Tuple[str, int]:
@@ -118,9 +142,20 @@ class AudioSocketServer:
         return str(addr[0]), int(addr[1])
 
     async def stop(self) -> None:
+        for st in self.sessions.values():
+            st.active = False
+            st.cancel_playback.set()
+        for w in list(self._writers):
+            try:
+                w.close()
+            except Exception:  # noqa: BLE001
+                pass
         if self._server is not None:
             self._server.close()
-            await self._server.wait_closed()
+            try:
+                await asyncio.wait_for(self._server.wait_closed(), timeout=2.0)
+            except asyncio.TimeoutError:
+                logger.warning("AudioSocketServer.wait_closed() timed out after 2.0s; forcing shutdown")
             self._server = None
 
     @staticmethod
@@ -153,12 +188,27 @@ class AudioSocketServer:
             await asyncio.sleep(0.018)
 
     async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self._writers.add(writer)
         call_uuid = str(uuid.uuid4())
-        state = AudioSocketSessionState(call_uuid=call_uuid, tenant_id=self.default_tenant_id)
+        state = AudioSocketSessionState(
+            call_uuid=call_uuid,
+            tenant_id=self.default_tenant_id,
+            max_concurrent_calls=self.max_concurrent_calls,
+        )
         speech_buf = bytearray()
         speaking = False
         silence_run = 0
         playback_task: Optional[asyncio.Task] = None
+        lease_task: Optional[asyncio.Task] = None
+
+        async def _lease_renew_loop() -> None:
+            if not self.admission:
+                return
+            interval = max(2.0, float(getattr(self.admission, "lease_ttl_s", 60)) / 2.0)
+            while state.active and state.admission_granted:
+                await asyncio.sleep(interval)
+                if state.active and state.admission_granted:
+                    await self.admission.renew_lease(state.tenant_id, state.call_uuid)
 
         async def _stop_playback() -> None:
             nonlocal playback_task
@@ -188,14 +238,69 @@ class AudioSocketServer:
         try:
             while state.active:
                 try:
-                    kind, payload = await read_frame(reader)
-                except asyncio.IncompleteReadError:
+                    kind, payload = await asyncio.wait_for(read_frame(reader), timeout=15.0)
+                except (asyncio.IncompleteReadError, asyncio.TimeoutError, ConnectionResetError, BrokenPipeError, OSError):
                     break
 
                 if kind == KIND_UUID and len(payload) == 16:
                     call_uuid = str(uuid.UUID(bytes=payload))
                     state.call_uuid = call_uuid
+                    # Authoritative PostgreSQL destination -> tenant resolution (Task 03)
+                    if self.destination_resolver and self.destination_ext:
+                        try:
+                            cfg = await self.destination_resolver(self.destination_ext)
+                        except Exception as exc:  # noqa: BLE001
+                            logger.error("Telephony destination lookup failed (fail-closed): %s", exc)
+                            state.admission_denied = True
+                            state.admission_reason = "ROUTING_LOOKUP_ERROR"
+                            state.active = False
+                            writer.write(encode_frame(KIND_HANGUP))
+                            await writer.drain()
+                            self.sessions[call_uuid] = state
+                            break
+                        if not cfg or not cfg.get("is_enabled", True):
+                            state.admission_denied = True
+                            state.admission_reason = "DESTINATION_DISABLED_OR_UNKNOWN"
+                            state.active = False
+                            writer.write(encode_frame(KIND_HANGUP))
+                            await writer.drain()
+                            self.sessions[call_uuid] = state
+                            break
+                        state.tenant_id = str(cfg["tenant_id"])
+                        state.max_concurrent_calls = int(cfg.get("max_concurrent_calls") or self.max_concurrent_calls)
+                        state.human_escalation_ext = str(cfg.get("human_escalation_ext") or "2000")
+                        state.assigned_agent_role = str(cfg.get("assigned_agent_role") or "customer_voice_agent")
+
+                    # Distributed Redis call admission (Task 02, fail-closed on quota or outage)
+                    if self.admission is not None:
+                        try:
+                            ok, reason = await self.admission.acquire(
+                                state.tenant_id, call_uuid, max_concurrent=state.max_concurrent_calls
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            logger.error("Distributed call admission unavailable (fail-closed): %s", exc)
+                            ok, reason = False, "ADMISSION_BACKEND_UNAVAILABLE"
+                        if not ok:
+                            state.admission_denied = True
+                            state.admission_reason = reason
+                            state.active = False
+                            writer.write(encode_frame(KIND_HANGUP))
+                            await writer.drain()
+                            self.sessions[call_uuid] = state
+                            break
+                        state.admission_granted = True
+                        state.admission_reason = reason
+                        lease_task = asyncio.create_task(_lease_renew_loop())
+
                     self.sessions[call_uuid] = state
+
+                    # Optional immediate outbound/inbound greeting audio (barge-in cancellable)
+                    if self.greeting_audio is not None:
+                        g_bytes, g_rate = self.greeting_audio
+                        state.cancel_playback.clear()
+                        playback_task = asyncio.create_task(
+                            self._send_audio_8k(writer, state, g_bytes, g_rate)
+                        )
                     continue
 
                 if kind == KIND_HANGUP:
@@ -206,9 +311,14 @@ class AudioSocketServer:
                 if kind == KIND_DTMF and payload:
                     digit = payload[:1].decode("ascii", errors="ignore")
                     state.dtmf_digits.append(digit)
-                    if digit == "0":
+                    if digit == "0" and not state.human_transfer_requested:
                         state.human_transfer_requested = True
                         await _stop_playback()
+                        if self.on_human_transfer is not None:
+                            try:
+                                state.transfer_result = await self.on_human_transfer(state)
+                            except Exception as exc:  # noqa: BLE001
+                                state.transfer_result = {"transferred": False, "error": str(exc)}
                     continue
 
                 if kind == KIND_AUDIO_8K and payload:
@@ -236,7 +346,19 @@ class AudioSocketServer:
                                 state.cancel_playback.clear()
                                 playback_task = asyncio.create_task(_run_turn_and_play(utterance_16k))
         finally:
+            self._writers.discard(writer)
             state.active = False
+            if lease_task is not None and not lease_task.done():
+                lease_task.cancel()
+                try:
+                    await lease_task
+                except asyncio.CancelledError:
+                    pass
+            if self.admission is not None and state.admission_granted:
+                try:
+                    await self.admission.release(state.tenant_id, state.call_uuid)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Failed to release call admission for %s: %s", state.call_uuid, exc)
             await _stop_playback()
             writer.close()
             try:

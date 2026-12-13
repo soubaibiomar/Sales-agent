@@ -64,4 +64,5 @@ AS $$
 $$;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_telephony_configs TO sales_app_user;
+REVOKE ALL ON FUNCTION resolve_telephony_destination(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION resolve_telephony_destination(TEXT) TO sales_app_user;
