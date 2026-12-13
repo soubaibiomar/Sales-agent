@@ -52,3 +52,32 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Selia desktop application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_disallowed_key_rejected() {
+        assert!(validate_key("arbitrary.key").is_err());
+        assert!(validate_key("salesai.refresh_token").is_ok());
+    }
+
+    #[test]
+    fn test_windows_credential_manager_persistence_and_deletion() {
+        let test_key = "salesai.refresh_token";
+        let test_val = "selia-synthetic-wincred-probe-token";
+        // Clean any prior probe value, write, read back from OS Credential Manager, then delete
+        let _ = secure_storage_remove(test_key.to_string());
+        secure_storage_set(test_key.to_string(), test_val.to_string())
+            .expect("Windows Credential Manager set must succeed");
+        let got = secure_storage_get(test_key.to_string())
+            .expect("Windows Credential Manager get must succeed");
+        assert_eq!(got.as_deref(), Some(test_val));
+        secure_storage_remove(test_key.to_string())
+            .expect("Windows Credential Manager remove must succeed");
+        let after = secure_storage_get(test_key.to_string())
+            .expect("Windows Credential Manager get after delete must succeed");
+        assert_eq!(after, None);
+    }
+}
