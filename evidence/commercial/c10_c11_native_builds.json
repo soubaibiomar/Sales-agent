@@ -1,0 +1,49 @@
+{
+  "milestone": "C10_C11_NATIVE_EXECUTION",
+  "date": "2026-12-13",
+  "android": {
+    "toolchain_status": "PASS",
+    "compilation_status": "PASS",
+    "runtime_status": "NOT TESTED",
+    "runtime_note": "No Android emulator or physical device attached (`adb devices` returned 0 devices).",
+    "jdk": "Microsoft Build of OpenJDK 21.0.13.1 LTS (per-user; SHA-256 206e1fff36e6651cf3317901f185b66e755b4a4cbac916260b3595444deb5452; host Zulu JDK 25 preserved)",
+    "android_sdk": "API 35, Build-Tools 35.0.0 & 34.0.0, Platform-Tools adb 1.0.41 (37.0.3-16887417)",
+    "gradle": "8.11.1",
+    "capacitor": "7.1.0",
+    "plugins": [
+      "@aparajita/capacitor-secure-storage@7.1.6",
+      "@capacitor/app@7.0.1",
+      "@capacitor/local-notifications@7.0.1"
+    ],
+    "package_id": "ma.selia.commercial",
+    "build_command": "apps/mobile/android/gradlew.bat assembleDebug --no-daemon",
+    "duration_seconds": 393.2,
+    "apk_path": "apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk",
+    "apk_bytes": 4125266,
+    "apk_sha256": "CA3603410D3F7EAF0C1F74CFD628598BCDC2161E168B2B46A914B495DABABD7D"
+  },
+  "windows": {
+    "toolchain_status": "PASS",
+    "compilation_status": "PASS",
+    "credential_manager_status": "PASS",
+    "runtime_status": "PARTIAL",
+    "runtime_note": "Verified native window launch (`Selia — Commercial & Voice Intelligence`, PID 17284, clean close) and live Windows Credential Manager persistence/deletion (`cargo test` 2/2 PASS); full authenticated voice UI walkthrough pending live backend session.",
+    "msvc": "Microsoft Visual Studio 2022 BuildTools (cl.exe 19.44.35230 x64, link.exe 14.44.35207)",
+    "rust": "rustc 1.100.1 / cargo 1.100.1 (per-user)",
+    "webview2": "158.0.4370.61",
+    "tauri_cli": "2.4.0",
+    "cargo_lock_packages": 443,
+    "exe_path": "apps/desktop/src-tauri/target/debug/selia-desktop.exe",
+    "exe_bytes": 13907968,
+    "exe_sha256": "E3178F0C4AD534E4835B89FA76C8BFB3172BA80D4ED0FDECD5D38FB4A638832E"
+  },
+  "linux": {
+    "compilation_status": "PLANNED",
+    "runtime_status": "NOT TESTED"
+  },
+  "ios_macos": {
+    "compilation_status": "BLOCKED",
+    "runtime_status": "BLOCKED",
+    "reason": "Requires macOS host + Xcode + Apple Developer signing"
+  }
+}
