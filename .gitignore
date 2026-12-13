@@ -83,3 +83,16 @@ mlops/terraform/*.tfstate*
 mlops/data/raw/*.csv
 mlops/data/processed/*.parquet
 mlops/reports/*.html
+
+# Cross-Platform Native Builds, SDKs & Rust Caches (C10 Capacitor / C11 Tauri)
+apps/mobile/android/
+apps/mobile/ios/
+apps/desktop/src-tauri/target/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.ipa
+*.msi
+*.AppImage
+evidence/commercial/*.wav
