@@ -17,9 +17,11 @@ services:
       - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
       - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
       - ./asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+      - ./asterisk/manager.conf:/etc/asterisk/manager.conf:ro
     ports:
       - "127.0.0.1:5060:5060/udp"
       - "127.0.0.1:5060:5060/tcp"
+      - "127.0.0.1:5038:5038/tcp"
       - "127.0.0.1:10200-10220:10200-10220/udp"
     extra_hosts:
       - "host.docker.internal:host-gateway"

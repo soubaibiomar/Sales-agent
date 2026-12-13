@@ -21,6 +21,7 @@ from typing import AsyncIterator, Optional
 
 from src.ai.output_guard import ClaimVerifier, EvidenceEnvelope
 from src.backend.voice.speech_engines import SpeechEngineUnavailableError, TextToSpeechEngine
+from src.backend.voice.speech_normalizer import normalize_for_speech
 
 logger = logging.getLogger("SalesAI.StreamingTTS")
 
@@ -119,10 +120,11 @@ class StreamingTTSSynthesizer:
                             "avant de vous les confirmer."
                         )
                     prev_sentence = sentence
+                    spoken_sentence = normalize_for_speech(sentence, language)
                     t_tts0 = time.perf_counter()
                     try:
                         wav, rate, voice_name = await asyncio.to_thread(
-                            TextToSpeechEngine.synthesize, sentence, language
+                            TextToSpeechEngine.synthesize, spoken_sentence, language
                         )
                     except SpeechEngineUnavailableError as exc:
                         logger.warning("StreamingTTS engine unavailable on seq=%d: %s", seq, exc)

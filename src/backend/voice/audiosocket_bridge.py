@@ -158,6 +158,32 @@ class AudioSocketServer:
         speech_buf = bytearray()
         speaking = False
         silence_run = 0
+        playback_task: Optional[asyncio.Task] = None
+
+        async def _stop_playback() -> None:
+            nonlocal playback_task
+            state.cancel_playback.set()
+            if playback_task is not None and not playback_task.done():
+                playback_task.cancel()
+                try:
+                    await playback_task
+                except asyncio.CancelledError:
+                    pass
+            playback_task = None
+
+        async def _run_turn_and_play(utterance_16k: bytes) -> None:
+            if not self.turn_handler:
+                return
+            try:
+                reply_audio, reply_rate = await self.turn_handler(
+                    state.call_uuid, state.tenant_id, utterance_16k
+                )
+                if reply_audio and not state.cancel_playback.is_set() and state.active:
+                    await self._send_audio_8k(writer, state, reply_audio, reply_rate)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("AudioSocket turn handler failed for %s: %s", state.call_uuid, exc)
 
         try:
             while state.active:
@@ -174,7 +200,7 @@ class AudioSocketServer:
 
                 if kind == KIND_HANGUP:
                     state.active = False
-                    state.cancel_playback.set()
+                    await _stop_playback()
                     break
 
                 if kind == KIND_DTMF and payload:
@@ -182,15 +208,16 @@ class AudioSocketServer:
                     state.dtmf_digits.append(digit)
                     if digit == "0":
                         state.human_transfer_requested = True
-                        state.cancel_playback.set()
+                        await _stop_playback()
                     continue
 
                 if kind == KIND_AUDIO_8K and payload:
                     state.frames_in += 1
                     rms = self._frame_rms(payload)
                     if rms >= self.energy_threshold:
-                        # Barge-in: caller started speaking -> cancel any in-flight playback
-                        state.cancel_playback.set()
+                        # Real barge-in: caller speaks while AI is playing -> cancel playback immediately!
+                        if playback_task is not None and not playback_task.done():
+                            await _stop_playback()
                         speaking = True
                         silence_run = 0
                         if len(speech_buf) + len(payload) <= self.max_utterance_bytes:
@@ -205,15 +232,12 @@ class AudioSocketServer:
                             speaking = False
                             silence_run = 0
                             if self.turn_handler and utterance_16k:
+                                await _stop_playback()
                                 state.cancel_playback.clear()
-                                reply_audio, reply_rate = await self.turn_handler(
-                                    state.call_uuid, state.tenant_id, utterance_16k
-                                )
-                                if reply_audio:
-                                    await self._send_audio_8k(writer, state, reply_audio, reply_rate)
+                                playback_task = asyncio.create_task(_run_turn_and_play(utterance_16k))
         finally:
             state.active = False
-            state.cancel_playback.set()
+            await _stop_playback()
             writer.close()
             try:
                 await writer.wait_closed()

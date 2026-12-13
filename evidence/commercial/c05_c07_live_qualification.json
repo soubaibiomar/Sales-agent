@@ -1,0 +1,67 @@
+{
+  "multiturn_and_bargein": {
+    "turn1_product_normalized": {
+      "rx_packets": 469,
+      "first_rtp_ms": 1255.9,
+      "transcript": "Voici les produits disponibles dans notre catalogue, panneau solaire 400W 1800RAM. Souettez-vous vérifier la disponibilité en stock ou demander un de vie officielle ?",
+      "barge_in_obsolete_packets": 0,
+      "barge_in_stop_ms": null,
+      "pcm_bytes": 150080
+    },
+    "turn2_appointment": {
+      "rx_packets": 315,
+      "first_rtp_ms": 746.6,
+      "transcript": "Je peux planifier un rendez-vous avec l'un de nos conseillers experts. Quel est jour écréno horaire vous conviendrait le mieux cette semaine ?",
+      "barge_in_obsolete_packets": 0,
+      "barge_in_stop_ms": null,
+      "pcm_bytes": 100800
+    },
+    "turn3_barge_in": {
+      "rx_packets": 15,
+      "first_rtp_ms": 897.5,
+      "transcript": "",
+      "barge_in_obsolete_packets": 9,
+      "barge_in_stop_ms": 300.9,
+      "pcm_bytes": 4800
+    },
+    "sip_bye_status": 200
+  },
+  "concurrent_two_tenant_calls": {
+    "tenant_a_7000": {
+      "rx_packets": 459,
+      "first_rtp_ms": 1740.8,
+      "transcript": "Voici les produits disponibles dans notre catalogue, panne ou solaire 400W 1800RAM. Soutez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+    },
+    "tenant_b_7002": {
+      "rx_packets": 519,
+      "first_rtp_ms": 1442.0,
+      "transcript": "Voici les produits disponibles dans notre catalogue. Serveurs industrielles X, 9900 dira. Souettez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+    }
+  },
+  "outbound_ami_originate": {
+    "ami_accepted": true,
+    "uas_1002": {
+      "register_status": 200,
+      "received_outbound_invite": true,
+      "answered_200_ok": true,
+      "received_ack": true
+    }
+  },
+  "persisted_db_sessions": [
+    {
+      "session_id": "sip_17d90842-4b3c-4f",
+      "tenant_id": "tenant-atlas",
+      "channel": "SIP"
+    },
+    {
+      "session_id": "sip_f904a91e-90c0-49",
+      "tenant_id": "tenant-acme",
+      "channel": "SIP"
+    },
+    {
+      "session_id": "sip_888bff63-43e3-45",
+      "tenant_id": "tenant-atlas",
+      "channel": "SIP"
+    }
+  ]
+}
