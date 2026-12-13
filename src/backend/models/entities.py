@@ -1880,3 +1880,28 @@ class TelephonyReplayNonce(Base):
     nonce = Column(String(255), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     __table_args__ = (UniqueConstraint("tenant_id", "nonce", name="uq_telephony_nonce_tenant"),)
+
+
+class TenantTelephonyConfig(Base):
+    """Persistent multi-tenant telephony routing and policy configuration (Phase C07)."""
+    __tablename__ = "tenant_telephony_configs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint_name = Column(String(64), nullable=False)
+    inbound_destination = Column(String(32), nullable=False, unique=True)
+    assigned_agent_role = Column(String(64), nullable=False, default="customer_voice_agent")
+    is_enabled = Column(Boolean, nullable=False, default=True)
+    supported_languages = Column(JSON().with_variant(JSONB, "postgresql"), default=lambda: ["fr-FR", "en-US", "ar-MA"], nullable=False)
+    business_hours_start_hour = Column(Integer, nullable=False, default=8)
+    business_hours_end_hour = Column(Integer, nullable=False, default=19)
+    timezone = Column(String(64), nullable=False, default="Africa/Casablanca")
+    max_concurrent_calls = Column(Integer, nullable=False, default=5)
+    human_escalation_ext = Column(String(32), nullable=False, default="2000")
+    allow_outbound_calls = Column(Boolean, nullable=False, default=False)
+    recording_enabled = Column(Boolean, nullable=False, default=False)
+    recording_retention_days = Column(Integer, nullable=False, default=90)
+    config_version = Column(Integer, nullable=False, default=1)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)

@@ -49,6 +49,7 @@ from src.backend.api.analytics import router as analytics_router
 from src.backend.api.observability import router as observability_router
 from src.backend.api.saas_admin import router as saas_router
 from src.backend.api.mlops_bridge import router as mlops_bridge_router
+from src.backend.api.telephony_admin import router as telephony_admin_router
 
 configure_logging()
 logger = logging.getLogger("SalesAI.API")
@@ -226,6 +227,7 @@ app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1")
 app.include_router(saas_router, prefix="/api/v1")
 app.include_router(mlops_bridge_router, prefix="/api/v1")
+app.include_router(telephony_admin_router, prefix="/api/v1")
 
 # Mount Static Frontend
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")

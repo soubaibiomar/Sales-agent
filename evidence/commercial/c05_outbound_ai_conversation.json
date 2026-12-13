@@ -1,0 +1,10 @@
+{
+  "ami_originate_accepted": true,
+  "recipient_1002_uas": {
+    "register_status": 200,
+    "answered_200_ok": true,
+    "received_ack": true,
+    "rx_packets": 0,
+    "rx_audio_seconds": 0.0
+  }
+}
