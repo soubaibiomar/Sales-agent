@@ -1,0 +1,12 @@
+{
+  "task": "C11_NATIVE_VOICE_WEBSOCKET_E2E",
+  "status": "PASS",
+  "session_id": "voice_4e7fce5f7dc7482f",
+  "invalid_token_rejected_4401": true,
+  "disclosure_received": true,
+  "pcm16_bytes_sent": 80960,
+  "user_transcript": "Bonjour, quel est le prix du panneau solaire ?",
+  "agent_response": "Voici les produits disponibles dans notre catalogue : Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
+  "tts_wav_bytes_received": 341840,
+  "barge_in_confirmed": true
+}

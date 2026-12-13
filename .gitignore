@@ -89,6 +89,7 @@ apps/mobile/android/
 apps/mobile/ios/
 apps/mobile/www/vendor/
 apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
 .gradle/
 local.properties
 *.apk
