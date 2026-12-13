@@ -83,6 +83,8 @@ class AudioSocketSessionState:
     human_escalation_ext: str = "2000"
     assigned_agent_role: str = "customer_voice_agent"
     max_concurrent_calls: int = 5
+    recording_enabled: bool = False
+    recording_retention_days: int = 90
     cancel_playback: asyncio.Event = field(default_factory=asyncio.Event)
 
 
@@ -132,6 +134,7 @@ class AudioSocketServer:
         self.energy_threshold = energy_threshold
         self._server: Optional[asyncio.AbstractServer] = None
         self._writers: set[asyncio.StreamWriter] = set()
+        self._handler_tasks: set[asyncio.Task] = set()
         self.sessions: Dict[str, AudioSocketSessionState] = {}
 
     async def start(self) -> Tuple[str, int]:
@@ -150,6 +153,14 @@ class AudioSocketServer:
                 w.close()
             except Exception:  # noqa: BLE001
                 pass
+        tasks = [t for t in list(self._handler_tasks) if not t.done()]
+        for t in tasks:
+            t.cancel()
+        if tasks:
+            try:
+                await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=2.0)
+            except asyncio.TimeoutError:
+                logger.warning("AudioSocketServer handler tasks did not finish within 2.0s")
         if self._server is not None:
             self._server.close()
             try:
@@ -188,6 +199,9 @@ class AudioSocketServer:
             await asyncio.sleep(0.018)
 
     async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        current_task = asyncio.current_task()
+        if current_task is not None:
+            self._handler_tasks.add(current_task)
         self._writers.add(writer)
         call_uuid = str(uuid.uuid4())
         state = AudioSocketSessionState(
@@ -238,7 +252,7 @@ class AudioSocketServer:
         try:
             while state.active:
                 try:
-                    kind, payload = await asyncio.wait_for(read_frame(reader), timeout=15.0)
+                    kind, payload = await asyncio.wait_for(read_frame(reader), timeout=60.0)
                 except (asyncio.IncompleteReadError, asyncio.TimeoutError, ConnectionResetError, BrokenPipeError, OSError):
                     break
 
@@ -270,6 +284,8 @@ class AudioSocketServer:
                         state.max_concurrent_calls = int(cfg.get("max_concurrent_calls") or self.max_concurrent_calls)
                         state.human_escalation_ext = str(cfg.get("human_escalation_ext") or "2000")
                         state.assigned_agent_role = str(cfg.get("assigned_agent_role") or "customer_voice_agent")
+                        state.recording_enabled = bool(cfg.get("recording_enabled", False))
+                        state.recording_retention_days = min(90, int(cfg.get("recording_retention_days") or 90))
 
                     # Distributed Redis call admission (Task 02, fail-closed on quota or outage)
                     if self.admission is not None:
@@ -346,6 +362,8 @@ class AudioSocketServer:
                                 state.cancel_playback.clear()
                                 playback_task = asyncio.create_task(_run_turn_and_play(utterance_16k))
         finally:
+            if current_task is not None:
+                self._handler_tasks.discard(current_task)
             self._writers.discard(writer)
             state.active = False
             if lease_task is not None and not lease_task.done():

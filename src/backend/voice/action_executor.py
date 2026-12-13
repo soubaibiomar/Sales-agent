@@ -135,5 +135,5 @@ class VoiceActionExecutor:
             id=str(uuid.uuid4()), tenant_id=self.ctx.tenant_id, actor_id=self.ctx.user_id,
             event_type="VOICE_ACTION_EXECUTION", resource_type="MANAGER_ACTION_PREVIEW",
             resource_id=action.get("action_token"), action=action["action_type"], status=status,
-            payload_json=json.dumps({"result": result, "summary": action.get("summary")}, default=str)))
+            payload={"result": result, "summary": action.get("summary")}))
         await self.db.flush()

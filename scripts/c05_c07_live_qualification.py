@@ -58,6 +58,9 @@ def _run_multiturn_and_bargein_sip(
     password: str = "selia_local_dev_sip_1001",
     target_ext: str = "7000",
     local_rtp_port: int = 10242,
+    turn1_text: str = "Bonjour, je cherche un panneau solaire de 400 watts.",
+    turn2_text: str = "Je voudrais prendre un rendez-vous cette semaine.",
+    run_barge_in: bool = True,
 ) -> Dict[str, object]:
     """Single SIP dialog executing 2 full commercial turns + 1 mid-speech barge-in test."""
     sip_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -238,33 +241,43 @@ def _run_multiturn_and_bargein_sip(
                     if pkts > 30 and (time.perf_counter() - last_rx) > 1.2:
                         break
             pcm = G711Codec.ulaw_to_linear16(bytes(rx)) if rx else b""
-            tr = SpeechToTextEngine.transcribe(pcm, sample_rate=8000, hint_language="fr-FR").text if len(pcm) > 3200 else ""
             return {
                 "rx_packets": pkts,
                 "first_rtp_ms": first_ms,
-                "transcript": tr,
+                "transcript": "",
                 "barge_in_obsolete_packets": obsolete_after_barge,
                 "barge_in_stop_ms": barge_stop_ms,
                 "pcm_bytes": len(pcm),
                 "pcm": pcm,
             }
 
-        # Turn 1: Product discovery -> expects natural "1800 dirhams" (NO "MADD"!)
-        _send_speech("Bonjour, je cherche un panneau solaire de 400 watts.")
+        # Turn 1
+        _send_speech(turn1_text)
         t1 = _recv_turn()
-        _save_wav(Path("evidence/commercial/c05_multiturn_t1_normalized.wav"), t1.pop("pcm"), 8000)
+        t1_pcm = t1.pop("pcm")
+        _save_wav(Path("evidence/commercial/c05_multiturn_t1_normalized.wav"), t1_pcm, 8000)
 
-        # Turn 2: Same SIP dialog -> Appointment scheduling
-        _send_speech("Je voudrais prendre un rendez-vous cette semaine.")
+        # Turn 2: Same SIP dialog (immediately after Turn 1 finishes — no blocking ASR mid-call)
+        _send_speech(turn2_text)
         t2 = _recv_turn()
-        t2.pop("pcm")
+        t2_pcm = t2.pop("pcm")
 
-        # Turn 3: Real mid-speech barge-in while AI is actively speaking Turn 3!
-        _send_speech("Quels sont vos produits disponibles en stock ?")
-        t3_barge = _recv_turn(barge_in_after_pkts=15, interrupt_text="Stop, transférez-moi à un conseiller humain.")
-        t3_barge.pop("pcm")
+        t3_barge = None
+        t3_pcm = b""
+        if run_barge_in:
+            # Turn 3: Real mid-speech barge-in while AI is actively speaking Turn 3!
+            _send_speech("Quels sont vos produits disponibles en stock ?")
+            t3_barge = _recv_turn(barge_in_after_pkts=15, interrupt_text="Stop, transférez-moi à un conseiller humain.")
+            t3_pcm = t3_barge.pop("pcm")
 
         bye_code = _bye(3, to_hdr)
+        # Transcribe recorded caller-side RTP audio after clean SIP BYE
+        if len(t1_pcm) > 3200:
+            t1["transcript"] = SpeechToTextEngine.transcribe(t1_pcm, sample_rate=8000, hint_language="fr-FR").text
+        if len(t2_pcm) > 3200:
+            t2["transcript"] = SpeechToTextEngine.transcribe(t2_pcm, sample_rate=8000, hint_language="fr-FR").text
+        if t3_barge is not None and len(t3_pcm) > 3200:
+            t3_barge["transcript"] = SpeechToTextEngine.transcribe(t3_pcm, sample_rate=8000, hint_language="fr-FR").text
         return {
             "turn1_product_normalized": t1,
             "turn2_appointment": t2,
