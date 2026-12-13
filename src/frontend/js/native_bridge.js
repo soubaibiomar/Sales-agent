@@ -53,7 +53,11 @@
     if (parsed.pathname && parsed.pathname !== '/') { return null; }
     if (parsed.search || parsed.hash) { return null; }
 
-    var isLoopback = (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+    var isLoopback = (
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '10.0.2.2'
+    );
     if (parsed.protocol === 'https:') {
       return parsed.origin;
     }
@@ -117,6 +121,10 @@
     if (!canon || trustedOrigins.indexOf(canon) === -1) {
       throw new Error('Untrusted or invalid backend origin: must exactly match a configured trusted HTTPS origin.');
     }
+    if (configuredOrigin && configuredOrigin !== canon) {
+      // Prevent credential leakage across environments when switching backend origin
+      safeLogoutCleanup();
+    }
     configuredOrigin = canon;
     return configuredOrigin;
   }
@@ -147,11 +155,29 @@
     return wsBase + (path.charAt(0) === '/' ? path : '/' + path);
   }
 
+  function _getCapacitorSecurePlugin() {
+    if (!window.Capacitor || !window.Capacitor.Plugins) { return null; }
+    var p = window.Capacitor.Plugins.SecureStorage || window.Capacitor.Plugins.SecureStoragePlugin;
+    if (!p) { return null; }
+    if (typeof p.get === 'function' && typeof p.set === 'function' && typeof p.remove === 'function') {
+      return {
+        get: function (key) { return Promise.resolve(p.get({ key: key })).then(function (r) { return r && typeof r.value === 'string' ? r.value : null; }); },
+        set: function (key, value) { return Promise.resolve(p.set({ key: key, value: String(value) })); },
+        remove: function (key) { return Promise.resolve(p.remove({ key: key })); }
+      };
+    }
+    if (typeof p.internalGetItem === 'function' && typeof p.internalSetItem === 'function' && typeof p.internalRemoveItem === 'function') {
+      return {
+        get: function (key) { return Promise.resolve(p.internalGetItem({ prefixedKey: key, sync: false })).then(function (r) { return r && typeof r.data === 'string' ? r.data : null; }); },
+        set: function (key, value) { return Promise.resolve(p.internalSetItem({ prefixedKey: key, data: String(value), sync: false })); },
+        remove: function (key) { return Promise.resolve(p.internalRemoveItem({ prefixedKey: key, sync: false })); }
+      };
+    }
+    return null;
+  }
+
   function _hasCapacitorSecureStorage() {
-    return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SecureStoragePlugin &&
-      typeof window.Capacitor.Plugins.SecureStoragePlugin.get === 'function' &&
-      typeof window.Capacitor.Plugins.SecureStoragePlugin.set === 'function' &&
-      typeof window.Capacitor.Plugins.SecureStoragePlugin.remove === 'function');
+    return !!_getCapacitorSecurePlugin();
   }
 
   function _hasTauriSecureStorage() {
@@ -174,9 +200,9 @@
     get: function (key) {
       var plat = detectPlatform();
       if (plat === 'capacitor') {
-        if (!_hasCapacitorSecureStorage()) { return _failClosedNativeStorageError(plat); }
-        return Promise.resolve(window.Capacitor.Plugins.SecureStoragePlugin.get({ key: key }))
-          .then(function (r) { return r && typeof r.value === 'string' ? r.value : null; });
+        var capPlugin = _getCapacitorSecurePlugin();
+        if (!capPlugin) { return _failClosedNativeStorageError(plat); }
+        return capPlugin.get(key);
       }
       if (plat === 'tauri') {
         if (!_hasTauriSecureStorage()) { return _failClosedNativeStorageError(plat); }
@@ -188,8 +214,9 @@
     set: function (key, value) {
       var plat = detectPlatform();
       if (plat === 'capacitor') {
-        if (!_hasCapacitorSecureStorage()) { return _failClosedNativeStorageError(plat); }
-        return Promise.resolve(window.Capacitor.Plugins.SecureStoragePlugin.set({ key: key, value: String(value) }));
+        var capPlugin = _getCapacitorSecurePlugin();
+        if (!capPlugin) { return _failClosedNativeStorageError(plat); }
+        return capPlugin.set(key, value);
       }
       if (plat === 'tauri') {
         if (!_hasTauriSecureStorage()) { return _failClosedNativeStorageError(plat); }
@@ -200,8 +227,9 @@
     remove: function (key) {
       var plat = detectPlatform();
       if (plat === 'capacitor') {
-        if (!_hasCapacitorSecureStorage()) { return _failClosedNativeStorageError(plat); }
-        return Promise.resolve(window.Capacitor.Plugins.SecureStoragePlugin.remove({ key: key }));
+        var capPlugin = _getCapacitorSecurePlugin();
+        if (!capPlugin) { return _failClosedNativeStorageError(plat); }
+        return capPlugin.remove(key);
       }
       if (plat === 'tauri') {
         if (!_hasTauriSecureStorage()) { return _failClosedNativeStorageError(plat); }

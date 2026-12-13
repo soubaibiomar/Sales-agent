@@ -18,6 +18,7 @@
   var LOGIN_PAGE = 'login.html';
   var PUBLIC_PAGES = ['login.html', 'quote_view.html'];
   var nativeMemorySession = null;
+  var sessionEpoch = 0;
 
   function isNativeRuntime() {
     return !!(window.SeliaNative && typeof window.SeliaNative.isNative === 'function' && window.SeliaNative.isNative());
@@ -30,23 +31,36 @@
 
   function writeSession(tokens) {
     if (isNativeRuntime()) {
-      // Keep access token strictly in memory; persist ONLY refresh token in native secure storage (fail-closed)
-      nativeMemorySession = { access_token: tokens.access_token, refresh_token: tokens.refresh_token, user: tokens.user };
-      if (tokens && tokens.refresh_token) {
-        return window.SeliaNative.secureStorage.set(NATIVE_REFRESH_KEY, tokens.refresh_token);
+      // Fail-closed: only commit nativeMemorySession AFTER refresh_token persists in native secure storage
+      if (!tokens || !tokens.refresh_token) {
+        nativeMemorySession = null;
+        return Promise.reject(new Error('Refresh token is required for native session persistence.'));
       }
-      return Promise.resolve();
+      var expectedEpoch = sessionEpoch;
+      return window.SeliaNative.secureStorage.set(NATIVE_REFRESH_KEY, tokens.refresh_token).then(function () {
+        if (sessionEpoch !== expectedEpoch) {
+          // A logout occurred while writing -> wipe immediately, never resurrect session
+          nativeMemorySession = null;
+          return window.SeliaNative.secureStorage.remove(NATIVE_REFRESH_KEY).catch(function () {});
+        }
+        nativeMemorySession = { access_token: tokens.access_token, refresh_token: tokens.refresh_token, user: tokens.user };
+      }, function (err) {
+        nativeMemorySession = null;
+        throw err;
+      });
     }
     try { sessionStorage.setItem(KEY, JSON.stringify(tokens)); } catch (e) { /* storage blocked */ }
     return Promise.resolve();
   }
 
   function clearSession() {
+    sessionEpoch += 1;
     nativeMemorySession = null;
-    if (window.SeliaNative && typeof window.SeliaNative.safeLogoutCleanup === 'function') {
-      window.SeliaNative.safeLogoutCleanup();
-    }
     try { sessionStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    if (window.SeliaNative && typeof window.SeliaNative.safeLogoutCleanup === 'function') {
+      return Promise.resolve(window.SeliaNative.safeLogoutCleanup());
+    }
+    return Promise.resolve();
   }
 
   function decodeClaims(token) {
@@ -70,22 +84,24 @@
   var refreshing = null;
   function refreshTokens() {
     var session = readSession();
+    var startEpoch = sessionEpoch;
     var refreshTokenPromise = (session && session.refresh_token)
       ? Promise.resolve(session.refresh_token)
       : (isNativeRuntime() ? window.SeliaNative.secureStorage.get(NATIVE_REFRESH_KEY).catch(function () { return null; }) : Promise.resolve(null));
 
     if (!refreshing) {
       refreshing = refreshTokenPromise.then(function (rt) {
-        if (!rt) { return false; }
+        if (!rt || sessionEpoch !== startEpoch) { return false; }
         return window.fetch(resolveEndpoint('/api/v1/auth/refresh'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: rt })
         }).then(function (r) {
-          if (!r.ok) { return false; }
+          if (!r.ok || sessionEpoch !== startEpoch) { return false; }
           return r.json().then(function (data) {
+            if (sessionEpoch !== startEpoch) { return false; }
             return Promise.resolve(writeSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user }))
-              .then(function () { return true; });
+              .then(function () { return sessionEpoch === startEpoch; });
           });
         });
       }).catch(function () { return false; }).finally(function () { refreshing = null; });
@@ -135,7 +151,9 @@
     }).then(function (res) {
       if (res.ok && res.data && !res.data.mfa_required) {
         return Promise.resolve(writeSession({ access_token: res.data.access_token, refresh_token: res.data.refresh_token, user: res.data.user }))
-          .then(function () { return res; });
+          .then(function () { return res; }, function (err) {
+            return { ok: false, status: 0, error: (err && err.code) || 'NATIVE_SECURE_STORAGE_FAILED', data: {} };
+          });
       }
       return res;
     });
@@ -150,7 +168,9 @@
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (r.ok) {
           return Promise.resolve(writeSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user }))
-            .then(function () { return { ok: r.ok, status: r.status, data: data }; });
+            .then(function () { return { ok: r.ok, status: r.status, data: data }; }, function (err) {
+              return { ok: false, status: 0, error: (err && err.code) || 'NATIVE_SECURE_STORAGE_FAILED', data: {} };
+            });
         }
         return { ok: r.ok, status: r.status, data: data };
       });
@@ -158,8 +178,18 @@
   }
 
   function logout() {
-    var p = readSession() ? apiFetch('/api/v1/auth/logout', { method: 'POST' }).catch(function () {}) : Promise.resolve();
-    return p.then(function () { clearSession(); window.location.href = LOGIN_PAGE; });
+    var sess = readSession();
+    var body = sess && sess.refresh_token ? JSON.stringify({ refresh_token: sess.refresh_token }) : undefined;
+    var p = sess
+      ? apiFetch('/api/v1/auth/logout', {
+          method: 'POST',
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body
+        }).catch(function () {})
+      : Promise.resolve();
+    return p.then(function () { return clearSession(); }).then(function () {
+      if (!isNativeRuntime()) { window.location.href = LOGIN_PAGE; }
+    });
   }
 
   function user() {

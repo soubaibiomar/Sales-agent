@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "identifier": "ma.selia.commercial",
   "build": {
+    "beforeBuildCommand": "node ../../scripts/prepare_native_assets.mjs",
+    "beforeDevCommand": "node ../../scripts/prepare_native_assets.mjs",
     "frontendDist": "../../mobile/www"
   },
   "app": {

@@ -87,6 +87,7 @@ mlops/reports/*.html
 # Cross-Platform Native Builds, SDKs & Rust Caches (C10 Capacitor / C11 Tauri)
 apps/mobile/android/
 apps/mobile/ios/
+apps/mobile/www/vendor/
 apps/desktop/src-tauri/target/
 .gradle/
 local.properties

@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: wss:; img-src 'self' data:;">
-  <meta name="selia-trusted-origins" content="https://api.selia.ma">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: wss: http://127.0.0.1:8000 ws://127.0.0.1:8000 http://10.0.2.2:8000 ws://10.0.2.2:8000; img-src 'self' data:;">
   <title>Selia Mobile — Native Dev Shell (C10)</title>
   <link rel="stylesheet" href="shell.css">
 </head>
@@ -13,8 +12,8 @@
     <header class="native-header">
       <div class="brand-mark" aria-hidden="true">S</div>
       <div>
-        <h1>Selia Mobile</h1>
-        <p class="subtitle">C10 Capacitor 7 Isolated Native Foundation</p>
+        <h1>Selia</h1>
+        <p class="subtitle">C10/C11 Isolated Native Development Shell</p>
       </div>
     </header>
     <section class="status-card">
@@ -22,13 +21,14 @@
       <dl class="meta-grid">
         <dt>Platform</dt><dd id="diagPlatform">detecting...</dd>
         <dt>Secure Storage</dt><dd id="diagStorage">checking...</dd>
+        <dt>Session State</dt><dd id="diagSession">restoring...</dd>
         <dt>Backend Origin</dt><dd id="diagOrigin">unconfigured</dd>
       </dl>
     </section>
-    <p class="gate-note">Production screens are gated pending owner C08/C09 visual approval.</p>
+    <p class="gate-note">Production screens are gated pending owner C08/C09 visual approval. Backend origin must be explicitly authorized per environment (see env-profiles.json).</p>
   </main>
-  <script src="../../src/frontend/js/native_bridge.js"></script>
-  <script src="../../src/frontend/js/api_client.js"></script>
+  <script src="vendor/native_bridge.js"></script>
+  <script src="vendor/api_client.js"></script>
   <script src="shell.js"></script>
 </body>
 </html>

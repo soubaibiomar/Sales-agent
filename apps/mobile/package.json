@@ -4,10 +4,12 @@
   "private": true,
   "description": "Selia Capacitor 7 Mobile Foundation (Isolated Dev Shell — Pending C08/C09 UI Approval)",
   "scripts": {
-    "cap:sync": "cap sync",
-    "cap:android": "cap add android"
+    "prepare:assets": "node ../../scripts/prepare_native_assets.mjs",
+    "cap:sync": "npm run prepare:assets && cap sync",
+    "cap:android": "npm run prepare:assets && cap add android"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "7.1.6",
     "@capacitor/app": "7.0.1",
     "@capacitor/core": "7.1.0",
     "@capacitor/local-notifications": "7.0.1"

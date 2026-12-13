@@ -258,3 +258,88 @@ test('Task 02: Native auth login -> memory access token + native secure refresh 
   assert.equal(sandbox.SalesApi.isAuthenticated(), false);
   assert.equal(nativeVault.has('salesai.refresh_token'), false);
 });
+
+test('Task 03: Failed native secure-storage write fails closed (leaves isAuthenticated === false)', async () => {
+  const { sandbox } = createSandbox({
+    Capacitor: {
+      isNativePlatform: () => true,
+      Plugins: {
+        SecureStorage: {
+          internalGetItem: async () => ({ data: null }),
+          internalSetItem: async () => { throw new Error('Keystore locked'); },
+          internalRemoveItem: async () => {},
+        },
+      },
+    },
+    fetch: async () => ({
+      ok: true, status: 200,
+      json: async () => ({
+        access_token: 'hdr.eyJzdWIiOiJ1MSJ9.sig',
+        refresh_token: 'rt-1',
+        user: { id: 'u1' },
+      }),
+    }),
+  });
+  sandbox.SeliaNative.configure({ trustedOrigins: ['https://api.example.test'], allowLoopbackDev: false });
+  sandbox.SeliaNative.setBackendOrigin('https://api.example.test');
+  vm.runInContext(API_CLIENT_SRC, sandbox);
+
+  const res = await sandbox.SalesApi.login('u@selia.test', 'pw');
+  assert.equal(res.ok, false, 'Login must fail closed if refresh token cannot be persisted');
+  assert.equal(sandbox.SalesApi.isAuthenticated(), false, 'Memory session must NOT remain authenticated');
+});
+
+test('Task 03: In-flight refresh cannot recreate a logged-out session, and switching origin wipes credentials', async () => {
+  const nativeVault = new Map([['salesai.refresh_token', 'rt-old']]);
+  let resolveRefreshFetch;
+  const { sandbox } = createSandbox({
+    Capacitor: {
+      isNativePlatform: () => true,
+      Plugins: {
+        SecureStorage: {
+          internalGetItem: async ({ prefixedKey }) => ({ data: nativeVault.get(prefixedKey) ?? null }),
+          internalSetItem: async ({ prefixedKey, data }) => { nativeVault.set(prefixedKey, data); },
+          internalRemoveItem: async ({ prefixedKey }) => { nativeVault.delete(prefixedKey); },
+        },
+      },
+    },
+    fetch: (url) => {
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return new Promise((resolve) => { resolveRefreshFetch = resolve; });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+    },
+  });
+  sandbox.SeliaNative.configure({
+    trustedOrigins: ['https://env-a.example.test', 'https://env-b.example.test'],
+    allowLoopbackDev: false,
+  });
+  sandbox.SeliaNative.setBackendOrigin('https://env-a.example.test');
+  vm.runInContext(API_CLIENT_SRC, sandbox);
+
+  // Start refresh in-flight, then immediately logout before refresh returns
+  const refreshPromise = sandbox.SalesApi.restoreSession();
+  await new Promise((r) => setTimeout(r, 15));
+  await sandbox.SalesApi.logout();
+
+  // Now resolve the stale in-flight refresh response
+  resolveRefreshFetch({
+    ok: true, status: 200,
+    json: async () => ({
+      access_token: 'hdr.eyJzdWIiOiJ1MSJ9.stale',
+      refresh_token: 'rt-stale-resurrected',
+      user: { id: 'u1' },
+    }),
+  });
+  const ok = await refreshPromise;
+  assert.equal(ok, false, 'Stale in-flight refresh must return false after logout');
+  assert.equal(sandbox.SalesApi.isAuthenticated(), false, 'Logged-out session must NEVER be resurrected');
+  assert.equal(nativeVault.has('salesai.refresh_token'), false);
+
+  // Switching backend origin must wipe stored credentials so they cannot leak across environments
+  nativeVault.set('salesai.refresh_token', 'rt-env-a');
+  sandbox.SeliaNative.setBackendOrigin('https://env-b.example.test');
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(nativeVault.has('salesai.refresh_token'), false, 'Origin switch must clear prior environment credentials');
+});
+
