@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Selia Studio — C08/C09 Isolated Design Preview</title>
+  <title>Selia Studio — C08/C09 Isolated Design Preview (3 Directions + GSAP)</title>
   <link rel="stylesheet" href="css/design_system.css">
   <link rel="stylesheet" href="css/pages/preview_c08_selia_studio.css">
 </head>
-<body class="selia-studio-body">
+<body class="selia-studio-body" data-direction="direction-c">
   <div class="app-container">
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
@@ -15,57 +15,59 @@
       <main class="content-wrapper studio-main" id="main">
         <section class="studio-hero">
           <div class="studio-brand">
-            <svg class="studio-ribbon-logo" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+            <svg class="studio-ribbon-logo" id="seliaRibbonLogo" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
               <rect width="64" height="64" rx="18" fill="#0B0B0B"/>
-              <path d="M44 20c0-4.4-5.4-7-12-7s-12 2.6-12 7c0 6.5 24 4.5 24 14 0 5-5.4 8-12 8s-12-3-12-8" fill="none" stroke="#C5F536" stroke-width="6.5" stroke-linecap="round"/>
+              <path id="seliaRibbonPath" d="M44 20c0-4.4-5.4-7-12-7s-12 2.6-12 7c0 6.5 24 4.5 24 14 0 5-5.4 8-12 8s-12-3-12-8" fill="none" stroke="#C5F536" stroke-width="6.5" stroke-linecap="round"/>
               <circle cx="44" cy="20" r="3.5" fill="#DFFF9A"/>
             </svg>
             <div>
-              <span class="studio-badge">ISOLATED DESIGN PREVIEW · PHASE C08 / C09</span>
+              <span class="studio-badge">ISOLATED DESIGN PREVIEW · PHASE C08 / C09 · GSAP 3.12.7 LOCAL</span>
               <h1>Selia Commercial &amp; Voice Intelligence</h1>
-              <p>Carbon <code>#0B0B0B</code> · Lime <code>#C5F536</code> · Off-white <code>#F5F6F2</code> — FinCrew executive clarity + live organic AI voice sphere.</p>
+              <p>Identité approuvée : Carbon <code>#0B0B0B</code> · Lime <code>#C5F536</code> · Soft Lime <code>#DFFF9A</code> · Off-white <code>#F5F6F2</code> · Graphite <code>#292929</code>.</p>
             </div>
           </div>
-          <div class="studio-actions">
-            <button type="button" class="btn-studio-lime" id="btnStudioRefresh">Synchroniser l'API</button>
-            <button type="button" class="btn-studio-dark" id="btnCycleSphere">Tester les états vocaux</button>
+          <div class="studio-direction-bar" role="group" aria-label="Directions de design C08">
+            <button type="button" class="dir-btn" data-dir="direction-a">A · Commercial Intelligence</button>
+            <button type="button" class="dir-btn" data-dir="direction-b">B · AI-First Voice</button>
+            <button type="button" class="dir-btn dir-btn--active" data-dir="direction-c">C · Unified Commercial OS</button>
           </div>
         </section>
 
         <section class="studio-kpi-row" aria-label="Indicateurs exécutifs">
-          <article class="studio-card studio-card--dark">
+          <article class="studio-card studio-card--dark js-reveal">
             <span class="studio-label">Pipeline Commercial</span>
             <strong class="studio-value" id="kpiPipeline">—</strong>
             <span class="studio-sub">Source autoritative PostgreSQL</span>
           </article>
-          <article class="studio-card">
+          <article class="studio-card js-reveal">
             <span class="studio-label">Lignes SIP Actives (C07)</span>
             <strong class="studio-value" id="kpiSipLines">—</strong>
-            <span class="studio-sub">Isolées par tenant &amp; RLS</span>
+            <span class="studio-sub">Isolées par tenant &amp; FORCE RLS</span>
           </article>
-          <article class="studio-card">
-            <span class="studio-label">Latence Vocale Barge-In</span>
+          <article class="studio-card js-reveal">
+            <span class="studio-label">Barge-In SIP Mesuré</span>
             <strong class="studio-value">300.9 ms</strong>
-            <span class="studio-sub">Mesurée sur Asterisk 24 + RTP</span>
+            <span class="studio-sub">Asterisk 24 + AudioSocket RTP</span>
           </article>
-          <article class="studio-card studio-card--lime">
-            <span class="studio-label">Transfert Humain &amp; IA</span>
-            <strong class="studio-value">Actif</strong>
-            <span class="studio-sub">Bridgé PJSIP 1001 ↔ 1002</span>
+          <article class="studio-card studio-card--lime js-reveal">
+            <span class="studio-label">Transfert Humain PJSIP</span>
+            <strong class="studio-value">Bridgé</strong>
+            <span class="studio-sub">1001 ↔ 1002 vérifié en audio</span>
           </article>
         </section>
 
         <section class="studio-workspace-grid">
-          <article class="studio-card studio-sphere-panel">
+          <article class="studio-card studio-sphere-panel js-reveal">
             <div class="studio-card-head">
-              <h2>Sphère IA Vocale Organique (C09)</h2>
-              <span class="studio-pill" id="sphereStatePill">IDLE</span>
+              <h2>Sphère IA Vocale Organique (GSAP)</h2>
+              <span class="studio-pill" id="sphereStatePill">IDLE · PREVIEW</span>
             </div>
             <div class="sphere-stage" aria-live="polite">
               <div class="organic-sphere" id="organicSphere" data-state="idle">
-                <div class="sphere-core"></div>
-                <div class="sphere-ring sphere-ring--one"></div>
-                <div class="sphere-ring sphere-ring--two"></div>
+                <div class="sphere-glow" id="sphereGlow"></div>
+                <div class="sphere-core" id="sphereCore"></div>
+                <div class="sphere-ring sphere-ring--one" id="sphereRing1"></div>
+                <div class="sphere-ring sphere-ring--two" id="sphereRing2"></div>
               </div>
               <p class="sphere-caption" id="sphereCaption">En attente d'une session vocale ou d'un appel SIP authentifié.</p>
             </div>
@@ -74,23 +76,25 @@
               <button type="button" class="chip-btn" data-sphere-state="listening">Listening</button>
               <button type="button" class="chip-btn" data-sphere-state="transcribing">Transcribing</button>
               <button type="button" class="chip-btn" data-sphere-state="thinking">Thinking</button>
+              <button type="button" class="chip-btn" data-sphere-state="executing">Executing Action</button>
               <button type="button" class="chip-btn" data-sphere-state="speaking">Speaking</button>
               <button type="button" class="chip-btn" data-sphere-state="interrupted">Barge-In</button>
               <button type="button" class="chip-btn" data-sphere-state="handoff">Human Handoff</button>
+              <button type="button" class="chip-btn" data-sphere-state="error">Error</button>
             </div>
           </article>
 
-          <article class="studio-card">
+          <article class="studio-card studio-tel-panel js-reveal">
             <div class="studio-card-head">
-              <h2>Configuration Téléphonie Multi-Tenant (C07)</h2>
-              <span class="studio-pill">RS256 + MFA + RLS</span>
+              <h2>Téléphonie Multi-Tenant (C07) &amp; Prédictif (MLOps)</h2>
+              <button type="button" class="btn-studio-lime btn-sm" id="btnStudioRefresh">Actualiser</button>
             </div>
             <div class="studio-table-wrap">
               <table class="studio-table" id="telephonyTable">
                 <thead>
                   <tr>
                     <th>Endpoint</th>
-                    <th>Destination SIP</th>
+                    <th>SIP</th>
                     <th>Agent</th>
                     <th>Quota</th>
                     <th>Escalade</th>
@@ -100,22 +104,23 @@
                 <tbody></tbody>
               </table>
             </div>
-            <p class="studio-footnote" id="telephonyStatus">Chargement des configurations depuis /api/v1/telephony/configs...</p>
+            <p class="studio-footnote" id="telephonyStatus">En attente de synchronisation API (/api/v1/telephony/configs)...</p>
           </article>
         </section>
 
         <nav class="curved-mobile-nav" aria-label="Navigation mobile courbée Selia">
           <a href="index.html" class="cmn-item">Accueil</a>
-          <a href="pipeline.html" class="cmn-item">CRM</a>
+          <a href="pipeline.html" class="cmn-item">Clients</a>
           <a href="voice_agent.html" class="cmn-item cmn-item--fab">IA</a>
-          <a href="mlops_lab.html" class="cmn-item">MLOps</a>
-          <a href="approvals.html" class="cmn-item">Devis</a>
+          <a href="mlops_lab.html" class="cmn-item">Analytics</a>
+          <a href="approvals.html" class="cmn-item">Profil</a>
         </nav>
       </main>
     </div>
   </div>
   <script src="js/api_client.js"></script>
   <script src="js/data_views.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
   <script src="js/app_shell.js"></script>
   <script src="js/pages/preview_c08_selia_studio.js"></script>
 </body>

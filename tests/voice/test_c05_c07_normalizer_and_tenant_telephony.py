@@ -97,3 +97,45 @@ async def test_ami_client_fails_closed_and_restricts_outbound_endpoints():
     ami = AsteriskAMIClient(secret="dummy-secret")
     with pytest.raises(ValueError, match="PJSIP/10xx"):
         await ami.originate_local_call(endpoint="PJSIP/+212661000000")
+
+
+@pytest.mark.asyncio
+async def test_distributed_call_admission_on_real_redis_multi_worker():
+    """Task A4: Two independent workers share per-tenant call quotas on real Redis with duplicate-release protection."""
+    import uuid
+    import redis.asyncio as aioredis
+    from src.backend.core.rate_limit import FAIL_CLOSED, RateLimiter
+    from src.backend.voice.tenant_telephony import DistributedCallAdmission
+
+    url = "redis://127.0.0.1:6379/0"
+    pw = "redis_dev_password"
+    env = f"c07-adm-{uuid.uuid4().hex[:8]}"
+    r1 = RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
+                     client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2))
+    r2 = RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
+                     client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2))
+    if not await r1.healthy():
+        pytest.skip("Real Redis not reachable on 127.0.0.1:6379")
+
+    w1 = DistributedCallAdmission(limiter=r1, lease_ttl_s=30)
+    w2 = DistributedCallAdmission(limiter=r2, lease_ttl_s=30)
+    t_a = f"t-adm-a-{uuid.uuid4().hex[:6]}"
+    t_b = f"t-adm-b-{uuid.uuid4().hex[:6]}"
+
+    assert await w1.acquire(t_a, "call-1", max_concurrent=2) == (True, "ADMITTED")
+    assert await w2.acquire(t_a, "call-2", max_concurrent=2) == (True, "ADMITTED")
+    # 3rd call across workers exceeds quota=2
+    assert await w1.acquire(t_a, "call-3", max_concurrent=2) == (False, "CONCURRENT_CALL_QUOTA_EXCEEDED")
+    # Tenant B is completely isolated
+    assert await w2.acquire(t_b, "call-b1", max_concurrent=1) == (True, "ADMITTED")
+
+    # Duplicate release on w1 must NOT free w2's slot!
+    assert await w1.release(t_a, "call-1") is True
+    assert await w1.release(t_a, "call-1") is False  # duplicate release ignored
+    assert await w1.acquire(t_a, "call-3", max_concurrent=2) == (True, "ADMITTED")
+    assert await w2.acquire(t_a, "call-4", max_concurrent=2) == (False, "CONCURRENT_CALL_QUOTA_EXCEEDED")
+
+    await w1.release(t_a, "call-3")
+    await w2.release(t_a, "call-2")
+    await w2.release(t_b, "call-b1")
+

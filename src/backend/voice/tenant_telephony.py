@@ -91,6 +91,39 @@ class TenantTelephonyRouter:
         return len(self._active_calls.get(tenant_id, set()))
 
 
+class DistributedCallAdmission:
+    """
+    Redis-backed distributed concurrent-call admission control (Task A4 / Phase C07).
+    Shares tenant call quotas atomically across multiple API / AudioSocket workers,
+    uses bounded TTL leases so crashed workers auto-release slots, and tracks held
+    call_uuids locally so duplicate release calls cannot free another call's slot.
+    """
+
+    def __init__(self, limiter=None, *, lease_ttl_s: int = 1800):
+        from src.backend.core.rate_limit import get_rate_limiter
+        self._limiter = limiter or get_rate_limiter()
+        self.lease_ttl_s = max(5, int(lease_ttl_s))
+        self._held: Set[Tuple[str, str]] = set()
+
+    async def acquire(self, tenant_id: str, call_uuid: str, max_concurrent: int) -> Tuple[bool, str]:
+        if (tenant_id, call_uuid) in self._held:
+            return True, "ALREADY_ADMITTED"
+        key = self._limiter.key("sip-concurrent", tenant_id, tenant_id)
+        ok = await self._limiter.acquire_slot(key, max_concurrent=max_concurrent, ttl_s=self.lease_ttl_s)
+        if not ok:
+            return False, "CONCURRENT_CALL_QUOTA_EXCEEDED"
+        self._held.add((tenant_id, call_uuid))
+        return True, "ADMITTED"
+
+    async def release(self, tenant_id: str, call_uuid: str) -> bool:
+        if (tenant_id, call_uuid) not in self._held:
+            return False  # duplicate release protection: never decrement another call's slot
+        self._held.discard((tenant_id, call_uuid))
+        key = self._limiter.key("sip-concurrent", tenant_id, tenant_id)
+        await self._limiter.release_slot(key)
+        return True
+
+
 class AsteriskAMIClient:
     """
     Minimal async Asterisk Manager Interface (AMI) client (loopback-only) for
