@@ -39,12 +39,13 @@
 | A | Live ElevenLabs validation, synthetic text, `eleven_v4_turbo`, `pcm_16000` | **PASS (bounded, ~700 chars)** — `c03_elevenlabs_live_validation.json` |
 | A | Telephone end-to-end latency with ElevenLabs; native Darija/French/Arabic review | **NOT TESTED** |
 | A | Production activation (`TTS_PROVIDER=elevenlabs`, voice ID, `ELEVENLABS_CUSTOMER_DATA_APPROVED`) | **BLOCKED (owner)** — see `reports/c03-elevenlabs-integration.md` |
-| B | SSI-01…SSI-09 Sales Intelligence | **PLANNED (not started)** |
+| B | SSI-01 methodology library + SSI-04 in-code playbooks (5) + SSI-05 deterministic qualification engine (`src/backend/sales_intel/`, 8 tests) | **PASS (unit)** — not yet wired into the voice agent; no DB persistence |
+| B | SSI-02/03/06/07/08/09 | **PLANNED** |
 | C | Refined Glass UI previews (5 experiences) | **PLANNED** — C08/C09 preview remains pending owner approval |
 | 5 | Android runtime / iOS / macOS | **NOT TESTED / BLOCKED** (no AVD, no Apple hardware) |
 
 **Known flake:** `tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_full_lifecycle` depends on live Ollama; failed once when Ollama was unreachable under host contention, passes 3/3 on rerun.
-**Next executable task:** SSI-01/02 — methodology library + DialogueStateTracker/SalesStrategyEngine over the existing `CustomerVoiceAgent`, then SSI-05 explainable qualification (reuse existing CRM/lead services; no duplicate implementation).
+**Next executable task:** SSI-02 — DialogueStateTracker/SalesStrategyEngine over the existing `CustomerVoiceAgent`, schema-bound signal extraction feeding `ProspectQualificationEngine`, persistence via existing CRM/lead services (see `reports/ssi-01-research-to-implementation-map.md`).
 
 ---
 
