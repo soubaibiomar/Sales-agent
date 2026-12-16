@@ -315,3 +315,39 @@ async def recover_unanalysed_calls(db: AsyncSession, *, older_than_seconds: int 
         if len(done) >= limit:
             break
     return done
+
+
+async def sweep_once(session_factory=None, *, older_than_seconds: int = 60, abandoned_after_seconds: int = 1800) -> Dict[str, List[str]]:
+    """One recovery pass over every active tenant, each inside its own RLS-scoped session (no cross-tenant
+    query is ever needed). Errors in one tenant never stop the others."""
+    from src.backend.core.database import AsyncSessionLocal, tenant_session
+    from src.backend.models.entities import Tenant
+    factory = session_factory or AsyncSessionLocal
+    async with factory() as db:
+        tenants = (await db.execute(select(Tenant.id).where(Tenant.is_active.is_(True)))).scalars().all()
+    out: Dict[str, List[str]] = {}
+    for tid in tenants:
+        try:
+            async with tenant_session(tid, session_factory=factory) as db:
+                done = await recover_unanalysed_calls(db, older_than_seconds=older_than_seconds,
+                                                      abandoned_after_seconds=abandoned_after_seconds, tenant_id=tid)
+            if done:
+                out[tid] = done
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("post-call recovery sweep failed for one tenant: %s", type(exc).__name__)
+    return out
+
+
+async def recovery_loop(stop: "asyncio.Event", interval_seconds: float, session_factory=None) -> None:
+    """Periodic recovery for calls whose end event never arrived (dropped WebSocket, process crash)."""
+    while not stop.is_set():
+        try:
+            recovered = await sweep_once(session_factory)
+            if recovered:
+                logger.info("post-call recovery sweep analysed %d call(s)", sum(len(v) for v in recovered.values()))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("post-call recovery sweep error: %s", type(exc).__name__)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
+        except asyncio.TimeoutError:
+            pass

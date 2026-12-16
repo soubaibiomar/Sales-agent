@@ -36,6 +36,7 @@ HUMAN_REQUEST = re.compile(
     r"|\b(?:speak|talk|transfer|connect)\b[^.?!]{0,25}\b(?:human|agent|person|someone|representative|advisor|manager)\b"
     r"|\bagent humain\b|\bhuman agent\b|\bop[ée]rateur\b|\boperator\b"
     r"|\bnhder m3a (?:chi )?(?:wa7ed|bnadem|moustachar|mostachar)\b|\bbnadem\b"
+    r"|\bnhder m3a\b[^.?!]{0,30}\b(?:khddam|khddama|mowadaf|mowadafin|conseiller|insan)\b"
     r"|بشري|موظف|خدمة العملاء|بنادم|نهضر مع شي واحد|مستشار حقيقي", re.IGNORECASE)
 
 
@@ -73,6 +74,43 @@ class CustomerVoiceAgent:
         self.support_service = SupportService(db)
 
     # ------------------------------------------------------------------ SSI-02/03/05 sales layer
+    async def _session_row(self, session_id: str):
+        from sqlalchemy import and_, select
+        from src.backend.models.entities import VoiceSession
+        return (await self.db.execute(select(VoiceSession).where(and_(
+            VoiceSession.tenant_id == self.tenant_id, VoiceSession.session_id == session_id)))).scalar_one_or_none()
+
+    async def _persist_pending_quote(self, session_id: str, proposal: Optional[Dict[str, Any]]) -> None:
+        """Mirror the pending quotation proposal into the voice session so a confirmation that reaches another
+        worker, or arrives after a restart, is still honoured (SSI-06). Wall-clock time is stored because the
+        in-process monotonic clock does not survive a restart. Prices are re-read from the proposal hash only;
+        the quote itself is still created by QuotationService."""
+        import time as _time
+        from sqlalchemy.orm.attributes import flag_modified
+        row = await self._session_row(session_id)
+        if row is None:
+            return
+        meta = dict(row.metadata_json or {})
+        if proposal is None:
+            if meta.pop("pending_quote", None) is None:
+                return
+        else:
+            age = _time.monotonic() - float(proposal.get("created_at", _time.monotonic()))
+            meta["pending_quote"] = {k: v for k, v in proposal.items() if k != "created_at"} | {"created_at_epoch": _time.time() - age}
+        row.metadata_json = meta
+        flag_modified(row, "metadata_json")
+        await self.db.flush()
+
+    async def _restore_pending_quote(self, session_id: str) -> None:
+        import time as _time
+        row = await self._session_row(session_id)
+        stored = (row.metadata_json or {}).get("pending_quote") if row is not None else None
+        if not stored:
+            return
+        age = max(0.0, _time.time() - float(stored.get("created_at_epoch", 0.0)))
+        self._PENDING_QUOTES[(self.tenant_id, session_id)] = {k: v for k, v in stored.items() if k != "created_at_epoch"} | {
+            "created_at": _time.monotonic() - age}
+
     async def process_turn(
         self,
         session_id: str,
@@ -196,11 +234,14 @@ class CustomerVoiceAgent:
         pending_key = (self.tenant_id, session_id)
         confirm_match = re.search(r"\b(oui|je confirme|confirme|confirmer|d'accord|valider|yes|confirm)\b", utterance_lower)
         decline_match = re.search(r"\b(non|annuler|refuse|no|cancel)\b", utterance_lower)
+        if pending_key not in self._PENDING_QUOTES and (confirm_match or decline_match):
+            await self._restore_pending_quote(session_id)  # worker restart / another worker: persisted proposal
         if pending_key in self._PENDING_QUOTES and (confirm_match or decline_match):
             import time as _time
             proposal = self._PENDING_QUOTES[pending_key]
             if (_time.monotonic() - float(proposal.get("created_at", 0.0))) > self.PENDING_QUOTE_TTL_SECONDS:
                 del self._PENDING_QUOTES[pending_key]
+                await self._persist_pending_quote(session_id, None)
                 return {
                     "agent_response": _t("quote_expired", language),
                     "redacted_transcript": redacted_user_utterance,
@@ -210,6 +251,7 @@ class CustomerVoiceAgent:
                 }
             if decline_match and not confirm_match:
                 del self._PENDING_QUOTES[pending_key]
+                await self._persist_pending_quote(session_id, None)
                 return {
                     "agent_response": _t("quote_cancelled", language),
                     "redacted_transcript": redacted_user_utterance,
@@ -277,6 +319,7 @@ class CustomerVoiceAgent:
                 "proposal_hash": proposal["proposal_hash"],
             }
             self._CONFIRMED_QUOTES[pending_key] = record
+            await self._persist_pending_quote(session_id, None)  # consumed: a later 'oui' on another worker cannot re-create it
             executed_tools.append({
                 "tool_name": "create_voice_quote",
                 "arguments": {"product_id": proposal["product_id"], "quantity": proposal["quantity"]},
@@ -355,6 +398,7 @@ class CustomerVoiceAgent:
                 "proposal_hash": pricing["terms_hash"],
                 "created_at": _time.monotonic(),
             }
+            await self._persist_pending_quote(session_id, self._PENDING_QUOTES[pending_key])
             executed_tools.append({
                 "tool_name": "calculate_quote_pricing",
                 "arguments": {"product_id": chosen.id, "quantity": qty},
@@ -372,7 +416,7 @@ class CustomerVoiceAgent:
             }
 
         # 5. Check for Catalog & Stock Availability Inquiries (Public / Safe, authoritative DB only)
-        if re.search(r"\b(stock|disponible|prix|tarif|produit|produits|catalogue|panneau|solaire|laptop|cherche)\b", utterance_lower):
+        if re.search(r"\b(stock|disponibles?|available|prix|tarifs?|produits?|products?|catalogue|catalog|panneaux?|solaire|laptop|cherche)\b", utterance_lower):
             products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
             executed_tools.append({
                 "tool_name": "list_catalog_products",

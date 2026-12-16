@@ -347,3 +347,46 @@ async def test_multilingual_strategy_detection(lang, text, expect):
         r = await c.say(text)
         assert si(r)["strategy"]["action"] == expect
         assert r["agent_response"]
+
+
+@pytest.mark.asyncio
+async def test_recovery_sweep_analyses_dropped_websocket_call_once_per_tenant():
+    """A call whose end event never arrived (dropped WebSocket) is analysed by the periodic sweep, once."""
+    from datetime import datetime, timedelta, timezone
+    from src.backend.sales_intel.post_call import sweep_once
+    async with env() as (f, t):
+        c = await Call(f, t).start()
+        await c.say("Je cherche un panneau solaire 400W.")
+        async with f() as db:  # silent for 2 h, never ended
+            row = (await db.execute(select(VoiceSession).where(VoiceSession.session_id == c.sid))).scalar_one()
+            row.updated_at = datetime.now(timezone.utc) - timedelta(hours=2)
+            await db.commit()
+        first = await sweep_once(f)
+        second = await sweep_once(f)
+        assert first == {t: [c.sid]} and second == {}
+        async with f() as db:
+            row = (await db.execute(select(VoiceSession).where(VoiceSession.session_id == c.sid))).scalar_one()
+            assert row.metadata_json["post_call_report"]["end_reason"] == "INTERRUPTED"
+            assert (await db.execute(select(func.count()).select_from(WorkflowExecution))).scalar_one() == 1
+
+
+@pytest.mark.asyncio
+async def test_pending_quote_confirmation_survives_worker_restart_without_duplicates():
+    """SSI-06: the proposal is persisted in the voice session; a confirmation handled by a fresh process
+    (empty in-memory dict) still creates exactly one quote, and a repeated 'oui' does not create a second."""
+    from src.backend.voice.customer_agent import CustomerVoiceAgent
+    async with env() as (f, t):
+        c = await Call(f, t).start()
+        await c.say("Je cherche le panneau solaire 400W.")
+        await c.say("Je le prends, 2 unités.")
+        CustomerVoiceAgent._PENDING_QUOTES.clear()   # simulated worker restart
+        CustomerVoiceAgent._CONFIRMED_QUOTES.clear()
+        await c.say("Oui, je confirme.")
+        CustomerVoiceAgent._PENDING_QUOTES.clear()
+        CustomerVoiceAgent._CONFIRMED_QUOTES.clear()
+        await c.say("Oui, je confirme.")
+        async with f() as db:
+            quotes = (await db.execute(select(Quote).where(Quote.tenant_id == t))).scalars().all()
+            row = (await db.execute(select(VoiceSession).where(VoiceSession.session_id == c.sid))).scalar_one()
+        assert len(quotes) == 1 and quotes[0].grand_total_cents == 432000
+        assert "pending_quote" not in (row.metadata_json or {})

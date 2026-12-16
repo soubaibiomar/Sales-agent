@@ -160,3 +160,41 @@ async def test_audiosocket_tcp_bidirectional_media_dtmf_and_hangup():
         assert handled_turns[0][0] == str(call_id)
     finally:
         await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_audiosocket_keeps_the_leg_alive_while_the_agent_thinks():
+    """Asterisk ends an AudioSocket call after 2 s without frames. A slow turn (LLM fall-through) with a caller
+    whose phone sends no RTP during silence must still receive silence frames at least every second."""
+    import time as _time
+
+    async def _slow_turn(call_uuid: str, tenant_id: str, pcm16_16k: bytes):
+        await asyncio.sleep(2.6)
+        return _tone_pcm16(440.0, 0.04, sample_rate=8000, amp=4000), 8000
+
+    server = AudioSocketServer(host="127.0.0.1", port=0, default_tenant_id="tenant-sip-a", turn_handler=_slow_turn,
+                               silence_frames_to_commit=3, energy_threshold=300)
+    host, port = await server.start()
+    try:
+        reader, writer = await asyncio.open_connection(host, port)
+        writer.write(encode_frame(KIND_UUID, uuid.uuid4().bytes))
+        voiced = _tone_pcm16(500.0, 0.02, sample_rate=8000, amp=6000)
+        for _ in range(3):
+            writer.write(encode_frame(KIND_AUDIO_8K, voiced))
+        for _ in range(4):
+            writer.write(encode_frame(KIND_AUDIO_8K, b"\x00" * 320))
+        await writer.drain()  # then the caller goes silent: no more frames (DTX)
+        t0, stamps, voiced_out = _time.perf_counter(), [], False
+        while _time.perf_counter() - t0 < 4.0 and not voiced_out:
+            kind, payload = await asyncio.wait_for(read_frame(reader), timeout=1.5)  # never 1.5 s without a frame
+            assert kind == KIND_AUDIO_8K
+            stamps.append(_time.perf_counter() - t0)
+            voiced_out = any(payload)
+        assert voiced_out, "the reply audio arrived after the keepalive frames"
+        gaps = [b - a for a, b in zip([0.0] + stamps, stamps)]
+        assert max(gaps) < 1.0 and len(stamps) >= 4
+        writer.write(encode_frame(KIND_HANGUP, b""))
+        await writer.drain()
+        writer.close()
+    finally:
+        await server.stop()

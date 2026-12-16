@@ -533,6 +533,10 @@ async def websocket_voice_streaming(
     try:
         while True:
             message = await websocket.receive()
+            if message.get("type") == "websocket.disconnect":
+                # normal client close: receiving again would raise RuntimeError and be logged as a failure
+                logger.info(f"WebSocket client disconnected for voice session {session_id}")
+                break
             if "bytes" in message and message["bytes"]:
                 pcm_data = message["bytes"]
                 chunk = AudioChunk(pcm_data)

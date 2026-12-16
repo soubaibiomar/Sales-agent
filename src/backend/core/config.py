@@ -162,6 +162,8 @@ class Settings(BaseSettings):
     mlops_tenant_keys: str = ""
     mlops_admin_api_key: str = ""
     mlops_request_timeout_seconds: float = Field(default=15.0, ge=1.0, le=60.0)
+    # SSI-06: periodic post-call recovery for calls whose end event never arrived (0 disables)
+    post_call_recovery_interval_seconds: float = Field(default=120.0, ge=0.0, le=3600.0)
     # Task 02: prevent commercial deployments from accidentally mutating the frozen
     # academic demonstration service on port 8090 unless explicitly permitted in dev.
     mlops_allow_academic_demo_port: bool = False

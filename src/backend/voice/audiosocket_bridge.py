@@ -25,6 +25,8 @@ from typing import Awaitable, Callable, Dict, Optional, Tuple
 
 import numpy as np
 
+from src.backend.voice.security import PromptInjectionDetectedError
+
 logger = logging.getLogger("SalesAI.AudioSocketBridge")
 
 KIND_HANGUP = 0x00
@@ -32,6 +34,7 @@ KIND_UUID = 0x01
 KIND_DTMF = 0x03
 KIND_AUDIO_8K = 0x10
 KIND_ERROR = 0xFF
+THINK_KEEPALIVE_S = 0.5  # well inside Asterisk's 2000 ms AudioSocket inactivity timeout
 
 HEADER_FMT = "!BH"
 HEADER_SIZE = 3
@@ -65,6 +68,12 @@ def resample_pcm16(pcm_bytes: bytes, src_rate: int, dst_rate: int) -> bytes:
         samples,
     )
     return np.clip(resampled, -32768, 32767).astype(np.int16).tobytes()
+
+
+def injection_refusal(language: str) -> str:
+    """Localized answer spoken when a caller utterance is blocked as prompt injection."""
+    from src.backend.voice.agent_texts import t
+    return t("injection_refusal", language)
 
 
 @dataclass
@@ -238,13 +247,31 @@ class AudioSocketServer:
                     pass
             playback_task = None
 
+        async def _think_keepalive() -> None:
+            """Asterisk's AudioSocket app hangs up after 2 s without frames in either direction. A caller whose
+            phone suppresses silence (VAD/DTX) sends no RTP while the agent thinks, so while a turn is being
+            processed Selia sends 20 ms of silence every THINK_KEEPALIVE_S (found by SSI telephone acceptance)."""
+            frame = encode_frame(KIND_AUDIO_8K, b"\x00" * 320)
+            try:
+                while state.active:
+                    await asyncio.sleep(THINK_KEEPALIVE_S)
+                    if state.active and not writer.is_closing():
+                        writer.write(frame)
+                        await writer.drain()
+            except (asyncio.CancelledError, ConnectionError, OSError):
+                return
+
         async def _run_turn_and_play(utterance_16k: bytes) -> None:
             if not self.turn_handler:
                 return
+            keepalive = asyncio.create_task(_think_keepalive())
             try:
-                reply_audio, reply_rate = await self.turn_handler(
-                    state.call_uuid, state.tenant_id, utterance_16k
-                )
+                try:
+                    reply_audio, reply_rate = await self.turn_handler(
+                        state.call_uuid, state.tenant_id, utterance_16k
+                    )
+                finally:
+                    keepalive.cancel()
                 if reply_audio and not state.cancel_playback.is_set() and state.active:
                     await self._send_audio_8k(writer, state, reply_audio, reply_rate)
             except asyncio.CancelledError:
@@ -439,13 +466,19 @@ def build_selia_audiosocket_turn_handler(
                     session_id=sess_id,
                 )
             agent = CustomerVoiceAgent(db, tenant_id)
-            turn_res = await agent.process_turn(
-                session_id=sess.session_id,
-                user_utterance=utterance,
-                is_caller_verified=bool(sess.is_caller_verified),
-                language=tr.language or language,
-            )
-            await db.commit()
+            try:
+                turn_res = await agent.process_turn(
+                    session_id=sess.session_id,
+                    user_utterance=utterance,
+                    is_caller_verified=bool(sess.is_caller_verified),
+                    language=tr.language or language,
+                )
+                await db.commit()
+            except PromptInjectionDetectedError:
+                # Blocked before any model or tool ran; the caller still hears a safe, localized answer
+                # instead of silence (nothing was executed, nothing is committed).
+                await db.rollback()
+                turn_res = {"agent_response": injection_refusal(tr.language or language), "verified_prices": {}}
 
         reply_text = (turn_res.get("agent_response") or "").strip()
         if not reply_text:

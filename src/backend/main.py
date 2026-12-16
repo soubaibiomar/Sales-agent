@@ -120,7 +120,13 @@ async def lifespan(_app: FastAPI):
             on_call_end=__import__("src.backend.sales_intel.post_call", fromlist=["x"]).make_audiosocket_call_end_hook(),
         )
         await audiosocket_server.start()
+    recovery = None
+    if settings.post_call_recovery_interval_seconds > 0:
+        from src.backend.sales_intel.post_call import recovery_loop
+        recovery = _asyncio.create_task(recovery_loop(stop, settings.post_call_recovery_interval_seconds))
     yield
+    if recovery is not None:
+        recovery.cancel()
     if audiosocket_server is not None:
         await audiosocket_server.stop()
     stop.set()

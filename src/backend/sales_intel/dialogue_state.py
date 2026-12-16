@@ -44,10 +44,12 @@ def _rx(*alts: str) -> re.Pattern:
 
 # ---------------------------------------------------------------- multilingual lexicons
 CORRECTION = _rx(r"\ben fait\b", r"\bactually\b", r"\bnon,? plut[oô]t\b", r"\bpardon\b", r"\bje corrige\b",
-                 r"\bcorrection\b", r"\bje voulais dire\b", r"\bi mean\b", r"\bwalakin\b", r"\bla2\b,? ?b", r"بالأحرى", r"لا بل", r"ماشي")
+                 r"\bcorrection\b", r"\bje voulais dire\b", r"\bi mean\b", r"\bwalakin\b", r"\bla2\b,? ?b", r"بالأحرى", r"لا بل", r"ماشي",
+                  r"\bi meant\b", r"\bsorry,? i\b", r"\bla smeh li(?:a|ya)\b", r"سمح ليا", r"\bje me suis tromp[ée]")
 BUY = _rx(r"\bje (?:veux|voudrais) (?:l'?)?(?:acheter|commander|prendre)\b", r"\bje (?:le|la|les) prends\b", r"\bje prends\b",
           r"\bon y va\b", r"\bje confirme la commande\b", r"\bi(?:'ll| will) take\b", r"\bi want to (?:buy|order)\b",
-          r"\blet'?s do it\b", r"\bbghit nchri\b", r"\bghadi nchri\b", r"\bnakhod\b", r"بغيت نشري", r"غادي ناخد", r"أريد شراء", r"سأشتري")
+          r"\blet'?s do it\b", r"\bbghit nchri\b", r"\bghadi nchri\b", r"\bnakhod\b", r"بغيت نشري", r"غادي ناخد", r"أريد شراء", r"سأشتري",
+           r"\bj\'en prends\b", r"\bje vais (?:en )?prendre\b", r"\bsafi\b[^.?!]{0,25}\b(?:nakhod|je (?:le |la )?prends|je confirme)\b", r"سآخذ", r"سنأخذ")
 INTEREST = _rx(r"\bint[ée]ress[ée]e?s?\b", r"\binterested\b", r"\bça m'int[ée]resse\b", r"\bkayn chi\b", r"\bkay3jbni\b",
                r"مهتم", r"كيعجبني")
 HESITATION = _rx(r"\bje (?:ne )?sais pas\b", r"\bj'?h[ée]site\b", r"\bje dois r[ée]fl[ée]chir\b", r"\bje vais r[ée]fl[ée]chir\b",
@@ -58,32 +60,47 @@ HESITATION = _rx(r"\bje (?:ne )?sais pas\b", r"\bj'?h[ée]site\b", r"\bje dois r
 REJECTION = _rx(r"\bpas int[ée]ress[ée]e?\b", r"\bnot interested\b", r"\bno thanks?,? not\b", r"\bça ne m'int[ée]resse pas\b",
                 r"\bje ne veux pas\b", r"\bma bghitch\b", r"\bmabghitch\b", r"ما بغيتش", r"لست مهتم", r"لا أريد",
                 r"\bça ne m'int[ée]resse plus\b", r"\bno,? thank you\b", r"\bnon merci\b", r"\blaissez tomber\b",
-                r"\bmakayhemmnich\b", r"ما كيهمنيش")
+                r"\bmakayhemmnich\b", r"ما كيهمنيش",
+                 r"\bma mhtamch\b", r"\bmamhtamch\b", r"ما مهتمش", r"لست مهتما")
 OPT_OUT = _rx(r"\bne m'appelez plus\b", r"\bne plus m'appeler\b", r"\bretirez mon num[ée]ro\b", r"\bstop calling\b",
               r"\bdon'?t call me\b", r"\bdo not call\b", r"\bunsubscribe\b", r"\bd[ée]sinscri", r"\bma t3awdoch t3ytou\b",
-              r"ما تعاودوش تعيطو", r"لا تتصلوا")
+              r"ما تعاودوش تعيطو", r"لا تتصلوا",
+               r"\bne (?:me )?(?:re)?contactez plus\b", r"\bmatb9awch t3ayt", r"\bmat3aytou?ch\b", r"ما تبقاوش تعيطو", r"متعيطوش", r"\bmse7o? (?:nemra|ra9m)", r"مسحو النمرة", r"لا تتصل",
+               r"\bne (?:me )?(?:r?appelez|rappelle[sz]?) (?:plus|jamais)\b", r"\bdon'?t (?:ever )?call (?:me )?(?:again|anymore)\b",
+               r"\bnever call me\b")
 CONSENT = _rx(r"\bvous pouvez me rappeler\b", r"\brappelez[- ]moi\b", r"\bcall me back\b", r"\byou can call me\b",
               r"\b3iyet liya\b", r"عيط ليا", r"اتصل بي")
 PRICE_OBJ = _rx(r"\btrop cher\b", r"\bc'est cher\b", r"\bhors de (?:mon )?budget\b", r"\btoo expensive\b", r"\bexpensive\b",
                 r"\btoo much\b", r"\bghali\b", r"غالي", r"باهظ", r"\bau[- ]dessus de (?:mes|nos) moyens\b",
                 r"\bpas dans (?:mon|notre) budget\b", r"\bout of (?:my|our) budget\b", r"\bcan'?t afford\b",
-                r"\bun peu (?:cher|sal[ée])\b", r"\bc'est beaucoup\b", r"\bma3andich had taman\b", r"\bbzaf 3lia\b", r"بزاف عليا")
-TIMING_OBJ = _rx(r"\bpas maintenant\b", r"\bpas le moment\b", r"\bnot now\b", r"\bmachi daba\b", r"ماشي دابا")
+                r"\bun peu (?:cher|sal[ée])\b", r"\bc'est beaucoup\b", r"\bma3andich had taman\b", r"\bbzaf 3lia\b", r"بزاف عليا",
+                 r"\b(?:more than|beyond what) i can afford\b", r"\bi can(?:\'t|not) afford\b",
+                 r"السعر مرتفع", r"الثمن مرتفع", r"مرتفع جدا", r"غالية", r"الثمن غالي")
+TIMING_OBJ = _rx(r"\bpas maintenant\b", r"\bpas le moment\b", r"\bnot now\b", r"\bmachi daba\b", r"ماشي دابا",
+                 r"ليس الآن", r"ليس الان", r"ربما لاحقا", r"فيما بعد", r"\bplus tard\b", r"\bmaybe later\b", r"\bmn ba3d\b", r"من بعد")
 TRUST_OBJ = _rx(r"\bpas confiance\b", r"\bgarantie\b", r"\bwarranty\b", r"\bfiable\b", r"\breliable\b", r"ضمان")
-COMPETITOR_OBJ = _rx(r"\bmoins cher ailleurs\b", r"\bconcurrent\b", r"\bcheaper elsewhere\b", r"\bcompetitor\b")
+COMPETITOR_OBJ = _rx(r"\bmoins cher ailleurs\b", r"\bconcurrent\b", r"\bcheaper elsewhere\b", r"\bcompetitor\b",
+                      r"\bbetter deal\b", r"\bcheaper\b", r"\bmoins cher\b", r"\brkhes\b", r"أرخص", r"ارخص", r"منافس")
 AUTHORITY_OBJ = _rx(r"\bje dois (?:demander|voir) (?:à|avec) (?:mon|ma)\b", r"\bneed to (?:check|ask) (?:with )?my\b",
                     r"\bmon (?:patron|directeur|associ[ée]|mari|chef)\b", r"\bmy (?:boss|manager|partner)\b", r"خاصني نشاور",
                     r"\bma (?:femme|[ée]pouse)\b", r"\bmy (?:wife|husband)\b", r"\bj'en parle (?:à|avec)\b",
-                    r"\bkhassni nchawer\b", r"\bm3a mrati\b")
+                    r"\bkhassni nchawer\b", r"\bm3a mrati\b",
+                     r"نشاور", r"نستشير", r"أستشير", r"استشير", r"\bnchawer\b")
 ACCEPT = _rx(r"\bça me va\b", r"\bd'accord\b", r"\bparfait\b", r"\bok(?:ay)?\b", r"\bthat works\b", r"\bsounds good\b",
              r"\bmezyan\b", r"\bwakha\b", r"مزيان", r"واخا", r"موافق")
 DISCOUNT = _rx(r"\bremise\b", r"\br[ée]duction\b", r"\brabais\b", r"\bdiscount\b", r"\bpromo(?:tion)?\b", r"\bmeilleur prix\b",
-               r"\bbetter price\b", r"\bnaqes\b", r"\bta5fid\b", r"تخفيض", r"نقص ليا", r"خصم")
+               r"\bbetter price\b", r"\bnaqes\b", r"\bta5fid\b", r"تخفيض", r"نقص ليا", r"خصم",
+               r"\bgeste (?:commercial|sur le prix)\b", r"\bfaire un effort\b", r"\bknock (?:something )?off\b")
 NEED = re.compile(r"(?:j'ai besoin d[e'u]?|je cherche|nous cherchons|on cherche|il me faut|i need|we need|i'?m looking for|"
                   r"looking for|kan9leb 3la|bghit|كنقلب على|بغيت|أحتاج|نحتاج)\s+(?P<what>[^.,;!?]{3,60})", re.IGNORECASE)
+WANT = re.compile(r"(?:\bje veux\b|\bje voudrais\b|\bj'aimerais\b|\bi want\b|\bi'?d like\b|\bi would like\b|\bأريد\b|\bنبغي\b)\s+"
+                  r"(?P<what>[^.,;!?]{3,60})", re.IGNORECASE)
 OBJECTIVE = re.compile(r"(?:pour|for|bach|باش|من أجل)\s+(?P<why>[^.,;!?]{4,60})", re.IGNORECASE)
-BUDGET = re.compile(r"(?:budget|max(?:imum)?|pas plus de|no more than|up to|jusqu'?à|f had|ميزانية)\D{0,20}?"
+BUDGET = re.compile(r"(?:budget|max(?:imum)?|pas plus de|no more than|up to|jusqu'?à|f had|ميزانية|ميزانيتي|can spend|could spend|spend)\D{0,20}?"
                     r"(?P<amt>\d[\d\s.,]{1,12})\s*(?P<k>k\b|mille)?\s*(?:dh|dhs|mad|dirhams?|درهم)?", re.IGNORECASE)
+# "I have / 3andi 1500 dh": a budget only when a currency is spoken (avoids "j'ai 3 enfants")
+BUDGET_HAVE = re.compile(r"(?:\b3andi\b|عندي|\bj'ai\b|\bi have\b|\bi'?ve got\b)\D{0,15}?(?P<amt>\d[\d\s.,]{1,12})\s*(?P<k>k\b|mille)?\s*"
+                         r"(?:dh|dhs|mad|dirhams?|درهم)\b", re.IGNORECASE)
 AMOUNT_ANY = re.compile(r"(?P<amt>\d[\d\s.,]{0,12})\s*(?P<k>k\b|mille)?", re.IGNORECASE)
 AMOUNT_CCY = re.compile(r"(?P<amt>\d[\d\s.,]{1,12})\s*(?P<k>k\b|mille)?\s*(?:dh|dhs|mad|dirhams?|درهم)", re.IGNORECASE)
 TIMELINE = [
@@ -151,6 +168,69 @@ class StateIsolationError(ValueError):
     pass
 
 
+TIME_CUE = re.compile(
+    r"\b(?:aujourd'hui|demain|semaines?|mois|ann[ée]es?|bient[ôo]t|urgent|urgence|rapidement|vite|imm[ée]diat\w*|"
+    r"maintenant|tout de suite|d[èe]s que|avant|fin\s+\w+|prochaine?s?|cette\s+(?:semaine|ann[ée]e)|"
+    r"today|tomorrow|weeks?|months?|years?|soon|asap|urgent|now|right away|next|before|by\s+\w+|quarter|"
+    r"daba|ghda|ghdda|simana|chhar|chher|l3am|3am|"
+    r"الآن|اليوم|غدا|غدوة|أسبوع|اسبوع|سيمانة|شهر|الشهر|عام|سنة|دابا|قريبا|مستعجل)\b"
+    r"|\b\d+\s*(?:jours?|days?|semaines?|weeks?|mois|months?)\b", re.I)
+
+
+_NUM_UNITS = {
+    "zéro": 0, "zero": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8,
+    "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20,
+    "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
+    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+}
+_NUM_SCALES = {"cent": 100, "cents": 100, "hundred": 100, "mille": 1000, "thousand": 1000}
+_NUM_WORD = "|".join(sorted(list(_NUM_UNITS) + list(_NUM_SCALES), key=len, reverse=True))
+_NUM_SEQ = re.compile(rf"\b(?:{_NUM_WORD}|\d+)(?:[\s-]+(?:et[\s-]+|and[\s-]+)?(?:{_NUM_WORD}))+\b|\b(?:{_NUM_WORD})\b(?=\s+(?:dh|dhs|mad|dirhams?)\b)", re.I)
+
+
+def _words_value(seq: str) -> Optional[int]:
+    total, cur = 0, 0
+    for w in re.split(r"[\s-]+", seq.lower()):
+        if w in ("et", "and", ""):
+            continue
+        if w.isdigit():
+            cur += int(w)
+        elif w in _NUM_UNITS:
+            cur += _NUM_UNITS[w]
+        elif w in ("cent", "cents", "hundred"):
+            cur = (cur or 1) * 100
+        elif w in ("mille", "thousand"):
+            total += (cur or 1) * 1000
+            cur = 0
+        else:
+            return None
+    return total + cur
+
+
+def number_words_to_digits(text: str) -> str:
+    """Spoken FR/EN amounts to digits for budget extraction only ('deux mille cinq cents' -> '2500').
+    Arabic/Darija spoken numerals are not converted here (ASR usually emits digits for them)."""
+    def rep(m):
+        v = _words_value(m.group(0))
+        return str(v) if v else m.group(0)
+    return _NUM_SEQ.sub(rep, text)
+
+
+_UNIT_NORMALIZE = [
+    # spoken / ASR forms -> catalogue spelling: "400 watts" -> "400w", "5 kilowatts" -> "5kw", "5 kva" -> "5kva"
+    (re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(?:kilo\s*-?\s*watts?|kilowatts?|kw)\b", re.I), r"\1kw"),
+    (re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(?:kva)\b", re.I), r"\1kva"),
+    (re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(?:watts?|w|واط)(?=\W|$)", re.I), r"\1w"),
+]
+
+
+def normalize_units(text: str) -> str:
+    for rx, rep in _UNIT_NORMALIZE:
+        text = rx.sub(rep, text)
+    return text
+
+
 class DialogueStateTracker:
     """Pure function over a JSON state; the caller owns persistence."""
 
@@ -185,7 +265,7 @@ class DialogueStateTracker:
     def match_products(self, text: str) -> List[Dict[str, Any]]:
         """Best-scoring catalogue products for the text (name tokens >= 4 chars or containing a digit, e.g. '400w').
         Only the top score is returned so 'panneau solaire 400W' selects the 400W model, not every panel."""
-        low = text.lower()
+        low = normalize_units(text.lower())
         scored = []
         for p in self.catalog:
             if p.get("sku") and re.search(rf"\b{re.escape(p['sku'].lower())}\b", low):
@@ -231,6 +311,11 @@ class DialogueStateTracker:
         for m in NEED.finditer(text):
             if self._add(state, "needs", {"value": m.group("what").strip().lower(), "status": EXPLICIT, "evidence": [ev]}):
                 delta.append("need")
+        if not NEED.search(text):  # "je veux / I want <a catalogue product>" is a need only when it names a product
+            wm = WANT.search(text)
+            if wm and self.match_products(wm.group("what")):
+                if self._add(state, "needs", {"value": wm.group("what").strip().lower(), "status": EXPLICIT, "evidence": [ev]}):
+                    delta.append("need")
         m = OBJECTIVE.search(text)
         if m and (state["lists"]["needs"] or NEED.search(text)):
             self._set(state, "customer_objective", m.group("why").strip().lower(), EXPLICIT, ev, correction)
@@ -265,7 +350,8 @@ class DialogueStateTracker:
             self._set(state, "agreed_next_action", "SEND_QUOTE", EXPLICIT, ev, correction)
             self._add(state, "purchasing_signals", {"value": f"quote@{turn}", "kind": "QUOTE_REQUEST", "evidence": [ev]})
 
-        bm = BUDGET.search(text)
+        num_text = number_words_to_digits(text)  # spoken amounts: 'quatre mille dirhams' -> '4000 dirhams'
+        bm = BUDGET.search(num_text) or BUDGET_HAVE.search(num_text)
         amt = _parse_amount(bm.group("amt"), bm.group("k")) if bm else None
         if amt:
             self._set(state, "budget", {"amount": amt, "currency": "MAD"}, EXPLICIT, ev, correction)
@@ -368,7 +454,9 @@ class DialogueStateTracker:
                 self._set(state, "budget", {"amount": b, "currency": "MAD"}, INFERRED, ev, correction)
                 bump("budget")
         tl = ext.get("timeline")
-        if tl in ("IMMEDIATE", "SHORT", "MEDIUM", "LONG") and sl["timeline"]["status"] == UNKNOWN:
+        # Evidence gate (SSI-09 finding: the model inferred timelines from "too expensive"/"not interested"):
+        # an LLM timeline is accepted only when this utterance carries a temporal cue.
+        if tl in ("IMMEDIATE", "SHORT", "MEDIUM", "LONG") and sl["timeline"]["status"] == UNKNOWN and TIME_CUE.search(text):
             self._set(state, "timeline", tl, INFERRED, ev, False)
             bump("timeline")
         obj = ext.get("objection")

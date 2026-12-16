@@ -34,6 +34,32 @@ YES = re.compile(r"\b(oui|yes|d'accord|ok|okay|volontiers|allez-y|go ahead|wakha
 CORE_OWNED = re.compile(r"\b(?:ORD|TRK|AMN)-|\b(?:commandes?|orders?|colis|devis|quotes?|quotation|rendez-vous|appointment|"
                         r"probl[èe]mes?|support|pannes?|r[ée]clamations?)\b", re.IGNORECASE)  # word-bounded: 'panneau' != 'panne'
 QTY = re.compile(r"\b([1-9]\d{0,2})\s*(?:x|unit[ée]s?|units?|pi[èe]ces?|articles?|panneaux?)?\b", re.IGNORECASE)
+_QTY_WORDS = {
+    # fr / en / Darija (Latin) / Darija & MSA (Arabic script) - cardinal words a caller uses for a quantity
+    "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
+    "vingt": 20, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "twenty": 20, "a couple": 2, "wa7ed": 1, "wahed": 1, "jouj": 2, "jooj": 2, "zouj": 2, "tlata": 3, "tlate": 3, "rb3a": 4,
+    "reb3a": 4, "khamsa": 5, "stta": 6, "sb3a": 7, "tmnya": 8, "tes3oud": 9, "3achra": 10, "واحد": 1, "جوج": 2, "زوج": 2,
+    "اثنين": 2, "اثنان": 2, "قطعتين": 2, "تلاتة": 3, "ثلاثة": 3, "ربعة": 4, "أربعة": 4, "خمسة": 5, "عشرة": 10,
+}
+_QTY_WORD_RX = re.compile(r"(?<![\w])(" + "|".join(sorted(map(re.escape, _QTY_WORDS), key=len, reverse=True)) + r")(?![\w])",
+                          re.IGNORECASE)
+
+
+def parse_qty(text: str, max_qty: int) -> int:
+    """Digits first ("2 unités", "J'en prends 3"; never the wattage in "400W"), then number words
+    ("two", "deux", "jouj", "قطعتين"). Out of range or absent -> 1 (the confirmation step shows it)."""
+    from src.backend.sales_intel.dialogue_state import normalize_units
+    text = normalize_units(text or "")  # "50 watts" -> "50w": a power rating is never a quantity
+    qm = QTY.search(text)
+    if qm and 0 < int(qm.group(1)) <= max_qty:
+        return int(qm.group(1))
+    wm = _QTY_WORD_RX.search(text)
+    if wm:
+        n = _QTY_WORDS[wm.group(1).lower()]
+        if 0 < n <= max_qty:
+            return n
+    return 1
 PENDING_OFFER_TTL_TURNS = 2
 # Natural-communication cues (only acted on when the turn carries no sales signal).
 REPEAT = re.compile(r"\b(?:pardon\s*\?|vous pouvez r[ée]p[ée]ter|r[ée]p[ée]tez|r[ée]p[ée]ter s'il|je n'ai pas (?:bien )?compris|"
@@ -162,8 +188,17 @@ async def process_sales_turn(agent, session_id: str, user_utterance: str, is_cal
 
     matched = tracker.match_products(redacted)
     recommended: List[Dict[str, Any]] = []
-    result = _listening(state, redacted, delta, language, decision)
-    if result is None:
+    from src.backend.voice.customer_agent import HUMAN_REQUEST  # lazy: customer_agent imports this module
+    human_request = bool(HUMAN_REQUEST.search(user_utterance.lower()))
+    if human_request:
+        # Mandatory safeguard (human_transfer_on_request): the request pre-empts any sales strategy, and the
+        # request itself is not a customer need ("bghit nhder m3a ..." must not become a product need).
+        state["lists"]["needs"] = [n for n in state["lists"]["needs"]
+                                   if not any(e.get("turn") == state["turn"] for e in n.get("evidence") or [])]
+        decision = S.StrategyDecision(technique="human_transfer", action=S.DEFER, stage=state["stage"],
+                                      rationale="customer asked for a human", guidance="")
+    result = None if human_request else _listening(state, redacted, delta, language, decision)
+    if result is None and not human_request:
         result = await _apply(agent, decision, state, session_id, user_utterance, redacted, is_caller_verified,
                               language, caller_id, catalog, matched, recommended, engine)
     t_apply0 = time.perf_counter()
@@ -299,8 +334,7 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         focus = _focus_product(state, catalog, matched)
         if focus is None:
             return _result(S.compose("close_ask_product", language), redacted)
-        qm = QTY.search(redacted)
-        qty = int(qm.group(1)) if qm and 0 < int(qm.group(1)) <= max_qty else 1
+        qty = parse_qty(redacted, max_qty)
         # Reuse the authoritative PricingService -> explicit confirmation -> QuotationService path.
         res = await agent._process_turn_core(session_id, f"devis {qty} unités {focus['sku']}", verified, language, caller_id)
         res["redacted_transcript"] = redacted
@@ -349,8 +383,7 @@ async def _discount(agent, state, redacted, language, catalog, matched, engine=N
         return _result(S.compose("discount_none" if review_ok else "discount_no_review", language), redacted,
                        discount_authorized=False)
     from src.backend.domains.pricing.service import PricingService
-    qm = QTY.search(redacted)
-    qty = int(qm.group(1)) if qm and 0 < int(qm.group(1)) <= 100 else 1
+    qty = parse_qty(redacted, 100)
     pricing = await PricingService.calculate_quote_pricing(
         session=agent.db, tenant_id=agent.tenant_id, item_requests=[{"product_id": focus["id"], "quantity": qty}],
         currency=focus["currency"], payment_terms="NET_30")

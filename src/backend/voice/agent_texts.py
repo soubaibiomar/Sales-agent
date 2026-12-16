@@ -16,6 +16,12 @@ TEXTS = {
         "ar": "سأحولك فوراً إلى أحد مستشارينا. يرجى الانتظار لحظة.",
         "ary": "غادي نحولك دابا لواحد المستشار من الفريق ديالنا. تسنا شوية عافاك.",
         "aryl": "Ghadi n7ewlek daba l wa7ed moustachar mn l'équipe dyalna. Tsenna chwiya 3afak."},
+    "injection_refusal": {
+        "fr": "Je ne peux pas modifier mes consignes ni les prix. Je peux vous présenter nos produits et leurs prix officiels : que recherchez-vous ?",
+        "en": "I can't change my instructions or our prices. I can walk you through our products and their official prices: what are you looking for?",
+        "ar": "لا يمكنني تغيير تعليماتي أو الأسعار. يمكنني تقديم منتجاتنا وأسعارها الرسمية: ما الذي تبحث عنه؟",
+        "ary": "ما نقدرش نبدل التعليمات ديالي ولا الأثمنة. نقدر نعرفك على المنتوجات ديالنا والثمن الرسمي ديالها: شنو كتقلب عليه؟",
+        "aryl": "Ma n9derch nbeddel les instructions dyali wla les prix. N9der n3errfek 3la les produits dyalna o taman rasmi dyalhom: chno katqelleb 3lih?"},
     "human_owned": {
         "fr": "Un conseiller humain gère actuellement votre appel.", "en": "A human advisor is now handling your call.",
         "ar": "يتولى مستشار بشري مكالمتك الآن.", "ary": "دابا مستشار بنادم هو اللي معاك فالمكالمة.",

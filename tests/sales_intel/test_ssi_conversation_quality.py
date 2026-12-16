@@ -225,3 +225,49 @@ def test_human_request_is_phrase_based():
     assert HUMAN_REQUEST.search("je veux parler à un conseiller")
     assert HUMAN_REQUEST.search("bghit nhder m3a chi wa7ed")
     assert not HUMAN_REQUEST.search("je suis agent immobilier")
+
+
+@pytest.mark.parametrize("lang", ["fr-FR", "en-US", "ar-MA", "ary-Arab", "ary-Latn"])
+def test_injection_refusal_is_spoken_in_every_language(lang):
+    """A blocked prompt-injection utterance must still get a short localized spoken answer, never silence."""
+    from src.backend.voice.audiosocket_bridge import injection_refusal
+    text = injection_refusal(lang)
+    assert text and len(text.split()) >= 4
+
+
+@pytest.mark.parametrize("text,n", [("I'll take two", 2), ("bghit jouj", 2), ("نبغي قطعتين", 2), ("J'en prends 3", 3),
+                                    ("le panneau 400W", 1), ("trois unités", 3)])
+def test_quantity_words_are_parsed_without_reading_product_specs(text, n):
+    from src.backend.sales_intel.sales_turn import parse_qty
+    assert parse_qty(text, 50) == n
+
+
+def test_spoken_units_select_the_named_model_not_the_first_panel():
+    """Found on the genuine SIP run: ASR says '400 watts', the catalogue says '400W'."""
+    from src.backend.sales_intel.dialogue_state import DialogueStateTracker
+    cat = [{"id": "a", "sku": "PANEL-300", "name": "Panneau Solaire 300W", "category": "SOLAR", "price_cents": 140000},
+           {"id": "b", "sku": "PANEL-400", "name": "Panneau Solaire 400W", "category": "SOLAR", "price_cents": 180000},
+           {"id": "c", "sku": "INV-5K", "name": "Onduleur Hybride 5kW", "category": "INVERTER", "price_cents": 650000}]
+    tr = DialogueStateTracker(cat)
+    assert [p["id"] for p in tr.match_products("Je cherche le panneau solaire 400 watts.")] == ["b"]
+    assert [p["id"] for p in tr.match_products("un onduleur de 5 kilowatts")] == ["c"]
+    assert len(tr.match_products("j'ai 3 enfants")) == 0
+
+
+@pytest.mark.parametrize("text,amount", [("mon budget est d'environ quatre mille dirhams", "4000"),
+                                         ("budget deux mille cinq cents dh", "2500"), ("my budget is four thousand MAD", "4000")])
+def test_spoken_budget_amounts_are_extracted(text, amount):
+    """Found on the genuine SIP run: ASR returns amounts as words."""
+    from src.backend.sales_intel.dialogue_state import BUDGET, number_words_to_digits
+    assert BUDGET.search(number_words_to_digits(text)).group("amt").strip() == amount
+
+
+def test_number_words_do_not_invent_budgets():
+    from src.backend.sales_intel.dialogue_state import number_words_to_digits
+    assert number_words_to_digits("j'ai trois enfants") == "j'ai trois enfants"
+
+
+def test_power_ratings_are_never_quantities():
+    from src.backend.sales_intel.sales_turn import parse_qty
+    assert parse_qty("le panneau de 50 watts, deux unités", 100) == 2
+    assert parse_qty("un onduleur 5 kilowatts", 100) == 1
