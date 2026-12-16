@@ -2,7 +2,7 @@
 Backend System Configuration & Security Environment Settings.
 """
 from typing import List
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -95,6 +95,27 @@ class Settings(BaseSettings):
     stt_compute_type: str = "int8"
     piper_voices_dir: str = Field(default_factory=lambda: __import__("os").path.join(
         __import__("os").environ.get("LOCALAPPDATA", __import__("os").path.expanduser("~/.local/share")), "sales-ai", "piper-voices"))
+
+    # Commercial speech synthesis (Priority A). ElevenLabs is an external provider: the key is
+    # server-side only (SecretStr, never logged). Piper stays the local fallback.
+    tts_provider: str = "piper"  # piper | elevenlabs
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    elevenlabs_model_id: str = "eleven_v4_turbo"
+    elevenlabs_voice_id: str = ""
+    elevenlabs_voice_map_json: str = ""  # optional {"b2b_sales": "<voice id>", ...}
+    elevenlabs_base_url: str = "https://api.elevenlabs.io"
+    elevenlabs_output_format: str = "pcm_16000"
+    elevenlabs_timeout_seconds: float = Field(default=8.0, gt=0)
+    elevenlabs_max_retries: int = Field(default=1, ge=0, le=3)
+    elevenlabs_max_concurrency: int = Field(default=2, ge=1)
+    elevenlabs_breaker_threshold: int = Field(default=3, ge=1)
+    elevenlabs_breaker_cooldown_seconds: float = Field(default=30.0, gt=0)
+    # Daily (UTC) character quotas; 0 disables the check. Estimated, not provider billing.
+    elevenlabs_tenant_char_quota: int = Field(default=20000, ge=0)
+    elevenlabs_global_char_quota: int = Field(default=100000, ge=0)
+    # Fail-closed: real customer text is only sent to ElevenLabs after the owner has verified the
+    # provider's data-processing, retention and commercial-licence terms and sets this to true.
+    elevenlabs_customer_data_approved: bool = False
 
     # Signs public quote acceptance/rejection links (F-14).
     quote_link_secret: str = Field(default="dev_quote_link_signing_secret_change_in_prod_32b", min_length=32)

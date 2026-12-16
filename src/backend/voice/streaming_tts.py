@@ -20,8 +20,9 @@ from dataclasses import dataclass
 from typing import AsyncIterator, Optional
 
 from src.ai.output_guard import ClaimVerifier, EvidenceEnvelope
-from src.backend.voice.speech_engines import SpeechEngineUnavailableError, TextToSpeechEngine
+from src.backend.voice.speech_engines import SpeechEngineUnavailableError
 from src.backend.voice.speech_normalizer import normalize_for_speech
+from src.backend.voice.tts_providers import DEFAULT_PROFILE, get_speech_service
 
 logger = logging.getLogger("SalesAI.StreamingTTS")
 
@@ -38,6 +39,9 @@ class SynthesizedAudioChunk:
     tts_ms: float
     elapsed_since_start_ms: float
     is_final: bool = False
+    provider: str = "piper"
+    ttfb_ms: Optional[float] = None  # provider time-to-first-byte (NOT end-to-end telephone latency)
+    fallback_reason: Optional[str] = None
 
 
 async def segment_sentences(
@@ -86,7 +90,11 @@ class StreamingTTSSynthesizer:
         language: str = "fr-FR",
         evidence: Optional[EvidenceEnvelope] = None,
         cancel_event: Optional[asyncio.Event] = None,
+        tenant_id: str = "-",
+        profile: str = DEFAULT_PROFILE,
+        synthetic: bool = False,
     ) -> AsyncIterator[SynthesizedAudioChunk]:
+        speech = get_speech_service()
         started = time.perf_counter()
         cancel = cancel_event or asyncio.Event()
         queue: asyncio.Queue[Optional[SynthesizedAudioChunk]] = asyncio.Queue(maxsize=self.max_queue_size)
@@ -123,14 +131,17 @@ class StreamingTTSSynthesizer:
                     spoken_sentence = normalize_for_speech(sentence, language)
                     t_tts0 = time.perf_counter()
                     try:
-                        wav, rate, voice_name = await asyncio.to_thread(
-                            TextToSpeechEngine.synthesize, spoken_sentence, language
+                        # ElevenLabs when approved/available, Piper otherwise; cancelled -> None.
+                        result = await speech.synthesize_async(
+                            spoken_sentence, language, tenant_id=tenant_id, profile=profile,
+                            synthetic=synthetic, cancel_event=cancel,
                         )
                     except SpeechEngineUnavailableError as exc:
                         logger.warning("StreamingTTS engine unavailable on seq=%d: %s", seq, exc)
                         break
-                    if cancel.is_set():
+                    if result is None or cancel.is_set():
                         break
+                    wav, rate, voice_name = result.as_tuple()
                     t_tts = (time.perf_counter() - t_tts0) * 1000.0
                     chunk = SynthesizedAudioChunk(
                         seq=seq,
@@ -140,6 +151,9 @@ class StreamingTTSSynthesizer:
                         voice_name=voice_name,
                         tts_ms=round(t_tts, 1),
                         elapsed_since_start_ms=round((time.perf_counter() - started) * 1000.0, 1),
+                        provider=result.provider,
+                        ttfb_ms=result.ttfb_ms,
+                        fallback_reason=result.fallback_reason,
                     )
                     await queue.put(chunk)
                     seq += 1

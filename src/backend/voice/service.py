@@ -238,7 +238,9 @@ class VoiceSessionService:
         from src.backend.voice.speech_engines import SpeechEngineUnavailableError
         try:
             tts_audio, tts_meta = await asyncio.to_thread(
-                MultilingualVoiceEngine.synthesize_speech, agent_response_text, detected_lang
+                MultilingualVoiceEngine.synthesize_speech, agent_response_text, detected_lang, 16000,
+                tenant_id=tenant_id,
+                profile="manager_copilot" if session.voice_mode == "MANAGER" else "customer_sales_agent",
             )
         except SpeechEngineUnavailableError as exc:
             logger.error(f"TTS unavailable for session {session_id}: {exc}")

@@ -3,7 +3,7 @@
 - **Commercial Integration Branch:** `feat/selia-commercial-production`
 - **Preserved Academic Demo Branch (Untouched):** `feat/academic-mlops-devops` (`aa3d4a1`)
 - **Historical Commercial Remediation Ancestor:** `fix/group-a-p0-remediation` (`5efb963` — direct linear ancestor of `aa3d4a1`)
-- **Last Updated:** 2026-12-13
+- **Last Updated:** 2026-12-16 (Claude Code continuation; previous author: Antigravity/Neon, last checkpoint `c41a398`)
 
 ---
 
@@ -26,6 +26,25 @@
 | **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PLANNED** | Distinguish simulated vs adapter vs sandbox vs live; preserve webhook auth and idempotency. |
 | **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PLANNED** | Load/stress/soak, query plans, pgvector HNSW evaluation, dependency outage, backup/restore drills. |
 | **C15** | Local Production Qualification | **PLANNED** | Full local CI/CD pipeline (`21/21` stages) on combined commercial + academic candidate. |
+
+---
+
+## Continuation Record (2026-12-16)
+
+**State reconciliation (verified, not assumed):** local = remote = `c41a398` on `feat/selia-commercial-production`, clean tree at start. Neon had implemented **none** of the newer requirements: no ElevenLabs code, no Sales Intelligence components (SSI-xx), no Glass UI/refined preview, no new native runtime evidence. Running: Selia PostgreSQL/Redis/MinIO, Asterisk, academic MLOps stack (untouched), unrelated `maintidoc-*` stack; Ollama up with no model resident.
+
+| Priority | Item | Status |
+|---|---|---|
+| A | ElevenLabs adapter, gating, metering, breaker, fallback, barge-in cancel (`tts_providers.py`, 22 tests) | **PASS (hermetic)** |
+| A | Live ElevenLabs validation, synthetic text, `eleven_v4_turbo`, `pcm_16000` | **PASS (bounded, ~700 chars)** — `c03_elevenlabs_live_validation.json` |
+| A | Telephone end-to-end latency with ElevenLabs; native Darija/French/Arabic review | **NOT TESTED** |
+| A | Production activation (`TTS_PROVIDER=elevenlabs`, voice ID, `ELEVENLABS_CUSTOMER_DATA_APPROVED`) | **BLOCKED (owner)** — see `reports/c03-elevenlabs-integration.md` |
+| B | SSI-01…SSI-09 Sales Intelligence | **PLANNED (not started)** |
+| C | Refined Glass UI previews (5 experiences) | **PLANNED** — C08/C09 preview remains pending owner approval |
+| 5 | Android runtime / iOS / macOS | **NOT TESTED / BLOCKED** (no AVD, no Apple hardware) |
+
+**Known flake:** `tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_full_lifecycle` depends on live Ollama; failed once when Ollama was unreachable under host contention, passes 3/3 on rerun.
+**Next executable task:** SSI-01/02 — methodology library + DialogueStateTracker/SalesStrategyEngine over the existing `CustomerVoiceAgent`, then SSI-05 explainable qualification (reuse existing CRM/lead services; no duplicate implementation).
 
 ---
 

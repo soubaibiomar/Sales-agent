@@ -115,23 +115,31 @@ class MultilingualVoiceEngine:
         cls,
         text: str,
         language: str = "fr-FR",
-        sample_rate: int = 16000
+        sample_rate: int = 16000,
+        *,
+        tenant_id: str = "-",
+        profile: str = "customer_sales_agent",
+        synthetic: bool = False,
     ) -> Tuple[AudioChunk, Dict[str, Any]]:
         """
-        Synthesizes speech with a local Piper voice (F-15), resampled to `sample_rate`.
-        Raises SpeechEngineUnavailableError when the engine/voice is missing.
+        Synthesizes speech through the provider router (ElevenLabs when selected and approved,
+        local Piper otherwise), resampled to `sample_rate`. Raises SpeechEngineUnavailableError when the engine/voice is missing.
         """
-        from src.backend.voice.speech_engines import TextToSpeechEngine, APPROXIMATE_VOICES, pcm16_to_float32
+        from src.backend.voice.speech_engines import APPROXIMATE_VOICES, pcm16_to_float32
+        from src.backend.voice.tts_providers import get_speech_service
         import numpy as np
         lang = language if language in cls.SUPPORTED_LANGUAGES else "fr-FR"
-        pcm, native_rate, voice_name = TextToSpeechEngine.synthesize(text, lang)
+        synth = get_speech_service().synthesize(text, lang, tenant_id=tenant_id, profile=profile, synthetic=synthetic)
+        pcm, native_rate, voice_name = synth.as_tuple()
         if native_rate != sample_rate:
             audio = pcm16_to_float32(pcm, native_rate, target_rate=sample_rate)
             pcm = (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes()
         audio_chunk = AudioChunk(pcm, sample_rate=sample_rate)
         metadata = {
             "language": lang,
-            "tts_engine": f"Piper ({voice_name})",
+            "tts_engine": f"{'ElevenLabs' if synth.provider == 'elevenlabs' else 'Piper'} ({voice_name})",
+            "tts_provider": synth.provider,
+            "tts_fallback_reason": synth.fallback_reason,
             "is_verified": cls.SUPPORTED_LANGUAGES[lang]["verified"],
             "pronunciation_approximate": lang in APPROXIMATE_VOICES,
             "duration_ms": int(audio_chunk.duration_ms),

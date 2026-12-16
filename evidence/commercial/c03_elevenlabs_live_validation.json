@@ -1,0 +1,115 @@
+{
+ "generated_at_utc": "2026-12-16T10:01:35Z",
+ "scope": "Bounded live validation, synthetic text only, ElevenLabs HTTP streaming via SpeechSynthesisService",
+ "provider_model": "eleven_v4_turbo",
+ "output_format": "pcm_16000",
+ "voice": "premade (Bella) - used for this process only",
+ "key_permissions": "valid; missing user_read (subscription/credits not readable); models_read & voices_read OK",
+ "latency_note": "provider inference/TTFB measured from this laptop; NOT end-to-end telephone latency",
+ "single_calls": [
+  {
+   "lang": "fr-FR",
+   "chars": 30,
+   "provider": "elevenlabs",
+   "fallback": null,
+   "ttfb_ms": 268.8,
+   "total_ms": 638.9,
+   "audio_ms": 2240,
+   "rate": 16000,
+   "approx": false
+  },
+  {
+   "lang": "en-US",
+   "chars": 22,
+   "provider": "elevenlabs",
+   "fallback": null,
+   "ttfb_ms": 149.1,
+   "total_ms": 387.6,
+   "audio_ms": 1680,
+   "rate": 16000,
+   "approx": false
+  },
+  {
+   "lang": "ar-MA",
+   "chars": 18,
+   "provider": "elevenlabs",
+   "fallback": null,
+   "ttfb_ms": 167.6,
+   "total_ms": 438.1,
+   "audio_ms": 2240,
+   "rate": 16000,
+   "approx": false
+  },
+  {
+   "lang": "ary-Arab",
+   "chars": 29,
+   "provider": "elevenlabs",
+   "fallback": null,
+   "ttfb_ms": 174.2,
+   "total_ms": 535.8,
+   "audio_ms": 2480,
+   "rate": 16000,
+   "approx": true
+  },
+  {
+   "lang": "fr-FR",
+   "chars": 33,
+   "provider": "elevenlabs",
+   "fallback": null,
+   "ttfb_ms": 250.2,
+   "total_ms": 604.2,
+   "audio_ms": 3040,
+   "rate": 16000,
+   "approx": false
+  }
+ ],
+ "data_gate_non_synthetic": {
+  "provider": "piper",
+  "fallback_reason": "data_processing_not_approved"
+ },
+ "streaming_pipeline": [
+  {
+   "seq": 0,
+   "provider": "elevenlabs",
+   "ttfb_ms": 357.7,
+   "tts_ms": 688.9,
+   "since_start_ms": 689.0,
+   "spoken": "Bonjour et bienvenue chez Selia."
+  },
+  {
+   "seq": 1,
+   "provider": "elevenlabs",
+   "ttfb_ms": 328.1,
+   "tts_ms": 1015.7,
+   "since_start_ms": 1704.9,
+   "spoken": "Je dois vérifier ces informations commerciales auprès de not"
+  },
+  {
+   "seq": 2,
+   "provider": "elevenlabs",
+   "ttfb_ms": 283.1,
+   "tts_ms": 346.1,
+   "since_start_ms": 2051.0,
+   "spoken": "Puis-je vous aider ?"
+  }
+ ],
+ "barge_in_chunks_after_cancel": 1,
+ "usage_estimated": {
+  "day_utc": "2026-12-16",
+  "tenants": {
+   "synthetic-tenant": {
+    "requests": 9,
+    "chars": 315,
+    "audio_ms": 22320.0,
+    "estimated_credits": 157.5,
+    "errors": 0,
+    "reserved_chars": 0
+   }
+  },
+  "fallbacks": {
+   "data_processing_not_approved": 1
+  },
+  "cost_basis": "ESTIMATED credits = chars x published model multiplier; actual provider charges are not observable with this key"
+ },
+ "darija": "Arabic-script Darija sent as language_code=ar; flagged pronunciation_approximate; native-speaker review NOT DONE"
+}

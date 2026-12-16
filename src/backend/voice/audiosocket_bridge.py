@@ -400,7 +400,7 @@ def build_selia_audiosocket_turn_handler(
     from src.backend.core.database import AsyncSessionLocal
     from src.backend.voice.customer_agent import CustomerVoiceAgent
     from src.backend.voice.service import VoiceSessionService
-    from src.backend.voice.speech_engines import SpeechToTextEngine, TextToSpeechEngine
+    from src.backend.voice.speech_engines import SpeechToTextEngine, resample_pcm16
     from src.backend.voice.streaming_tts import StreamingTTSSynthesizer
 
     factory = session_factory or AsyncSessionLocal
@@ -444,7 +444,7 @@ def build_selia_audiosocket_turn_handler(
             yield reply_text
 
         pcm_chunks = bytearray()
-        out_rate = 22050
+        out_rate = 0  # fixed by the first chunk; a provider fallback mid-reply is resampled to it
         async for ch in synth.stream_audio(
             _verified_tokens(),
             language=tr.language or language,
@@ -452,11 +452,14 @@ def build_selia_audiosocket_turn_handler(
                 tenant_id=tenant_id,
                 verified_prices=dict(turn_res.get("verified_prices") or {}),
             ),
+            tenant_id=tenant_id,
+            profile="customer_sales_agent",
         ):
-            out_rate = ch.sample_rate
+            if not out_rate:
+                out_rate = ch.sample_rate
             pcm = ch.wav_bytes[44:] if ch.wav_bytes[:4] == b"RIFF" else ch.wav_bytes
-            pcm_chunks.extend(pcm)
-        return bytes(pcm_chunks), out_rate
+            pcm_chunks.extend(resample_pcm16(pcm, ch.sample_rate, out_rate))
+        return bytes(pcm_chunks), out_rate or 16000
 
     return _handler
 
