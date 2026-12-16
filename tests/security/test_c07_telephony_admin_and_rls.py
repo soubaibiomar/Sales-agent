@@ -14,6 +14,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
+
+from tests.pg_target import PG_TARGET
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -141,7 +143,7 @@ def test_postgres_rls_enforces_tenant_isolation_on_telephony_configs():
     """Real PostgreSQL 16 FORCE RLS test under least-privileged sales_app_user."""
     import psycopg
 
-    admin_dsn = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
+    admin_dsn = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
 
     t_a = f"pg-tel-a-{uuid.uuid4().hex[:8]}"
     t_b = f"pg-tel-b-{uuid.uuid4().hex[:8]}"

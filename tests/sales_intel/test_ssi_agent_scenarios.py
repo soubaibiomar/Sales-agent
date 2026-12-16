@@ -70,6 +70,7 @@ class Call:
             async def _no_llm(*a, **k):
                 raise RuntimeError("LLM stubbed in hermetic scenarios")
             agent.supervisor.handle_turn = _no_llm
+            agent.sales_llm = _no_llm  # hermetic: the responder must fall back deterministically
             r = await agent.process_turn(self.sid, text, is_caller_verified=verified, language=self.language, caller_id=self.caller)
             await db.commit()
         self.results.append(r)
@@ -166,7 +167,9 @@ async def test_s05b_opt_out_blocks_follow_up_and_marks_do_not_contact():
         await c.end()
         async with f() as db:
             lead = (await db.execute(select(Lead).where(Lead.tenant_id == t))).scalar_one()
-            assert json.loads(lead.metadata_json)["do_not_contact"] is True and lead.status == "DISQUALIFIED"
+            meta = json.loads(lead.metadata_json)
+            assert meta["do_not_contact"] is True and meta["contact_permission"] == "DENIED"
+            assert lead.status != "DISQUALIFIED"   # opt-out != disqualification (SSI-05 integrity)
             assert (await db.execute(select(func.count()).select_from(Activity))).scalar_one() == 0
 
 

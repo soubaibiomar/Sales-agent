@@ -65,8 +65,14 @@ def _lang(language: str) -> str:
 
 
 class SalesStrategyEngine:
-    def __init__(self, playbook_id: str = "b2c_retail") -> None:
-        self.playbook = PLAYBOOKS[playbook_id]
+    def __init__(self, playbook_id: str = "b2c_retail", config: Optional[Dict[str, Any]] = None) -> None:
+        from src.backend.sales_intel.playbook_store import PERMITTED_ACTIONS, effective_playbook
+        self.playbook = effective_playbook(playbook_id, config)
+        self.config = config or {}
+        self.permitted = set(self.config.get("permitted_actions") or PERMITTED_ACTIONS)
+
+    def permits(self, action: str) -> bool:
+        return action in self.permitted
 
     def _allowed(self, technique: str) -> str:
         return technique if technique in self.playbook.techniques else "oars"
@@ -272,6 +278,46 @@ T = {
         "ary": "تسجلات، غادي يتاصل بيك مستشار تجاري على هاد الموضوع. شكراً!",
         "aryl": "Tsjjlat, ghadi ytassel bik moustachar. Chokran!"},
 }
+T.update({
+    "close_via_advisor": {
+        "fr": "Avec plaisir. Un conseiller commercial vous recontactera pour finaliser votre demande. Cela vous convient ?",
+        "en": "Happy to help. A sales advisor will get back to you to finalise your request. Does that work for you?",
+        "ar": "بكل سرور. سيتواصل معك مستشار تجاري لإتمام طلبك. هل يناسبك ذلك؟",
+        "ary": "مرحبا. غادي يتاصل بيك مستشار تجاري باش يكمل معاك الطلب. واخا؟",
+        "aryl": "Mar7ba. Ghadi ytassel bik moustachar bach ykemmel m3ak talab. Wakha?"},
+    "discount_no_review": {
+        "fr": "Je ne peux pas accorder de remise : nos tarifs sont fixés par notre système de prix. Je peux en revanche vous aider à trouver l'option la mieux adaptée à votre budget.",
+        "en": "I can't grant a discount: our prices are set by our pricing system. I can help you find the option that best fits your budget, though.",
+        "ar": "لا يمكنني منح تخفيض، فالأسعار يحددها نظام التسعير. لكن يمكنني مساعدتك في إيجاد الخيار الأنسب لميزانيتك.",
+        "ary": "ما نقدرش نعطيك تخفيض، الأثمنة كيحددها النظام. ولكن نقدر نعاونك تلقى الحاجة اللي مناسبة للميزانية ديالك.",
+        "aryl": "Ma n9derch n3tik takhfid, l2atmina kay7eddha nidam. Walakin n9der n3awnek tl9a l7aja li mnasba l budget dyalek."},
+    "clarify": {
+        "fr": "{ack} Pour être sûr de bien vous aider, pouvez-vous me dire ce que vous recherchez exactement ?",
+        "en": "{ack} To make sure I help you properly, could you tell me exactly what you're looking for?",
+        "ar": "{ack} لأتأكد من مساعدتك بشكل صحيح، هل يمكنك أن تخبرني بما تبحث عنه بالضبط؟",
+        "ary": "{ack} باش نعاونك مزيان، قول ليا شنو كتقلب عليه بالضبط؟",
+        "aryl": "{ack} Bach n3awnek mzyan, gol lia chno kat9elleb 3lih b dabt?"},
+    "listening": {
+        "fr": "Bien sûr, je vous écoute.", "en": "Of course, go ahead, I'm listening.",
+        "ar": "بالتأكيد، أنا أستمع إليك.", "ary": "أكيد، تفضل، كنسمع ليك.", "aryl": "Akid, tfddel, kansme3 lik."},
+    "incomplete": {
+        "fr": "Je vous écoute, prenez votre temps.", "en": "I'm listening, take your time.",
+        "ar": "أنا أستمع إليك، خذ وقتك.", "ary": "كنسمع ليك، خود الوقت ديالك.", "aryl": "Kansme3 lik, khoud l waqt dyalek."},
+    "repeat_prefix": {"fr": "Je répète : ", "en": "Let me repeat: ", "ar": "أعيد: ", "ary": "نعاود: ", "aryl": "N3awed: "},
+    "greeting": {
+        "fr": "Bonjour, ici {agent}, l'assistante commerciale de {company}. Comment puis-je vous aider ?",
+        "en": "Hello, this is {agent}, the sales assistant of {company}. How can I help you?",
+        "ar": "مرحباً، معك {agent}، المساعدة التجارية لـ{company}. كيف يمكنني مساعدتك؟",
+        "ary": "السلام، معاك {agent}، المساعدة التجارية ديال {company}. كيفاش نقدر نعاونك؟",
+        "aryl": "Salam, m3ak {agent}, l'assistante commerciale dyal {company}. Kifach n9der n3awnek?"},
+    "possible_rejection_check": {
+        "fr": "{ack} Si je comprends bien, ce n'est pas le bon moment ou cela ne vous intéresse pas ? Je respecte votre choix.",
+        "en": "{ack} If I understand correctly, this isn't of interest right now? I'll respect your choice.",
+        "ar": "{ack} إذا فهمت جيداً، هذا لا يهمك حالياً؟ أحترم اختيارك.",
+        "ary": "{ack} إلى فهمتك مزيان، هادشي ما كيهمكش دابا؟ كنحترم الاختيار ديالك.",
+        "aryl": "{ack} Ila fhemtek mzyan, hadchi ma kayhemmekch daba? Kan7tarm ikhtiyar dyalek."},
+})
+
 PREF = {"WHATSAPP": {"fr": " par WhatsApp", "en": " via WhatsApp"}, "EMAIL": {"fr": " par e-mail", "en": " by email"},
         "SMS": {"fr": " par SMS", "en": " by SMS"}, "PHONE": {"fr": " par téléphone", "en": " by phone"}}
 

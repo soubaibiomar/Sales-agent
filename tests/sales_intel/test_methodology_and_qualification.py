@@ -34,12 +34,14 @@ def test_signal_without_evidence_is_ignored():
     assert "purchasing_intent" in r.missing and r.purchasing_intent is None
 
 
-def test_rejection_and_opt_out_disqualify_regardless_of_score():
+def test_rejection_disqualifies_but_opt_out_only_blocks_contact():
     eng = ProspectQualificationEngine()
     sig = {d: S(1.0) for d in PLAYBOOKS["b2c_retail"].weights}
     assert eng.qualify("b2c_retail", sig, explicit_rejection=True).temperature == "DISQUALIFIED"
     r = eng.qualify("b2c_retail", sig, contact_permission="DENIED")
-    assert r.temperature == "DISQUALIFIED" and r.contact_permission == "DENIED"
+    # opt-out withdraws contact permission; evidenced intent and qualification are kept (SSI-05 integrity)
+    assert r.temperature == "HOT" and r.purchasing_intent == 1.0 and r.contact_permission == "DENIED"
+    assert r.follow_up_allowed is False and "no follow-up" in r.explanation
 
 
 def test_protected_or_out_of_scope_inputs_are_rejected():

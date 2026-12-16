@@ -1905,3 +1905,34 @@ class TenantTelephonyConfig(Base):
     updated_by = Column(String(36), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TenantSalesPlaybook(Base):
+    """SSI-04: one row per tenant playbook key; points at the active immutable version."""
+    __tablename__ = "tenant_sales_playbooks"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    playbook_key = Column(String(40), nullable=False)
+    active_version = Column(Integer, nullable=False, default=1)
+    is_default = Column(Boolean, nullable=False, default=False)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    __table_args__ = (UniqueConstraint("tenant_id", "playbook_key", name="uq_sales_playbook_tenant_key"),)
+
+
+class TenantSalesPlaybookVersion(Base):
+    """SSI-04: append-only version history of a tenant playbook configuration."""
+    __tablename__ = "tenant_sales_playbook_versions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    playbook_key = Column(String(40), nullable=False)
+    version = Column(Integer, nullable=False)
+    config_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False)
+    config_sha256 = Column(String(64), nullable=False)
+    change_note = Column(String(300), nullable=True)
+    created_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    __table_args__ = (UniqueConstraint("tenant_id", "playbook_key", "version", name="uq_sales_playbook_version"),)

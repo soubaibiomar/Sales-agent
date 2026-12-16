@@ -25,6 +25,7 @@ STATE_VERSION = 1
 MAX_EVIDENCE = 3
 MAX_LIST = 8
 MAX_EXCERPT = 120
+HISTORY_MAX = 6  # bounded recent turns (redacted) for conversational continuity
 
 EXPLICIT, INFERRED, UNKNOWN = "EXPLICIT", "INFERRED", "UNKNOWN"
 
@@ -51,21 +52,29 @@ INTEREST = _rx(r"\bint[ée]ress[ée]e?s?\b", r"\binterested\b", r"\bça m'int[é
                r"مهتم", r"كيعجبني")
 HESITATION = _rx(r"\bje (?:ne )?sais pas\b", r"\bj'?h[ée]site\b", r"\bje dois r[ée]fl[ée]chir\b", r"\bje vais r[ée]fl[ée]chir\b",
                  r"\bnot sure\b", r"\bi'?m not sure\b", r"\bi need to think\b", r"\bundecided\b", r"\bma3reftch\b",
+                 r"\bje vais voir\b", r"\bon verra\b", r"\bpeut-[êe]tre\b", r"\bje ne suis pas s[ûu]r", r"\blet me think\b",
+                 r"\bmaybe\b", r"\bnchouf\b", r"\bghadi nfekker\b", r"\bmam9tane3ch\b", r"نشوف", r"نفكر",
                  r"\bmazal ma\b", r"ما عرفتش", r"مازال ما", r"لست متأكد")
 REJECTION = _rx(r"\bpas int[ée]ress[ée]e?\b", r"\bnot interested\b", r"\bno thanks?,? not\b", r"\bça ne m'int[ée]resse pas\b",
-                r"\bje ne veux pas\b", r"\bma bghitch\b", r"\bmabghitch\b", r"ما بغيتش", r"لست مهتم", r"لا أريد")
+                r"\bje ne veux pas\b", r"\bma bghitch\b", r"\bmabghitch\b", r"ما بغيتش", r"لست مهتم", r"لا أريد",
+                r"\bça ne m'int[ée]resse plus\b", r"\bno,? thank you\b", r"\bnon merci\b", r"\blaissez tomber\b",
+                r"\bmakayhemmnich\b", r"ما كيهمنيش")
 OPT_OUT = _rx(r"\bne m'appelez plus\b", r"\bne plus m'appeler\b", r"\bretirez mon num[ée]ro\b", r"\bstop calling\b",
               r"\bdon'?t call me\b", r"\bdo not call\b", r"\bunsubscribe\b", r"\bd[ée]sinscri", r"\bma t3awdoch t3ytou\b",
               r"ما تعاودوش تعيطو", r"لا تتصلوا")
 CONSENT = _rx(r"\bvous pouvez me rappeler\b", r"\brappelez[- ]moi\b", r"\bcall me back\b", r"\byou can call me\b",
               r"\b3iyet liya\b", r"عيط ليا", r"اتصل بي")
 PRICE_OBJ = _rx(r"\btrop cher\b", r"\bc'est cher\b", r"\bhors de (?:mon )?budget\b", r"\btoo expensive\b", r"\bexpensive\b",
-                r"\btoo much\b", r"\bghali\b", r"غالي", r"باهظ")
+                r"\btoo much\b", r"\bghali\b", r"غالي", r"باهظ", r"\bau[- ]dessus de (?:mes|nos) moyens\b",
+                r"\bpas dans (?:mon|notre) budget\b", r"\bout of (?:my|our) budget\b", r"\bcan'?t afford\b",
+                r"\bun peu (?:cher|sal[ée])\b", r"\bc'est beaucoup\b", r"\bma3andich had taman\b", r"\bbzaf 3lia\b", r"بزاف عليا")
 TIMING_OBJ = _rx(r"\bpas maintenant\b", r"\bpas le moment\b", r"\bnot now\b", r"\bmachi daba\b", r"ماشي دابا")
 TRUST_OBJ = _rx(r"\bpas confiance\b", r"\bgarantie\b", r"\bwarranty\b", r"\bfiable\b", r"\breliable\b", r"ضمان")
 COMPETITOR_OBJ = _rx(r"\bmoins cher ailleurs\b", r"\bconcurrent\b", r"\bcheaper elsewhere\b", r"\bcompetitor\b")
 AUTHORITY_OBJ = _rx(r"\bje dois (?:demander|voir) (?:à|avec) (?:mon|ma)\b", r"\bneed to (?:check|ask) (?:with )?my\b",
-                    r"\bmon (?:patron|directeur|associ[ée]|mari|chef)\b", r"\bmy (?:boss|manager|partner)\b", r"خاصني نشاور")
+                    r"\bmon (?:patron|directeur|associ[ée]|mari|chef)\b", r"\bmy (?:boss|manager|partner)\b", r"خاصني نشاور",
+                    r"\bma (?:femme|[ée]pouse)\b", r"\bmy (?:wife|husband)\b", r"\bj'en parle (?:à|avec)\b",
+                    r"\bkhassni nchawer\b", r"\bm3a mrati\b")
 ACCEPT = _rx(r"\bça me va\b", r"\bd'accord\b", r"\bparfait\b", r"\bok(?:ay)?\b", r"\bthat works\b", r"\bsounds good\b",
              r"\bmezyan\b", r"\bwakha\b", r"مزيان", r"واخا", r"موافق")
 DISCOUNT = _rx(r"\bremise\b", r"\br[ée]duction\b", r"\brabais\b", r"\bdiscount\b", r"\bpromo(?:tion)?\b", r"\bmeilleur prix\b",
@@ -75,6 +84,7 @@ NEED = re.compile(r"(?:j'ai besoin d[e'u]?|je cherche|nous cherchons|on cherche|
 OBJECTIVE = re.compile(r"(?:pour|for|bach|باش|من أجل)\s+(?P<why>[^.,;!?]{4,60})", re.IGNORECASE)
 BUDGET = re.compile(r"(?:budget|max(?:imum)?|pas plus de|no more than|up to|jusqu'?à|f had|ميزانية)\D{0,20}?"
                     r"(?P<amt>\d[\d\s.,]{1,12})\s*(?P<k>k\b|mille)?\s*(?:dh|dhs|mad|dirhams?|درهم)?", re.IGNORECASE)
+AMOUNT_ANY = re.compile(r"(?P<amt>\d[\d\s.,]{0,12})\s*(?P<k>k\b|mille)?", re.IGNORECASE)
 AMOUNT_CCY = re.compile(r"(?P<amt>\d[\d\s.,]{1,12})\s*(?P<k>k\b|mille)?\s*(?:dh|dhs|mad|dirhams?|درهم)", re.IGNORECASE)
 TIMELINE = [
     ("IMMEDIATE", _rx(r"\baujourd'?hui\b", r"\bimm[ée]diatement\b", r"\burgent\b", r"\basap\b", r"\btoday\b", r"\bright now\b",
@@ -128,7 +138,7 @@ def new_state(tenant_id: str, session_id: str, playbook_id: str = "b2c_retail") 
                   for s in SCALAR_SLOTS},
         "lists": {l: [] for l in LIST_SLOTS},
         "flags": {"explicit_rejection": False, "opt_out": False, "discount_requested": False, "comparison_requested": False,
-                  "uncertain": False, "handoff": False},
+                  "uncertain": False, "handoff": False, "possible_rejection": None},
         "asked": {},          # slot -> last turn the agent asked about it (prevents repetitive questions)
         "last_ack": None,     # last acknowledgement template id (prevents repetitive acknowledgements)
         "strategy_log": [],   # bounded list of {turn, technique, action}
@@ -201,6 +211,9 @@ class DialogueStateTracker:
         ev = _ev(turn, text)
         correction = bool(CORRECTION.search(text))
         delta: List[str] = []
+        if text.strip():
+            state.setdefault("history", []).append({"role": "customer", "turn": turn, "text": _excerpt(text)[:160]})
+            del state["history"][:-HISTORY_MAX]
         fl = state["flags"]
 
         if OPT_OUT.search(text):
@@ -297,6 +310,8 @@ class DialogueStateTracker:
             objection = "TRUST"
         if objection:
             opened = [o for o in state["lists"]["objections"] if o["value"] == objection and not o.get("resolved")]
+            for o in opened:
+                o.pop("provisional", None)  # rule evidence confirms a model-suspected concern
             if opened:
                 opened[0]["evidence"] = (opened[0]["evidence"] + [ev])[-MAX_EVIDENCE:]
             else:
@@ -315,6 +330,75 @@ class DialogueStateTracker:
         self._advance_stage(state)
         return {"turn": turn, "changes": delta, "correction": correction}
 
+    # ------------------------------------------------------------ hybrid (semantic) extraction
+    def merge_semantic(self, state: Dict[str, Any], ext: Optional[Dict[str, Any]], redacted_text: str) -> List[str]:
+        """Merges the LLM's structured reading of the customer's turn (same call as the reply).
+
+        Advisory only: accepted when its evidence quote occurs in the redacted customer text;
+        fills UNKNOWN slots as INFERRED (source LLM), never overrides EXPLICIT rule values except
+        an evidenced correction, never ends the call or changes contact permission."""
+        stats = state.setdefault("semantic", {"accepted": 0, "rejected": 0, "fields": {}})
+        if not ext:
+            return []
+        norm = lambda x: " ".join(re.sub(r"[^\w]+", " ", (x or "").lower()).split())  # noqa: E731
+        quote, text = norm(ext.get("evidence")), norm(redacted_text)
+        if len(quote) < 2 or quote not in text:
+            stats["rejected"] += 1
+            return ["semantic_rejected:evidence_not_in_utterance"]
+        stats["accepted"] += 1
+        turn = state["turn"]
+        ev = {"turn": turn, "excerpt": _excerpt(ext.get("evidence") or ""), "source": "LLM"}
+        sl, li, out = state["slots"], state["lists"], []
+
+        def bump(f: str) -> None:
+            stats["fields"][f] = stats["fields"].get(f, 0) + 1
+            out.append(f"semantic:{f}")
+
+        for need in (ext.get("needs") or [])[:3]:
+            n = " ".join(str(need).lower().split())[:60]
+            if len(n) >= 3 and not any(n in x["value"] or x["value"] in n for x in li["needs"]):
+                if self._add(state, "needs", {"value": n, "status": INFERRED, "source": "LLM", "evidence": [ev]}):
+                    bump("need")
+        b = ext.get("budget_mad")
+        if isinstance(b, int) and 0 < b < 100_000_000:
+            amounts = [a for m in AMOUNT_ANY.finditer(redacted_text) for a in [_parse_amount(m.group("amt"), m.group("k"))] if a]
+            correction = ext.get("intent") == "CORRECTION"
+            same = (sl["budget"]["value"] or {}).get("amount") == b
+            if b in amounts and not same and (sl["budget"]["status"] == UNKNOWN or correction):
+                self._set(state, "budget", {"amount": b, "currency": "MAD"}, INFERRED, ev, correction)
+                bump("budget")
+        tl = ext.get("timeline")
+        if tl in ("IMMEDIATE", "SHORT", "MEDIUM", "LONG") and sl["timeline"]["status"] == UNKNOWN:
+            self._set(state, "timeline", tl, INFERRED, ev, False)
+            bump("timeline")
+        obj = ext.get("objection")
+        if obj in ("PRICE", "TIMING", "TRUST", "COMPETITOR", "AUTHORITY") and \
+                not any(o["value"] == obj and not o.get("resolved") for o in li["objections"]):
+            # provisional: reported as a possible concern, never drives the stage, score or response
+            li["objections"].append({"value": obj, "resolved": False, "evidence": [ev], "turn": turn, "source": "LLM",
+                                     "provisional": True})
+            del li["objections"][:-MAX_LIST]
+            bump("objection")
+        sig = ext.get("buying_signal")
+        pi = sl["purchasing_intent"]
+        if sig == "INTEREST" and pi["status"] == UNKNOWN:
+            self._set(state, "purchasing_intent", 0.6, INFERRED, ev, False)
+            bump("interest")
+        elif sig == "HESITATION" and pi["status"] == UNKNOWN:
+            self._set(state, "purchasing_intent", 0.4, INFERRED, ev, False)
+            state["flags"]["uncertain"] = True
+            bump("hesitation")
+        elif sig == "EXPLICIT_BUY" and (pi["value"] or 0) < 0.8:
+            # 0.8, not 0.9: a semantic reading alone never triggers the closing flow.
+            self._set(state, "purchasing_intent", 0.8, INFERRED, ev, False)
+            self._add(state, "purchasing_signals", {"value": f"llm_buy@{turn}", "kind": "INFERRED_BUY", "evidence": [ev]})
+            bump("buy")
+        elif sig == "REJECTION" and not state["flags"]["explicit_rejection"]:
+            state["flags"]["possible_rejection"] = turn  # confirmed with the customer next turn, never assumed
+            bump("possible_rejection")
+        self._advance_stage(state)
+        return out
+
     def record_agent_turn(self, state: Dict[str, Any], result: Dict[str, Any], *, technique: str, action: str,
                           recommended: Iterable[Dict[str, Any]] = ()) -> None:
         turn = state["turn"]
@@ -330,6 +414,10 @@ class DialogueStateTracker:
             state["flags"]["handoff"] = True
             state["stage"] = "HANDOFF"
         state["strategy_log"] = (state["strategy_log"] + [{"turn": turn, "technique": technique, "action": action}])[-12:]
+        reply = (result.get("agent_response") or "").strip()
+        if reply:
+            state.setdefault("history", []).append({"role": "agent", "turn": turn, "text": _excerpt(reply)[:160]})
+            del state["history"][:-HISTORY_MAX]
 
     @staticmethod
     def _advance_stage(state: Dict[str, Any]) -> None:
@@ -342,7 +430,7 @@ class DialogueStateTracker:
             stage = "CLOSING"
         elif fl["discount_requested"]:
             stage = "NEGOTIATION"
-        elif any(not o.get("resolved") for o in li["objections"]):
+        elif any(not o.get("resolved") and not o.get("provisional") for o in li["objections"]):
             stage = "OBJECTION_HANDLING"
         elif sl["agreed_next_action"]["value"] in ("CALLBACK", "SEND_QUOTE"):
             stage = "FOLLOW_UP"
@@ -370,7 +458,7 @@ def qualification_inputs(state: Dict[str, Any], catalog_prices: Dict[str, int]) 
         sig["purchasing_intent"] = Signal(float(pi["value"]), evs(pi["evidence"]))
     if li["needs"]:
         sig["need"] = Signal(0.8, evs(e for n in li["needs"] for e in n["evidence"]))
-    open_price = [o for o in li["objections"] if o["value"] == "PRICE" and not o.get("resolved")]
+    open_price = [o for o in li["objections"] if o["value"] == "PRICE" and not o.get("resolved") and not o.get("provisional")]
     if sl["budget"]["status"] != UNKNOWN and sl["budget"]["evidence"]:
         prices = [catalog_prices[p["value"]] for p in li["product_interests"] if p["value"] in catalog_prices]
         budget_cents = sl["budget"]["value"]["amount"] * 100

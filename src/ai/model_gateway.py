@@ -121,6 +121,8 @@ class ModelGatewayRequest(BaseModel):
     # defers background reasoning behind interactive traffic. Was silently dropped before.
     channel: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
+    # Optional JSON Schema for schema-constrained generation (Ollama `format`).
+    response_format: Optional[Dict[str, Any]] = None
 
 
 class ModelGatewayResponse(BaseModel):
@@ -137,6 +139,8 @@ class ModelGatewayResponse(BaseModel):
     pii_redacted_count: int
     status: str  # SUCCESS, FALLBACK, BLOCKED, ERROR, BUSY, DEFERRED, UNAVAILABLE_HANDOFF
     error_message: Optional[str] = None
+    # Provider phase timings (load / prompt eval / generation) when the provider reports them.
+    metrics: Dict[str, Any] = Field(default_factory=dict)
 
     @property
     def text(self) -> str:
@@ -209,6 +213,7 @@ class ModelGateway:
         provider_name = "ollama"
         result_content = ""
         ttft_ms = 0.0
+        metrics: Dict[str, Any] = {}
         status = "SUCCESS"
         error_msg = None
 
@@ -223,7 +228,8 @@ class ModelGateway:
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
                 channel=req.channel,
-                timeout=timeout_sec
+                timeout=timeout_sec,
+                **({"response_format": req.response_format} if req.response_format else {}),
             )
             result_content = gen_res.get("content", "")
             metrics = gen_res.get("metrics", {})
@@ -341,7 +347,8 @@ class ModelGateway:
             estimated_cost_usd=cost_usd,
             pii_redacted_count=pii_count,
             status=status,
-            error_message=error_msg
+            error_message=error_msg,
+            metrics={k: v for k, v in (metrics or {}).items() if isinstance(v, (int, float, str, bool)) or v is None},
         )
 
 

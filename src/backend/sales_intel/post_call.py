@@ -69,9 +69,9 @@ def build_report(state: Dict[str, Any], end_reason: str, qualification: Dict[str
     open_obj = [o["value"] for o in li["objections"] if not o.get("resolved")]
     resolved = [o["value"] for o in li["objections"] if o.get("resolved")]
     next_action = sl["agreed_next_action"]["value"]
-    if fl["opt_out"]:
-        outcome, follow = "OPTED_OUT", "None: the customer withdrew contact permission."
-    elif fl["explicit_rejection"]:
+    # Contact permission and commercial outcome are reported separately: an opt-out blocks follow-up
+    # but does not rewrite what was commercially established (quote, intent, qualification).
+    if fl["explicit_rejection"]:
         outcome, follow = "DECLINED", "None scheduled; respect the explicit rejection."
     elif transactions:
         outcome, follow = "QUOTE_ISSUED", "Check quote acceptance before its expiry; do not mark as won until paid/accepted."
@@ -82,6 +82,9 @@ def build_report(state: Dict[str, Any], end_reason: str, qualification: Dict[str
     else:
         outcome = "NO_DECISION"
         follow = ("Ask about: " + ", ".join(qualification.get("missing") or [])) if qualification.get("missing") else "Nurture."
+    contact_status = "OPTED_OUT" if fl["opt_out"] else (sl["contact_permission"]["value"] or "UNKNOWN")
+    if fl["opt_out"]:
+        follow = "None: the customer withdrew contact permission (do not contact)."
     parts = [f"Call {end_reason.lower()} after {state['turn']} customer turn(s)"]
     if needs:
         parts.append("needs: " + "; ".join(needs[:3]))
@@ -90,10 +93,13 @@ def build_report(state: Dict[str, Any], end_reason: str, qualification: Dict[str
     if open_obj or resolved:
         parts.append(f"objections open={open_obj or '-'} resolved={resolved or '-'}")
     parts.append(f"outcome: {outcome}")
+    if fl["opt_out"]:
+        parts.append("contact: OPTED_OUT")
     return {
         "report_version": REPORT_VERSION, "end_reason": end_reason, "generated_at": _utc().isoformat(),
         "summary": ". ".join(parts) + ".", "summary_method": "DETERMINISTIC_FROM_STATE",
-        "commercial_outcome": outcome, "customer_requirements": needs,
+        "commercial_outcome": outcome, "contact_status": contact_status, "follow_up_allowed": not fl["opt_out"],
+        "customer_requirements": needs,
         "customer_objective": sl["customer_objective"]["value"], "products_discussed": [p for p in products if p],
         "objections": {"open": open_obj, "resolved": resolved},
         "purchasing_signals": [{"kind": s.get("kind"), "turn": (s.get("evidence") or [{}])[0].get("turn")} for s in li["purchasing_signals"]],
@@ -150,9 +156,13 @@ async def step_persist_crm(ctx: Dict[str, Any], db: AsyncSession) -> Dict[str, A
         await db.flush()
         return {"lead_id": None, "activity_id": None, "reason": "no caller identifier: report stored, no lead created"}
 
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        # Serialise lead upsert per (tenant, caller): concurrent call ends must not create duplicate leads.
+        from sqlalchemy import text as _text
+        await db.execute(_text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"lead:{tenant}:{contact}"})
     lead = (await db.execute(select(Lead).where(and_(Lead.tenant_id == tenant, Lead.phone == contact,
                                                      Lead.status != "CONVERTED")))).scalars().first()
-    opted_out = report["commercial_outcome"] == "OPTED_OUT"
+    opted_out = report.get("contact_status") == "OPTED_OUT"
     status = "DISQUALIFIED" if q["temperature"] == "DISQUALIFIED" else \
         "QUALIFIED" if q["qualification_status"] == "QUALIFIED" and q["temperature"] in ("HOT", "WARM") else "CONTACTED"
     created = False
@@ -171,6 +181,13 @@ async def step_persist_crm(ctx: Dict[str, Any], db: AsyncSession) -> Dict[str, A
                                           "basis": q["model_note"], "session_id": p["session_id"]}
     if opted_out:
         meta["do_not_contact"] = True
+        meta["do_not_contact_since"] = _utc().isoformat()
+        meta["do_not_contact_session"] = p["session_id"]
+    elif q.get("contact_permission") == "GRANTED" and meta.get("do_not_contact"):
+        # A later, explicit, evidenced consent from the customer may re-grant contact; it is recorded.
+        meta["do_not_contact"] = False
+        meta.setdefault("consent_history", []).append({"granted_at": _utc().isoformat(), "session_id": p["session_id"]})
+    meta["contact_permission"] = "DENIED" if meta.get("do_not_contact") else q.get("contact_permission") or "UNKNOWN"
     lead.metadata_json = json.dumps(meta, ensure_ascii=False)
     if lead.status != "CONVERTED":
         lead.status = status

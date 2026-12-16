@@ -54,6 +54,7 @@ class QualificationResult:
     explanation: str = ""
     playbook_id: str = ""
     playbook_version: int = 0
+    follow_up_allowed: bool = True       # contact permission, independent of qualification
     model_note: str = "Heuristic conversation score; NOT a validated conversion probability."
 
 
@@ -87,9 +88,11 @@ class ProspectQualificationEngine:
         confidence = "HIGH" if coverage >= .8 and n_ev >= 5 else "MEDIUM" if coverage >= .5 else "LOW"
         intent = signals["purchasing_intent"].value if "purchasing_intent" in signals and signals["purchasing_intent"].evidence else None
 
-        if explicit_rejection or contact_permission == "DENIED":
+        # An explicit refusal is genuine absence of purchase intent -> DISQUALIFIED. An opt-out only
+        # withdraws CONTACT permission: it blocks follow-up but does not erase evidenced intent or fit.
+        if explicit_rejection:
             temp, status = "DISQUALIFIED", "DISQUALIFIED"
-            why = "explicit rejection" if explicit_rejection else "contact permission denied"
+            why = "explicit rejection"
         elif score is None or coverage < self.config.min_coverage:
             temp, status = "UNQUALIFIED", "INSUFFICIENT_EVIDENCE"
             why = f"evidence coverage {coverage:.0%} is below the {self.config.min_coverage:.0%} needed to classify"
@@ -101,5 +104,6 @@ class ProspectQualificationEngine:
             temperature=temp, score=score, coverage=coverage, confidence=confidence, purchasing_intent=intent,
             qualification_status=status, crm_lifecycle=crm_lifecycle, contact_permission=contact_permission,
             commercial_outcome=confirmed_outcome or "NOT_CONFIRMED", contributions=contributions, missing=missing,
-            explanation=f"{temp}: {why}. Unknown dimensions ({', '.join(missing) or 'none'}) were not counted against the prospect.",
-            playbook_id=pb.id, playbook_version=pb.version)
+            explanation=f"{temp}: {why}. Unknown dimensions ({', '.join(missing) or 'none'}) were not counted against the prospect."
+                        + (" Contact permission DENIED: no follow-up allowed (qualification kept)." if contact_permission == "DENIED" else ""),
+            playbook_id=pb.id, playbook_version=pb.version, follow_up_allowed=contact_permission != "DENIED")

@@ -19,6 +19,8 @@ from typing import Dict, List
 
 import psycopg
 import pytest
+
+from tests.pg_target import PG_TARGET
 import redis.asyncio as aioredis
 
 from src.backend.core.rate_limit import FAIL_CLOSED, RateLimiter
@@ -37,7 +39,7 @@ from src.backend.voice.tenant_telephony import DistributedCallAdmission
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 PG_DSN = os.getenv(
     "SALES_PG_ADMIN_DSN",
-    "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db",
+    f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}",
 )
 
 

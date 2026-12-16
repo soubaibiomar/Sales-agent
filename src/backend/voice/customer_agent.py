@@ -25,8 +25,18 @@ from src.backend.domains.support.service import SupportService
 from src.ai.agents.supervisors.conversation_supervisor import ConversationSupervisorAgent
 from src.ai.agents.base import AgentInput
 from src.ai.tool_gateway import ServerSecurityContext
+from src.backend.voice.agent_texts import t as _t
 
 logger = logging.getLogger("SalesAI.CustomerVoiceAgent")
+
+HUMAN_REQUEST = re.compile(
+    r"\b(?:un|une|a|an|vrai|real)\s+(?:humain|human|personne|person|op[ée]rateur|operator)\b"
+    r"|\b(?:parler|parle|passer|transf[ée]rer|mettre en relation)\b[^.?!]{0,25}\b(?:conseiller|conseill[èe]re|agent|"
+    r"responsable|humain|op[ée]rateur|quelqu'un|commercial|vendeur)\b"
+    r"|\b(?:speak|talk|transfer|connect)\b[^.?!]{0,25}\b(?:human|agent|person|someone|representative|advisor|manager)\b"
+    r"|\bagent humain\b|\bhuman agent\b|\bop[ée]rateur\b|\boperator\b"
+    r"|\bnhder m3a (?:chi )?(?:wa7ed|bnadem|moustachar|mostachar)\b|\bbnadem\b"
+    r"|بشري|موظف|خدمة العملاء|بنادم|نهضر مع شي واحد|مستشار حقيقي", re.IGNORECASE)
 
 
 class CustomerVoiceAgent:
@@ -53,6 +63,8 @@ class CustomerVoiceAgent:
         self.tenant_id = tenant_id
         self.playbook_id = playbook_id
         self._turn_guidance = ""
+        self._sales_ctx = None          # set per turn by the SSI sales layer
+        self.sales_llm = None           # injectable LLM callable (tests / evaluation harness)
         self.supervisor = ConversationSupervisorAgent()
         self.inventory_service = InventoryService(db)
         self.order_service = OrderService(db)
@@ -103,11 +115,8 @@ class CustomerVoiceAgent:
         handoff_details = None
 
         # 3. Check for human escalation intent (SAI-11)
-        escalation_markers = [
-            "humain", "human", "agent", "opérateur", "responsable", "conseiller",
-            "transfer", "bghit nhder m3a chi wa7ed", "agent humain", "بشري", "موظف", "خدمة العملاء", "بنادم"
-        ]
-        if any(m in utterance_lower for m in escalation_markers):
+        # Request phrases, not bare words: "pouvez-vous me conseiller ?" must not transfer the call.
+        if HUMAN_REQUEST.search(utterance_lower):
             handoff_triggered = True
             handoff_details = {
                 "reason": "Customer explicitly requested human operator transfer",
@@ -116,10 +125,7 @@ class CustomerVoiceAgent:
             }
             # Suppress further autonomous turns in supervisor
             self.supervisor.set_human_takeover(session_id, "human_operator_queue")
-            agent_response = (
-                "Je vous transfère immédiatement à un conseiller de notre équipe. "
-                "Veuillez patienter un instant pendant la mise en relation."
-            )
+            agent_response = _t("handoff", language)
             return {
                 "agent_response": agent_response,
                 "redacted_transcript": redacted_user_utterance,
@@ -131,7 +137,7 @@ class CustomerVoiceAgent:
         # Check if conversation is currently owned by human takeover
         if self.supervisor.is_human_owned(session_id):
             return {
-                "agent_response": "[Appel en cours avec un conseiller humain / Managed by human representative]",
+                "agent_response": _t("human_owned", language),
                 "redacted_transcript": redacted_user_utterance,
                 "executed_tools": [],
                 "handoff_triggered": True,
@@ -149,10 +155,7 @@ class CustomerVoiceAgent:
         if is_sensitive_order_query:
             if not is_caller_verified:
                 # Enforce Caller ID Anti-Spoofing Gate (SAI-01, SAI-03)
-                agent_response = (
-                    "Pour accéder aux détails confidentiels de votre commande, une vérification de sécurité est nécessaire. "
-                    "Veuillez confirmer le code de vérification à 6 chiffres envoyé sur votre numéro enregistré."
-                )
+                agent_response = _t("verify", language)
                 return {
                     "agent_response": agent_response,
                     "redacted_transcript": redacted_user_utterance,
@@ -177,12 +180,10 @@ class CustomerVoiceAgent:
                     "success": True,
                     "output_preview": f"Order {order.order_number}: Status {order.status}, Total {order.grand_total_cents / 100:.2f} {order.currency}"
                 })
-                agent_response = (
-                    f"Votre commande {order.order_number} est actuellement en statut {order.status}. "
-                    f"Le montant total est de {order.grand_total_cents / 100:.2f} {order.currency}."
-                )
+                agent_response = _t("order_status", language, num=order.order_number, status=order.status,
+                                    total=f"{order.grand_total_cents / 100:.2f}", cur=order.currency)
             else:
-                agent_response = f"Je n'ai pas trouvé de commande avec la référence {order_number}."
+                agent_response = _t("order_not_found", language, num=order_number)
 
             return {
                 "agent_response": agent_response,
@@ -201,10 +202,7 @@ class CustomerVoiceAgent:
             if (_time.monotonic() - float(proposal.get("created_at", 0.0))) > self.PENDING_QUOTE_TTL_SECONDS:
                 del self._PENDING_QUOTES[pending_key]
                 return {
-                    "agent_response": (
-                        "Cette proposition de devis a expiré. "
-                        "Veuillez reformuler votre demande afin que je recalcule le tarif officiel à jour."
-                    ),
+                    "agent_response": _t("quote_expired", language),
                     "redacted_transcript": redacted_user_utterance,
                     "executed_tools": executed_tools,
                     "handoff_triggered": False,
@@ -213,7 +211,7 @@ class CustomerVoiceAgent:
             if decline_match and not confirm_match:
                 del self._PENDING_QUOTES[pending_key]
                 return {
-                    "agent_response": "D'accord, j'ai annulé la proposition de devis. N'hésitez pas si vous avez besoin d'autre chose.",
+                    "agent_response": _t("quote_cancelled", language),
                     "redacted_transcript": redacted_user_utterance,
                     "executed_tools": executed_tools,
                     "handoff_triggered": False,
@@ -223,10 +221,8 @@ class CustomerVoiceAgent:
             if pending_key in self._CONFIRMED_QUOTES and self._CONFIRMED_QUOTES[pending_key].get("proposal_hash") == proposal["proposal_hash"]:
                 existing = self._CONFIRMED_QUOTES[pending_key]
                 return {
-                    "agent_response": (
-                        f"Votre devis {existing['quote_number']} a déjà été enregistré pour un montant total de "
-                        f"{existing['grand_total_cents'] / 100.0:.2f} {existing['currency']}."
-                    ),
+                    "agent_response": _t("quote_replay", language, num=existing["quote_number"],
+                                         total=f"{existing['grand_total_cents'] / 100.0:.2f}", cur=existing["currency"]),
                     "redacted_transcript": redacted_user_utterance,
                     "executed_tools": [{"tool_name": "create_voice_quote", "idempotent_replay": True, "quote_number": existing["quote_number"]}],
                     "verified_prices": {existing["quote_number"]: existing["grand_total_cents"] / 100.0},
@@ -288,10 +284,9 @@ class CustomerVoiceAgent:
                 "output_preview": f"Created Quote {priced.quote_number} ({priced.grand_total_cents / 100.0:.2f} {priced.currency})",
             })
             return {
-                "agent_response": (
-                    f"Parfait, votre devis officiel {priced.quote_number} a été créé pour {proposal['quantity']} unité(s) de {proposal['product_name']}, "
-                    f"pour un montant total TTC de {priced.grand_total_cents / 100.0:.2f} {priced.currency}."
-                ),
+                "agent_response": _t("quote_created", language, num=priced.quote_number, qty=proposal["quantity"],
+                                     name=proposal["product_name"], total=f"{priced.grand_total_cents / 100.0:.2f}",
+                                     cur=priced.currency),
                 "redacted_transcript": redacted_user_utterance,
                 "executed_tools": executed_tools,
                 "verified_prices": {priced.quote_number: priced.grand_total_cents / 100.0},
@@ -308,7 +303,7 @@ class CustomerVoiceAgent:
                 raw_q = int(explicit_qty.group(1))
                 if raw_q <= 0 or raw_q > 100:
                     return {
-                        "agent_response": "La quantité demandée pour un devis vocal doit être comprise entre 1 et 100 unités.",
+                        "agent_response": _t("invalid_qty", language),
                         "redacted_transcript": redacted_user_utterance,
                         "executed_tools": executed_tools,
                         "handoff_triggered": False,
@@ -317,7 +312,7 @@ class CustomerVoiceAgent:
             products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
             if not products:
                 return {
-                    "agent_response": "Aucun produit actif n'est disponible pour établir un devis actuellement.",
+                    "agent_response": _t("no_products", language),
                     "redacted_transcript": redacted_user_utterance,
                     "executed_tools": executed_tools,
                     "handoff_triggered": False,
@@ -367,11 +362,8 @@ class CustomerVoiceAgent:
                 "output_preview": f"Quoted {qty}x {chosen.name} = {grand_total_cents / 100.0:.2f} {chosen.currency}",
             })
             return {
-                "agent_response": (
-                    f"Je peux préparer un devis officiel pour {qty} unité(s) de {chosen.name} au montant total TTC de "
-                    f"{grand_total_cents / 100.0:.2f} {chosen.currency}. "
-                    "Souhaitez-vous confirmer la création de ce devis ?"
-                ),
+                "agent_response": _t("quote_proposal", language, qty=qty, name=chosen.name,
+                                     total=f"{grand_total_cents / 100.0:.2f}", cur=chosen.currency),
                 "redacted_transcript": redacted_user_utterance,
                 "executed_tools": executed_tools,
                 "verified_prices": {chosen.sku: grand_total_cents / 100.0},
@@ -393,15 +385,9 @@ class CustomerVoiceAgent:
                     f"{p.name} ({p.base_price_cents / 100.0:.2f} {p.currency})"
                     for p in products[:3]
                 ]
-                agent_response = (
-                    f"Voici les produits disponibles dans notre catalogue : {', '.join(summaries)}. "
-                    "Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
-                )
+                agent_response = _t("catalog", language, items=", ".join(summaries))
             else:
-                agent_response = (
-                    "Nous n'avons actuellement aucun article parmi nos produits disponibles dans le catalogue. "
-                    "Puis-je vous mettre en relation avec un conseiller commercial ?"
-                )
+                agent_response = _t("catalog_empty", language)
             verified_prices = {
                 p.sku: p.base_price_cents / 100.0 for p in products[:3]
             } if products else {}
@@ -415,10 +401,7 @@ class CustomerVoiceAgent:
 
         # 6. Check for Appointment Booking Inquiries
         if re.search(r"\b(rendez-vous|appointment|booking|visite)\b", utterance_lower):
-            agent_response = (
-                "Je peux planifier un rendez-vous avec l'un de nos conseillers experts. "
-                "Quel jour et créneau horaire vous conviendrait le mieux cette semaine ?"
-            )
+            agent_response = _t("appointment", language)
             return {
                 "agent_response": agent_response,
                 "redacted_transcript": redacted_user_utterance,
@@ -428,10 +411,7 @@ class CustomerVoiceAgent:
 
         # 7. Check for Support / Issue Filing (word-boundary regex so 'panneau' never matches 'panne')
         if re.search(r"\b(problème|support|panne|réclamation)\b", utterance_lower):
-            agent_response = (
-                "Je comprends tout à fait votre demande de support. "
-                "Pouvez-vous me décrire brièvement le problème rencontré afin que j'ouvre un ticket d'assistance ?"
-            )
+            agent_response = _t("support", language)
             return {
                 "agent_response": agent_response,
                 "redacted_transcript": redacted_user_utterance,
@@ -439,7 +419,14 @@ class CustomerVoiceAgent:
                 "handoff_triggered": False
             }
 
-        # 8. Dispatch to 18-Role Ecosystem via ConversationSupervisorAgent
+        # 8a. Sales channel: the single-call Selia sales responder (identity, language lock, strategy,
+        # verified facts, semantic extraction). Set by the SSI sales layer for the turn.
+        sales_ctx = getattr(self, "_sales_ctx", None)
+        if sales_ctx is not None:
+            from src.backend.sales_intel.responder import respond
+            return await respond(self, sales_ctx, user_utterance, redacted_user_utterance)
+
+        # 8b. Dispatch to 18-Role Ecosystem via ConversationSupervisorAgent (non-sales callers)
         try:
             agent_inp = AgentInput(
                 agent_role="conversation_supervisor",
@@ -470,11 +457,9 @@ class CustomerVoiceAgent:
         except Exception as e:
             logger.warning(f"Supervisor dispatch fallback: {e}")
 
-        # Default conversational greeting
-        agent_response = (
-            "Bonjour ! Je suis l'assistant vocal de Sales AI. "
-            "Comment puis-je vous aider aujourd'hui concernant nos produits, vos commandes ou un devis ?"
-        )
+        # Default conversational greeting (fixed identity, caller's language)
+        from src.backend.sales_intel.strategy import compose as _compose
+        agent_response = _compose("greeting", language, agent="Selia", company="notre entreprise")
         return {
             "agent_response": agent_response,
             "redacted_transcript": redacted_user_utterance,

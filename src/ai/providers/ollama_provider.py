@@ -85,7 +85,8 @@ class OllamaProvider(BaseModelProvider):
         return reply
 
     def _payload(self, model: str, prompt: str, system_prompt: Optional[str], max_tokens: int,
-                 temperature: float, num_ctx: int, stream: bool) -> Dict[str, Any]:
+                 temperature: float, num_ctx: int, stream: bool,
+                 response_format: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
             "model": model,
             "prompt": prompt,
@@ -95,6 +96,9 @@ class OllamaProvider(BaseModelProvider):
         }
         if system_prompt:
             payload["system"] = system_prompt
+        if response_format:
+            # Ollama structured outputs: a JSON Schema object constrains decoding (grammar).
+            payload["format"] = response_format
         return payload
 
     # ------------------------------------------------------------------ lifecycle helpers
@@ -170,7 +174,8 @@ class OllamaProvider(BaseModelProvider):
         temperature: float = 0.2,
         channel: Optional[str] = None,
         context_length: Optional[int] = None,
-        timeout: Optional[float] = None
+        timeout: Optional[float] = None,
+        response_format: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         target_model = model or ai_config.primary_llm
         is_reasoning = "9b" in target_model.lower()
@@ -188,7 +193,8 @@ class OllamaProvider(BaseModelProvider):
                         gen_budget = self._generation_budget(actual_model, deadline_at)
                         resp = await self._client().post(
                             f"{self.base_url}/api/generate",
-                            json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False),
+                            json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, False,
+                                              response_format),
                             timeout=httpx.Timeout(gen_budget, connect=5.0),
                         )
                         resp.raise_for_status()
@@ -208,6 +214,14 @@ class OllamaProvider(BaseModelProvider):
                 metrics = tracker.finish()
                 metrics.update({"load_ms": load["load_ms"], "cold_load": load["cold_load"],
                                 "placement": load["placement"]})
+                # Server-side phase timings reported by Ollama (nanoseconds -> ms): separates
+                # model loading, prompt processing and token generation for latency analysis.
+                for src_key, dst_key in (("load_duration", "ollama_load_ms"), ("prompt_eval_duration", "prompt_eval_ms"),
+                                         ("eval_duration", "eval_ms"), ("total_duration", "ollama_total_ms")):
+                    if data.get(src_key) is not None:
+                        metrics[dst_key] = round(data[src_key] / 1e6, 1)
+                metrics["prompt_eval_count"] = data.get("prompt_eval_count")
+                metrics["eval_count"] = data.get("eval_count")
                 return {"content": content, "model": actual_model, "metrics": metrics, "num_ctx": num_ctx}
         finally:
             if is_reasoning:

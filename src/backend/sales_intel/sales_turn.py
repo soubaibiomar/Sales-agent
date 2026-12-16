@@ -19,6 +19,7 @@ import time
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.backend.sales_intel import language_policy as LP
 from src.backend.sales_intel import strategy as S
 from src.backend.sales_intel.dialogue_state import (
     DialogueStateTracker, new_state, qualification_inputs,
@@ -34,6 +35,13 @@ CORE_OWNED = re.compile(r"\b(?:ORD|TRK|AMN)-|\b(?:commandes?|orders?|colis|devis
                         r"probl[èe]mes?|support|pannes?|r[ée]clamations?)\b", re.IGNORECASE)  # word-bounded: 'panneau' != 'panne'
 QTY = re.compile(r"\b([1-9]\d{0,2})\s*(?:x|unit[ée]s?|units?|pi[èe]ces?|articles?|panneaux?)?\b", re.IGNORECASE)
 PENDING_OFFER_TTL_TURNS = 2
+# Natural-communication cues (only acted on when the turn carries no sales signal).
+REPEAT = re.compile(r"\b(?:pardon\s*\?|vous pouvez r[ée]p[ée]ter|r[ée]p[ée]tez|r[ée]p[ée]ter s'il|je n'ai pas (?:bien )?compris|"
+                    r"can you repeat|say that again|sorry\s*\?|what did you say|3awed|3awdi)\b|عاود|عاودي|أعد من فضلك", re.IGNORECASE)
+INTERRUPT = re.compile(r"^\s*(?:attendez|attends|une seconde|un instant|wait|hold on|one sec(?:ond)?|tsenna|tsnna|bla(?:ti)?)\b"
+                       r"|^\s*(?:سنا|تسنا|بلاتي|انتظر)", re.IGNORECASE)
+INCOMPLETE = re.compile(r"(?:\b(?:euh|heu|hmm+|um+|uh+|et|mais|parce que|because|and|but|w|walakin)|\.\.\.|…)\s*$", re.IGNORECASE)
+NO = re.compile(r"\b(?:non|no|nope|la|lla|machi)\b|^لا\b|ماشي", re.IGNORECASE)
 
 # Fallback store when no VoiceSession row exists (unit tests / direct agent use). Bounded LRU.
 _MEMORY_STATES: "OrderedDict[Tuple[str, str], Dict[str, Any]]" = OrderedDict()
@@ -50,8 +58,11 @@ async def _catalog(agent) -> List[Dict[str, Any]]:
 async def _load_state(agent, session_id: str) -> Tuple[Dict[str, Any], Any]:
     from sqlalchemy import and_, select
     from src.backend.models.entities import VoiceSession
+    # FOR UPDATE: turns of one call are serialised, so a concurrent turn (duplicate ASR segment,
+    # barge-in retry) cannot overwrite the other's dialogue state (verified on PostgreSQL; no-op on SQLite).
     row = (await agent.db.execute(select(VoiceSession).where(and_(
-        VoiceSession.tenant_id == agent.tenant_id, VoiceSession.session_id == session_id)))).scalar_one_or_none()
+        VoiceSession.tenant_id == agent.tenant_id, VoiceSession.session_id == session_id))
+        .with_for_update())).scalar_one_or_none()
     stored = (row.metadata_json or {}).get("sales_state") if row is not None else _MEMORY_STATES.get((agent.tenant_id, session_id))
     if stored and stored.get("tenant_id") == agent.tenant_id and stored.get("session_id") == session_id:
         return stored, row
@@ -120,49 +131,80 @@ async def process_sales_turn(agent, session_id: str, user_utterance: str, is_cal
     catalog = await _catalog(agent)
     t_catalog = time.perf_counter()
     state, row = await _load_state(agent, session_id)
+    await _apply_tenant_playbook(agent, state)
     t_load = time.perf_counter()
     tracker = DialogueStateTracker(catalog)
 
+    # Established conversation language (not per-utterance detection): defect 3.
+    lang_decision = LP.resolve(state, redacted, hint=language)
+    language = lang_decision["language"]
+    prev_possible_rejection = state["flags"].get("possible_rejection")
     had_offer = state.get("pending_offer")
     delta = tracker.update(state, redacted, tenant_id=agent.tenant_id, session_id=session_id, language=language)
+    # A rejection the model only *suspected* last turn is confirmed or cleared by the customer now.
+    if prev_possible_rejection is not None and prev_possible_rejection == state["turn"] - 1:
+        state["flags"]["possible_rejection"] = None
+        if YES.search(redacted) and not NO.search(redacted.split(",")[0]) and not delta["changes"]:
+            state["flags"]["explicit_rejection"] = True
+            tracker._advance_stage(state)
+            delta["changes"].append("explicit_rejection_confirmed")
     if had_offer and state["turn"] - state.get("pending_offer_turn", 0) > PENDING_OFFER_TTL_TURNS:
         state["pending_offer"] = had_offer = None
     state["_accepted_this_turn"] = bool(had_offer and YES.search(redacted) and not state["flags"]["explicit_rejection"])
     if state["slots"]["segment"]["value"] == "B2B" and state["playbook_id"].startswith("b2c") \
             and state["playbook_id"] != "customer_retention":
         state["playbook_id"] = "b2b_smb"  # inferred segment switch (tenant-configured playbook registry: PLANNED)
-    engine = S.SalesStrategyEngine(state["playbook_id"])
+    cfg = getattr(agent, "_playbook_config", None) or {}
+    engine = S.SalesStrategyEngine(state["playbook_id"], cfg if state.get("playbook_ref", {}).get("id") == state["playbook_id"] else None)
     pending_quote = (agent.tenant_id, session_id) in agent._PENDING_QUOTES
     decision = engine.select(state, has_pending_quote=pending_quote)
     t_select = time.perf_counter()
 
     matched = tracker.match_products(redacted)
     recommended: List[Dict[str, Any]] = []
-    result = await _apply(agent, decision, state, session_id, user_utterance, redacted, is_caller_verified,
-                          language, caller_id, catalog, matched, recommended)
+    result = _listening(state, redacted, delta, language, decision)
+    if result is None:
+        result = await _apply(agent, decision, state, session_id, user_utterance, redacted, is_caller_verified,
+                              language, caller_id, catalog, matched, recommended, engine)
     t_apply0 = time.perf_counter()
+    semantic_changes: List[str] = []
     if result is None:
         agent._turn_guidance = decision.guidance
+        agent._sales_ctx = {"state": state, "decision": decision, "catalog": catalog, "language": language,
+                            **(await _identity(agent))}
         try:
             result = await agent._process_turn_core(session_id, user_utterance, is_caller_verified, language, caller_id)
         finally:
             agent._turn_guidance = ""
+            agent._sales_ctx = None
         if decision.question_slot:
             state["asked"][decision.question_slot] = state["turn"]
-            if result.get("agent_response", "").startswith("Bonjour ! Je suis l'assistant vocal") and state["turn"] > 1:
-                result["agent_response"] = S.question(decision.question_slot, language)
+        if result.get("semantic_extraction") is not None:
+            semantic_changes = tracker.merge_semantic(state, result["semantic_extraction"], redacted)
+            slot = decision.question_slot
+            if (result.get("responder") or {}).get("strategy_question_missing") and slot:
+                known = bool(state["lists"]["needs"]) if slot == "needs" else state["slots"][slot]["status"] != "UNKNOWN"
+                if not known:
+                    result["agent_response"] = f"{result['agent_response']} {S.question(slot, language)}"
+                    result["responder"]["strategy_question_appended"] = True
+            if "semantic:possible_rejection" in semantic_changes:
+                # Never assume a refusal from a model reading: ask, and honour the answer next turn.
+                result["agent_response"] = S.compose("possible_rejection_check", language, state)
+    if not (result.get("agent_response") or "").strip():
+        result["agent_response"] = S.compose("clarify", language, state)  # never an empty spoken turn
     t_core = time.perf_counter()
 
     tracker.record_agent_turn(state, result, technique=decision.technique, action=decision.action, recommended=recommended)
     state.pop("_accepted_this_turn", None)
     t_q0 = time.perf_counter()
-    qual = provisional_qualification(state, catalog)
+    qual = provisional_qualification(state, catalog, engine)
     t_q1 = time.perf_counter()
     await _save_state(agent, state, row)
     t_end = time.perf_counter()
     result["sales_intelligence"] = {
         "stage": state["stage"], "playbook_id": state["playbook_id"], "strategy": decision.as_dict(),
-        "state_changes": delta["changes"], "correction": delta["correction"], "qualification": qual,
+        "state_changes": delta["changes"] + semantic_changes, "correction": delta["correction"], "qualification": qual,
+        "language": lang_decision,
         "overhead_ms": {  # SSI layer cost only; core/LLM time excluded
             "catalog_snapshot": round((t_catalog - t0) * 1000, 2), "state_load": round((t_load - t_catalog) * 1000, 2),
             "track_and_select": round((t_select - t_load) * 1000, 2), "qualification": round((t_q1 - t_q0) * 1000, 2),
@@ -173,26 +215,35 @@ async def process_sales_turn(agent, session_id: str, user_utterance: str, is_cal
     return result
 
 
-def provisional_qualification(state: Dict[str, Any], catalog: List[Dict[str, Any]]) -> Dict[str, Any]:
-    pb = PLAYBOOKS[state["playbook_id"]]
+def provisional_qualification(state: Dict[str, Any], catalog: List[Dict[str, Any]],
+                              engine: Optional[S.SalesStrategyEngine] = None) -> Dict[str, Any]:
+    from src.backend.sales_intel.qualification import QualificationConfig
+    pb = engine.playbook if engine is not None else PLAYBOOKS[state["playbook_id"]]
+    cfg = engine.config if engine is not None else {}
     signals, ctx = qualification_inputs(state, {p["id"]: p["price_cents"] for p in catalog})
     signals = {k: v for k, v in signals.items() if k in pb.weights}
     quote_signals = [s for s in state["lists"]["purchasing_signals"] if s.get("kind") == "QUOTE_CONFIRMED"]
-    res = ProspectQualificationEngine().qualify(
+    qcfg = QualificationConfig(hot_threshold=cfg.get("hot_threshold", 70.0), warm_threshold=cfg.get("warm_threshold", 45.0),
+                               min_coverage=cfg.get("min_coverage", 0.5), weights=dict(pb.weights))
+    res = ProspectQualificationEngine(qcfg).qualify(
         pb.id, signals, explicit_rejection=ctx["explicit_rejection"], contact_permission=ctx["contact_permission"],
         crm_lifecycle="OPPORTUNITY" if quote_signals else "LEAD",
         confirmed_outcome="QUOTE_ISSUED" if quote_signals else None)
     return {"temperature": res.temperature, "score": res.score, "coverage": res.coverage, "confidence": res.confidence,
             "purchasing_intent": res.purchasing_intent, "qualification_status": res.qualification_status,
             "crm_lifecycle": res.crm_lifecycle, "contact_permission": res.contact_permission,
-            "commercial_outcome": res.commercial_outcome, "missing": res.missing, "explanation": res.explanation,
+            "commercial_outcome": res.commercial_outcome, "follow_up_allowed": res.follow_up_allowed,
+            "missing": res.missing, "explanation": res.explanation,
             "contributions": res.contributions, "playbook": f"{res.playbook_id}@v{res.playbook_version}",
             "model_note": res.model_note, "provisional": True}
 
 
 async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, redacted, verified, language, caller_id,
-                 catalog, matched, recommended) -> Optional[Dict[str, Any]]:
+                 catalog, matched, recommended, engine: Optional[S.SalesStrategyEngine] = None) -> Optional[Dict[str, Any]]:
     a = d.action
+    engine = engine or S.SalesStrategyEngine(state["playbook_id"])
+    closing = (engine.config.get("closing") or {})
+    max_qty = int(closing.get("max_quote_quantity") or 100)
     if a == S.TERMINATE_OPT_OUT:
         return _result(S.compose(S.TERMINATE_OPT_OUT, language), redacted, conversation_ended=True, contact_opt_out=True)
     if a == S.TERMINATE_REJECTION:
@@ -205,10 +256,10 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         tr._set(state, "contact_permission", "GRANTED", "EXPLICIT", ev, True)
         return _result(S.compose("offer_accepted", language), redacted)
     if a == S.DISCOUNT_POLICY:
-        return await _discount(agent, state, redacted, language, catalog, matched)
+        return await _discount(agent, state, redacted, language, catalog, matched, engine)
     if a == S.PRICE_OBJECTION:
         focus = _focus_product(state, catalog, matched)
-        if focus and len([o for o in state["lists"]["objections"] if o["value"] == "PRICE"]) >= 1:
+        if focus and engine.permits("RECOMMEND_ALTERNATIVE") and len([o for o in state["lists"]["objections"] if o["value"] == "PRICE"]) >= 1:
             rejected = {r["value"] for r in state["lists"]["rejected_recommendations"]}
             cheaper = sorted([p for p in catalog if p["id"] != focus["id"] and p["id"] not in rejected
                               and p.get("category") == focus.get("category") and 0 < p["price_cents"] < focus["price_cents"]],
@@ -223,7 +274,7 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
                                prices={alt["sku"]: alt["price_cents"] / 100.0})
         return _result(S.compose("price_explore", language, state), redacted)
     if a == S.OTHER_OBJECTION:
-        kind = [o for o in state["lists"]["objections"] if not o.get("resolved")][-1]["value"]
+        kind = [o for o in state["lists"]["objections"] if not o.get("resolved") and not o.get("provisional")][-1]["value"]
         if kind in ("TIMING", "TRUST"):
             state["pending_offer"], state["pending_offer_turn"] = ("CALLBACK" if kind == "TIMING" else "ADVISOR_CALLBACK"), state["turn"]
         return _result(S.compose(f"obj_{kind}", language, state), redacted)
@@ -231,7 +282,7 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         focus = _focus_product(state, catalog, matched)
         if focus is None and state["lists"]["needs"]:
             focus = _match_need(catalog, state["lists"]["needs"][-1]["value"])
-        if focus:
+        if focus and closing.get("offer_no_obligation_quote_on_indecision", True) and engine.permits("PREPARE_QUOTE"):
             recommended.append(focus)
             return _result(S.compose("jolt_reco", language, state, name=focus["name"], price=S.fmt_money(focus["price_cents"]),
                                      cur=focus["currency"]), redacted, prices={focus["sku"]: focus["price_cents"] / 100.0})
@@ -242,11 +293,14 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         return _result(S.compose("compare", language, items=items), redacted,
                        prices={p["sku"]: p["price_cents"] / 100.0 for p in matched[:3]})
     if a == S.CLOSE and not re.search(r"\b(ORD-|TRK-|AMN-)", utterance, re.IGNORECASE):
+        if not engine.permits("PREPARE_QUOTE") or closing.get("allow_voice_quote") is False:
+            state["pending_offer"], state["pending_offer_turn"] = "ADVISOR_CALLBACK", state["turn"]
+            return _result(S.compose("close_via_advisor", language), redacted)
         focus = _focus_product(state, catalog, matched)
         if focus is None:
             return _result(S.compose("close_ask_product", language), redacted)
         qm = QTY.search(redacted)
-        qty = int(qm.group(1)) if qm and 0 < int(qm.group(1)) <= 100 else 1
+        qty = int(qm.group(1)) if qm and 0 < int(qm.group(1)) <= max_qty else 1
         # Reuse the authoritative PricingService -> explicit confirmation -> QuotationService path.
         res = await agent._process_turn_core(session_id, f"devis {qty} unités {focus['sku']}", verified, language, caller_id)
         res["redacted_transcript"] = redacted
@@ -273,7 +327,7 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         up = sorted([p for p in catalog if p["id"] != focus["id"] and p.get("category") and p.get("category") == focus.get("category")
                      and p["price_cents"] > focus["price_cents"]], key=lambda p: p["price_cents"])
         upsell = ""
-        if up:
+        if up and engine.permits("UPSELL_SAME_CATEGORY"):
             upsell = S.T["upsell"].get(S._lang(language), S.T["upsell"]["fr"]).format(
                 name=up[0]["name"], price=S.fmt_money(up[0]["price_cents"]), cur=up[0]["currency"])
             prices[up[0]["sku"]] = up[0]["price_cents"] / 100.0
@@ -286,11 +340,14 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
     return None
 
 
-async def _discount(agent, state, redacted, language, catalog, matched) -> Dict[str, Any]:
+async def _discount(agent, state, redacted, language, catalog, matched, engine=None) -> Dict[str, Any]:
     focus = _focus_product(state, catalog, matched)
-    state["pending_offer"], state["pending_offer_turn"] = "DISCOUNT_REVIEW", state["turn"]
+    review_ok = engine is None or engine.permits("DISCOUNT_REVIEW_REQUEST")
+    if review_ok:
+        state["pending_offer"], state["pending_offer_turn"] = "DISCOUNT_REVIEW", state["turn"]
     if focus is None:
-        return _result(S.compose("discount_none", language), redacted, discount_authorized=False)
+        return _result(S.compose("discount_none" if review_ok else "discount_no_review", language), redacted,
+                       discount_authorized=False)
     from src.backend.domains.pricing.service import PricingService
     qm = QTY.search(redacted)
     qty = int(qm.group(1)) if qm and 0 < int(qm.group(1)) <= 100 else 1
@@ -305,4 +362,52 @@ async def _discount(agent, state, redacted, language, catalog, matched) -> Dict[
         return _result(S.compose("discount_tiered", language, qty=qty, name=focus["name"], disc=S.fmt_money(disc),
                                  cur=focus["currency"], total=S.fmt_money(total)), redacted, tools=[tool],
                        prices={focus["sku"]: total / 100.0}, discount_authorized="POLICY_ONLY")
-    return _result(S.compose("discount_none", language), redacted, tools=[tool], discount_authorized=False)
+    return _result(S.compose("discount_none" if review_ok else "discount_no_review", language), redacted, tools=[tool],
+                   discount_authorized=False)
+
+
+def _listening(state, redacted: str, delta, language: str, decision: S.StrategyDecision) -> Optional[Dict[str, Any]]:
+    """Active-listening micro-behaviours for turns that carry no sales signal: repeat requests,
+    interruptions and unfinished sentences get a short natural reply instead of a sales script."""
+    if delta["changes"] or decision.action in (S.TERMINATE_OPT_OUT, S.TERMINATE_REJECTION, S.ACCEPT_PENDING_OFFER):
+        return None
+    words = len(redacted.split())
+    if REPEAT.search(redacted) and words <= 8:
+        last = next((h["text"] for h in reversed(state.get("history", [])) if h["role"] == "agent"), None)
+        if last:
+            return _result(S.T["repeat_prefix"][S._lang(language)] + last, redacted, listening="REPEAT")
+    if INTERRUPT.search(redacted) and words <= 5:
+        return _result(S.compose("listening", language), redacted, listening="INTERRUPTION")
+    if INCOMPLETE.search(redacted.strip()) and words <= 12:
+        return _result(S.compose("incomplete", language), redacted, listening="INCOMPLETE")
+    return None
+
+
+_IDENTITY_CACHE: "OrderedDict[str, Dict[str, str]]" = OrderedDict()
+
+
+async def _identity(agent) -> Dict[str, str]:
+    """Agent persona + company name for the responder (tenant-scoped, cached)."""
+    cfg = getattr(agent, "_playbook_config", None) or {}
+    cached = _IDENTITY_CACHE.get(agent.tenant_id)
+    if cached is None:
+        from sqlalchemy import select
+        from src.backend.models.entities import Tenant
+        name = (await agent.db.execute(select(Tenant.name).where(Tenant.id == agent.tenant_id))).scalar_one_or_none()
+        cached = {"company": name or "notre entreprise"}
+        _IDENTITY_CACHE[agent.tenant_id] = cached
+        while len(_IDENTITY_CACHE) > 500:
+            _IDENTITY_CACHE.popitem(last=False)
+    return {"agent_name": cfg.get("persona_name") or "Selia", "company": cached["company"]}
+
+
+async def _apply_tenant_playbook(agent, state: Dict[str, Any]) -> None:
+    """Resolves the tenant's active persisted playbook (SSI-04); falls back to the code defaults."""
+    try:
+        from src.backend.sales_intel.playbook_store import resolve_active_playbook
+    except ImportError:  # pragma: no cover
+        return
+    resolved = await resolve_active_playbook(agent.db, agent.tenant_id, state.get("playbook_id") or agent.playbook_id)
+    if resolved is not None:
+        agent._playbook_config = resolved["config"]
+        state["playbook_ref"] = {"id": resolved["playbook_id"], "version": resolved["version"], "source": resolved["source"]}
