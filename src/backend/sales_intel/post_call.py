@@ -112,6 +112,16 @@ def build_report(state: Dict[str, Any], end_reason: str, qualification: Dict[str
         "slot_status": {k: v["status"] for k, v in sl.items()},
         "contradictions": [k for k, v in sl.items() if v.get("contradiction")],
         "strategy_log": state.get("strategy_log", []),
+        # inputs for SSI-07 Best Next Action / SSI-08 copilot (ids and flags only, no free text)
+        "product_ids": [p["value"] for p in li["product_interests"]],
+        "rejected_product_ids": [p["value"] for p in li["rejected_recommendations"]],
+        "pending_offer": state.get("pending_offer"),
+        "discount_requested": any(e.get("action") == "DISCOUNT_POLICY" for e in state.get("strategy_log", [])),
+        "handoff_requested": bool(fl["handoff"]),
+        "segment": sl["segment"]["value"] or ("B2B" if state.get("playbook_id", "").startswith("b2b") else "B2C"),
+        "language": (state.get("language") or {}).get("established"),
+        "playbook": state.get("playbook_id"),
+        "possible_concerns": [o["value"] for o in li["objections"] if o.get("provisional")],
     }
 
 

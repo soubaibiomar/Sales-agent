@@ -411,7 +411,8 @@ async def execute_manager_voice_command(
             session_id="copilot_session",
             insight_text=res["insight_text"],
             action_preview=res.get("action_preview"),
-            requires_confirmation=res["requires_confirmation"]
+            requires_confirmation=res["requires_confirmation"],
+            sales_intelligence=res.get("sales_intelligence"),
         )
     except PromptInjectionDetectedError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

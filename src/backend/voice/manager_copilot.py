@@ -47,6 +47,25 @@ class ManagerVoiceCopilot:
         self.manager_user_id = manager_user_id
         self.action_guard = ManagerPrivilegedActionGuard(db)
 
+    def _forecast_predictor(self):
+        """POST /predict/forecast through the tenant's server-side MLOps binding; None when not configured."""
+        from src.backend.api.mlops_bridge import _parse_tenant_bindings, _send_upstream
+        from src.backend.core.config import settings
+        base_url = (settings.mlops_service_url or "").strip().rstrip("/")
+        key = _parse_tenant_bindings().get(self.tenant_id)
+        if not base_url or not key:
+            return None
+        if not settings.is_development and not settings.mlops_allow_academic_demo_port and ":8090" in base_url:
+            return None
+
+        async def predict(features):
+            resp = await _send_upstream("POST", f"{base_url}/predict/forecast", payload=features, params=None,
+                                        headers={"X-API-Key": key, "Accept": "application/json"})
+            if resp.status_code != 200:
+                raise RuntimeError(f"HTTP {resp.status_code}")
+            return resp.json()
+        return predict
+
     async def process_manager_command(
         self,
         command_text: str,
@@ -107,6 +126,19 @@ class ManagerVoiceCopilot:
                 "redacted_transcript": redacted_cmd,
                 "requires_confirmation": True,
                 "action_preview": preview
+            }
+
+        # 2a. SSI-08 sales-intelligence questions, answered from the tenant's authoritative records
+        #     (leads, call-analysis reports, quotes, opportunities, activities). Read-only.
+        from src.backend.sales_intel import sales_analytics as SA
+        si = await SA.answer(self.db, self.tenant_id, command_text, language, predictor=self._forecast_predictor())
+        if si is not None:
+            return {
+                "insight_text": si["insight_text"],
+                "redacted_transcript": redacted_cmd,
+                "requires_confirmation": False,
+                "action_preview": None,
+                "sales_intelligence": si,
             }
 
         # 2b. Predictive ML Insights via Authenticated Commercial MLOps Bridge (Task 06 / C03)

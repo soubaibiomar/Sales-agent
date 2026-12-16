@@ -120,6 +120,8 @@ class ManagerCommandResponse(BaseModel):
     audio_base64: Optional[str] = None
     action_preview: Optional[ManagerActionPreview] = None
     requires_confirmation: bool = False
+    # SSI-08: structured answer (data, evidence, basis, disclosures) behind a sales-intelligence insight
+    sales_intelligence: Optional[Dict[str, Any]] = None
 
 
 class ManagerConfirmationRequest(BaseModel):
