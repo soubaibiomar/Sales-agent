@@ -115,6 +115,7 @@ async def lifespan(_app: FastAPI):
             port=settings.audiosocket_port,
             default_tenant_id=settings.audiosocket_default_tenant_id,
             turn_handler=build_selia_audiosocket_turn_handler(),
+            on_call_end=__import__("src.backend.sales_intel.post_call", fromlist=["x"]).make_audiosocket_call_end_hook(),
         )
         await audiosocket_server.start()
     yield

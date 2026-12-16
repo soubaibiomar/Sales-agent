@@ -40,12 +40,16 @@
 | A | Telephone end-to-end latency with ElevenLabs; native Darija/French/Arabic review | **NOT TESTED** |
 | A | Production activation (`TTS_PROVIDER=elevenlabs`, voice ID, `ELEVENLABS_CUSTOMER_DATA_APPROVED`) | **BLOCKED (owner)** — see `reports/c03-elevenlabs-integration.md` |
 | B | SSI-01 methodology library + SSI-04 in-code playbooks (5) + SSI-05 deterministic qualification engine (`src/backend/sales_intel/`, 8 tests) | **PASS (unit)** — not yet wired into the voice agent; no DB persistence |
-| B | SSI-02/03/06/07/08/09 | **PLANNED** |
+| B | SSI-02 dialogue state + strategy engine, SSI-03 commercial behaviours, SSI-05 wired into `CustomerVoiceAgent`, SSI-06 post-call saga + CRM | **PASS (backend integration 29/29; live qwen subset)** — `reports/ssi-02-03-06-implementation.md` |
+| B | SSI behaviour over genuine SIP / Voice WebSocket | **NOT TESTED** |
+| B | SSI-07/08/09, persisted tenant playbooks (SSI-04 DB) | **PLANNED** |
+| A | ElevenLabs shared Redis quota (cross-worker/restart, fail-closed) + cancellation verification + audition package (no paid run) | **PASS / PREPARED** |
 | C | Refined Glass UI previews (5 experiences) | **PLANNED** — C08/C09 preview remains pending owner approval |
 | 5 | Android runtime / iOS / macOS | **NOT TESTED / BLOCKED** (no AVD, no Apple hardware) |
 
 **Known flake:** `tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_full_lifecycle` depends on live Ollama; failed once when Ollama was unreachable under host contention, passes 3/3 on rerun.
-**Next executable task:** SSI-02 — DialogueStateTracker/SalesStrategyEngine over the existing `CustomerVoiceAgent`, schema-bound signal extraction feeding `ProspectQualificationEngine`, persistence via existing CRM/lead services (see `reports/ssi-01-research-to-implementation-map.md`).
+**Next executable task:** genuine SIP + Voice WebSocket runs of the SSI scenarios; fix LLM fall-through quality (role confusion, Darija replies in French, empty OutputGuard fallback); then SSI-07 Best Next Action over the existing MLOps lead/churn models.
+**Owner decisions pending:** ElevenLabs voice selection (audition package ready, paid run needs an explicit character budget), `ELEVENLABS_CUSTOMER_DATA_APPROVED`, C08/C09 visual approval.
 
 ---
 

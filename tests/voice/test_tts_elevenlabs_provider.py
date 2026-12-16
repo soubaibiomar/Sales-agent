@@ -32,7 +32,8 @@ PCM = b"\x01\x02" * 8000  # 16000 bytes = 0.5 s at 16 kHz mono PCM16
 
 def _cfg(**over) -> Settings:
     base = dict(tts_provider="elevenlabs", elevenlabs_api_key=KEY, elevenlabs_voice_id="voice_default",
-                elevenlabs_customer_data_approved=True, elevenlabs_max_retries=1)
+                elevenlabs_customer_data_approved=True, elevenlabs_max_retries=1,
+                elevenlabs_quota_backend="memory")
     base.update(over)
     return Settings(_env_file=None, **base)
 
@@ -294,6 +295,84 @@ def test_resample_pcm16_changes_length_and_is_identity_for_equal_rates():
 def test_meter_global_quota():
     m = TTSUsageMeter(0, 25)
     assert m.reserve("a", 20) is None and m.reserve("b", 10) == "global_quota_exceeded"
+
+
+# ------------------------------------------------------------------ shared quota (Redis)
+class _FakeRedisDown:
+    def register_script(self, _):
+        def _run(**_k):
+            raise ConnectionError("redis down")
+        return _run
+
+
+def test_shared_quota_fails_closed_to_piper_when_redis_is_down():
+    from src.backend.voice.tts_providers import SharedQuotaTTSUsageMeter
+    calls = []
+    svc = _svc(lambda r: calls.append(1) or _ok(r), meter=SharedQuotaTTSUsageMeter(1000, 0, _FakeRedisDown()))
+    res = svc.synthesize("Bonjour", "fr-FR")
+    assert res.provider == "piper" and res.fallback_reason == "quota_backend_unavailable" and not calls
+
+
+def test_shared_quota_on_live_redis_holds_across_service_instances():
+    """Two independent services (= two workers / a restart) share one tenant quota through Redis."""
+    import redis as _redis
+    from src.backend.core.config import settings as real
+    from src.backend.voice.tts_providers import SharedQuotaTTSUsageMeter
+    client = _redis.Redis.from_url(real.redis_url, password=real.redis_password or None, socket_timeout=1)
+    try:
+        client.ping()
+    except Exception:
+        pytest.skip("live Redis not running (NOT TESTED)")
+    ns = f"selia:tts:quota:test:{time.time_ns()}"
+    tenant = "tenant-shared-quota"
+    m1 = SharedQuotaTTSUsageMeter(30, 0, client, namespace=ns)
+    m2 = SharedQuotaTTSUsageMeter(30, 0, client, namespace=ns)
+    try:
+        a = _svc(_ok, meter=m1).synthesize("x" * 20, "fr-FR", tenant_id=tenant)
+        b = _svc(_ok, meter=m2).synthesize("y" * 20, "fr-FR", tenant_id=tenant)   # "other worker"
+        c = _svc(_ok, meter=m2).synthesize("z" * 20, "fr-FR", tenant_id="another-tenant")
+        assert a.provider == "elevenlabs" and b.fallback_reason == "tenant_quota_exceeded" and c.provider == "elevenlabs"
+        assert m1.shared_usage(tenant)["tenant_chars"] == 20
+        fail = _svc(lambda r: httpx.Response(500), meter=m2).synthesize("q" * 5, "fr-FR", tenant_id=tenant)
+        assert fail.provider == "piper" and m1.shared_usage(tenant)["tenant_chars"] == 20  # failed call released
+    finally:
+        for k in client.scan_iter(f"{ns}:*"):
+            client.delete(k)
+
+
+# ------------------------------------------------------------------ cancellation reaches playback?
+@pytest.mark.asyncio
+async def test_no_chunk_is_yielded_after_cancel_even_if_consumer_keeps_iterating(monkeypatch):
+    """The 'one chunk after cancellation' in the live run was the chunk received BEFORE cancel.set().
+    Here the consumer keeps iterating after cancelling: nothing more may come out of the pipeline."""
+    seen_requests = []
+
+    async def slow_body():
+        for _ in range(4):
+            yield b"\x01\x02" * 1000
+            await asyncio.sleep(0.02)
+
+    def handler(req):
+        seen_requests.append(json.loads(req.content)["text"])
+        return httpx.Response(200, content=slow_body())
+
+    svc = _svc(handler)
+    import src.backend.voice.streaming_tts as st
+    monkeypatch.setattr(st, "get_speech_service", lambda: svc)
+
+    async def tokens():
+        yield "Première phrase assez longue pour être dite. Deuxième phrase qui ne doit pas sortir. Troisième phrase."
+
+    cancel = asyncio.Event()
+    received, after_cancel = 0, 0
+    async for ch in StreamingTTSSynthesizer(max_queue_size=2).stream_audio(tokens(), language="fr-FR",
+                                                                           cancel_event=cancel, synthetic=True):
+        if cancel.is_set():
+            after_cancel += 1
+        received += 1
+        cancel.set()  # barge-in right after the first chunk, but keep iterating
+    assert received == 1 and after_cancel == 0
+    assert len(seen_requests) <= 2  # at most the in-flight next sentence, which is closed mid-stream
 
 
 def teardown_module(_):

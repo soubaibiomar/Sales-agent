@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Tuple
 
-LIBRARY_VERSION = "1.0.0"
+LIBRARY_VERSION = "1.1.0"
 
 # verified=True: bibliographic details confirmed against an online source on 2026-12-16.
 # verified=False: classic reference cited from knowledge; confirm before external publication.
@@ -95,8 +95,9 @@ B2B_WEIGHTS = {"purchasing_intent": .20, "need": .20, "budget_compatibility": .1
                "decision_authority": .15, "engagement": .05, "product_suitability": .05, "decision_process": .10}
 
 PLAYBOOKS: Dict[str, Playbook] = {p.id: p for p in (
-    Playbook("b2c_retail", 1, "B2C", ("oars", "reflective_listening", "adaptive_selling", "aida", "fab", "laer", "conversational_repair"), "bant", 1, B2C_WEIGHTS),
-    Playbook("b2c_consultative", 1, "B2C", ("oars", "reflective_listening", "spin", "adaptive_selling", "fab", "laer", "tactical_empathy", "ethical_influence"), "bant", 1, B2C_WEIGHTS),
+    # v2 (2026-12-16): JOLT added to B2C playbooks for customer indecision (SSI-02 brief).
+    Playbook("b2c_retail", 2, "B2C", ("oars", "reflective_listening", "adaptive_selling", "aida", "fab", "laer", "jolt", "conversational_repair"), "bant", 1, B2C_WEIGHTS),
+    Playbook("b2c_consultative", 2, "B2C", ("oars", "reflective_listening", "spin", "adaptive_selling", "fab", "laer", "jolt", "tactical_empathy", "ethical_influence"), "bant", 1, B2C_WEIGHTS),
     Playbook("b2b_smb", 1, "B2B", ("oars", "spin", "adaptive_selling", "fab", "laer", "interest_based_negotiation", "jolt"), "champ", 1, B2B_WEIGHTS),
     Playbook("b2b_enterprise", 1, "B2B", ("oars", "spin", "challenger", "laer", "tactical_empathy", "interest_based_negotiation", "jolt"), "meddic", 1, B2B_WEIGHTS),
     Playbook("customer_retention", 1, "B2C", ("oars", "reflective_listening", "tactical_empathy", "laer", "interest_based_negotiation"), "bant", 1, B2C_WEIGHTS),

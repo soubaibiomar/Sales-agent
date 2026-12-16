@@ -48,9 +48,11 @@ class CustomerVoiceAgent:
     _CONFIRMED_QUOTES: Dict[Tuple[str, str], Dict[str, Any]] = {}
     PENDING_QUOTE_TTL_SECONDS: float = 600.0
 
-    def __init__(self, db: AsyncSession, tenant_id: str):
+    def __init__(self, db: AsyncSession, tenant_id: str, playbook_id: str = "b2c_retail"):
         self.db = db
         self.tenant_id = tenant_id
+        self.playbook_id = playbook_id
+        self._turn_guidance = ""
         self.supervisor = ConversationSupervisorAgent()
         self.inventory_service = InventoryService(db)
         self.order_service = OrderService(db)
@@ -58,9 +60,7 @@ class CustomerVoiceAgent:
         self.scheduling_service = SchedulingService(db)
         self.support_service = SupportService(db)
 
-    def get_disclosure_text(self, language: str = "fr-FR") -> str:
-        return self.MANDATORY_DISCLOSURE_TEXT.get(language, self.MANDATORY_DISCLOSURE_TEXT["fr-FR"])
-
+    # ------------------------------------------------------------------ SSI-02/03/05 sales layer
     async def process_turn(
         self,
         session_id: str,
@@ -69,8 +69,23 @@ class CustomerVoiceAgent:
         language: str = "fr-FR",
         caller_id: Optional[str] = None
     ) -> Dict[str, Any]:
+        """Customer turn = security gates + dialogue state + strategy + authoritative core paths."""
+        from src.backend.sales_intel.sales_turn import process_sales_turn  # lazy: avoids an import cycle
+        return await process_sales_turn(self, session_id, user_utterance, is_caller_verified, language, caller_id)
+
+    def get_disclosure_text(self, language: str = "fr-FR") -> str:
+        return self.MANDATORY_DISCLOSURE_TEXT.get(language, self.MANDATORY_DISCLOSURE_TEXT["fr-FR"])
+
+    async def _process_turn_core(
+        self,
+        session_id: str,
+        user_utterance: str,
+        is_caller_verified: bool,
+        language: str = "fr-FR",
+        caller_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
-        Executes a single conversational customer voice turn.
+        Executes a single conversational customer voice turn (pre-SSI authoritative paths).
         Checks prompt injection, enforces verification gates, dispatches domain tools,
         and returns structured response with tool provenance.
         """
@@ -431,7 +446,8 @@ class CustomerVoiceAgent:
                 user_prompt=user_utterance,
                 conversation_id=session_id,
                 channel="VOICE",
-                language=language
+                language=language,
+                parameters={"sales_strategy": getattr(self, "_turn_guidance", "")} if getattr(self, "_turn_guidance", "") else {},
             )
             sec_ctx = ServerSecurityContext(
                 tenant_id=self.tenant_id,

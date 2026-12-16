@@ -136,14 +136,17 @@ class TTSUsageMeter:
 
     def reserve(self, tenant: str, chars: int) -> Optional[str]:
         """Atomically reserve quota; returns a refusal reason or None."""
+        return self._local_reserve(tenant, chars, check=True)
+
+    def _local_reserve(self, tenant: str, chars: int, *, check: bool) -> Optional[str]:
         with self._lock:
             self._roll()
             row = self._row(tenant)
             used_tenant = row["chars"] + row["reserved_chars"]
             used_global = sum(r["chars"] + r["reserved_chars"] for r in self._tenants.values())
-            if self._tenant_quota and used_tenant + chars > self._tenant_quota:
+            if check and self._tenant_quota and used_tenant + chars > self._tenant_quota:
                 return "tenant_quota_exceeded"
-            if self._global_quota and used_global + chars > self._global_quota:
+            if check and self._global_quota and used_global + chars > self._global_quota:
                 return "global_quota_exceeded"
             row["reserved_chars"] += chars
             return None
@@ -176,6 +179,68 @@ class TTSUsageMeter:
                     "fallbacks": dict(self._fallbacks),
                     "cost_basis": "ESTIMATED credits = chars x published model multiplier; "
                                   "actual provider charges are not observable with this key"}
+
+
+_RESERVE_LUA = """
+local t = redis.call('INCRBY', KEYS[1], ARGV[1])
+local g = redis.call('INCRBY', KEYS[2], ARGV[1])
+redis.call('EXPIRE', KEYS[1], 172800)
+redis.call('EXPIRE', KEYS[2], 172800)
+local tq = tonumber(ARGV[2])
+local gq = tonumber(ARGV[3])
+if tq > 0 and t > tq then
+  redis.call('DECRBY', KEYS[1], ARGV[1]); redis.call('DECRBY', KEYS[2], ARGV[1]); return 1
+end
+if gq > 0 and g > gq then
+  redis.call('DECRBY', KEYS[1], ARGV[1]); redis.call('DECRBY', KEYS[2], ARGV[1]); return 2
+end
+return 0
+"""
+
+
+class SharedQuotaTTSUsageMeter(TTSUsageMeter):
+    """Quota enforced in Redis so it holds across API workers, processes and app restarts (atomic Lua
+    reserve; tenant-namespaced daily keys, 48 h TTL). Redis unavailable -> fail closed to Piper
+    ("quota_backend_unavailable"): an outage can never turn into unmetered provider spend.
+    Limits: a Redis flush/restart resets the day's counters; the PostgreSQL usage ledger is PLANNED."""
+
+    def __init__(self, tenant_char_quota: int, global_char_quota: int, client: Any, namespace: str = "selia:tts:quota") -> None:
+        super().__init__(tenant_char_quota, global_char_quota)
+        self._client, self._ns = client, namespace
+        self._script = client.register_script(_RESERVE_LUA)
+
+    def _keys(self, tenant: str) -> Tuple[str, str]:
+        day = self._today()
+        return f"{self._ns}:{day}:t:{tenant}", f"{self._ns}:{day}:global"
+
+    def reserve(self, tenant: str, chars: int) -> Optional[str]:
+        try:
+            code = int(self._script(keys=list(self._keys(tenant)), args=[chars, self._tenant_quota, self._global_quota]))
+        except Exception as exc:  # noqa: BLE001
+            logger.error("TTS quota backend unavailable (%s): provider disabled until it recovers", type(exc).__name__)
+            return "quota_backend_unavailable"
+        if code == 1:
+            return "tenant_quota_exceeded"
+        if code == 2:
+            return "global_quota_exceeded"
+        self._local_reserve(tenant, chars, check=False)
+        return None
+
+    def release(self, tenant: str, chars: int, *, error: bool) -> None:
+        try:
+            tk, gk = self._keys(tenant)
+            pipe = self._client.pipeline()
+            pipe.decrby(tk, chars)
+            pipe.decrby(gk, chars)
+            pipe.execute()
+        except Exception as exc:  # noqa: BLE001 - over-counting is the safe direction
+            logger.warning("TTS quota release not applied (%s)", type(exc).__name__)
+        super().release(tenant, chars, error=error)
+
+    def shared_usage(self, tenant: str) -> Dict[str, int]:
+        tk, gk = self._keys(tenant)
+        vals = self._client.mget([tk, gk])
+        return {"tenant_chars": int(vals[0] or 0), "global_chars": int(vals[1] or 0)}
 
 
 # --------------------------------------------------------------------------- circuit breaker
@@ -252,8 +317,7 @@ class SpeechSynthesisService:
             from src.backend.core.config import settings as cfg  # noqa: PLW0127
         self.cfg = cfg
         self._local_synth = local_synth  # (text, language) -> (pcm, rate, voice); defaults to Piper
-        self.meter = meter or TTSUsageMeter(
-            getattr(cfg, "elevenlabs_tenant_char_quota", 20000), getattr(cfg, "elevenlabs_global_char_quota", 100000))
+        self.meter = meter or self._build_meter(cfg)
         self.breaker = CircuitBreaker(getattr(cfg, "elevenlabs_breaker_threshold", 3),
                                       getattr(cfg, "elevenlabs_breaker_cooldown_seconds", 30.0))
         self._slots = threading.BoundedSemaphore(max(1, getattr(cfg, "elevenlabs_max_concurrency", 2)))
@@ -263,6 +327,18 @@ class SpeechSynthesisService:
         self._inflight: Dict[str, Future] = {}
         self._inflight_lock = threading.Lock()
         self._voice_map = self._parse_voice_map(getattr(cfg, "elevenlabs_voice_map_json", ""))
+
+    @staticmethod
+    def _build_meter(cfg: Any) -> TTSUsageMeter:
+        tq = getattr(cfg, "elevenlabs_tenant_char_quota", 20000)
+        gq = getattr(cfg, "elevenlabs_global_char_quota", 100000)
+        if getattr(cfg, "elevenlabs_quota_backend", "redis") == "memory":
+            return TTSUsageMeter(tq, gq)  # single-process only (tests / explicit opt-in)
+        import redis as _redis
+        client = _redis.Redis.from_url(getattr(cfg, "redis_url", "redis://localhost:6379/0"),
+                                       password=getattr(cfg, "redis_password", "") or None,
+                                       socket_timeout=0.5, socket_connect_timeout=0.5)
+        return SharedQuotaTTSUsageMeter(tq, gq, client)
 
     # ---- configuration helpers
     @staticmethod

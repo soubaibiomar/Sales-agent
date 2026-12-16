@@ -109,7 +109,10 @@ def test_voice_websocket_full_lifecycle():
             assert turn_frame["type"] == "TURN_COMPLETED"
             assert turn_frame["turn_index"] == 1
             assert turn_frame["audio_base64"] is not None
-            assert "Serveur" in turn_frame["agent_response"] or "disponibles" in turn_frame["agent_response"]
+            # Live-LLM wording varies (and SSI strategy guidance now asks one discovery question): check the topic,
+            # case-insensitively, rather than an exact capitalised word.
+            _resp = turn_frame["agent_response"].lower()
+            assert "serveur" in _resp or "disponible" in _resp
 
             # 4. Send Barge-in Interruption
             ws.send_json({

@@ -80,6 +80,7 @@ class AudioSocketSessionState:
     admission_granted: bool = False
     admission_denied: bool = False
     admission_reason: str = ""
+    hangup_received: bool = False
     human_escalation_ext: str = "2000"
     assigned_agent_role: str = "customer_voice_agent"
     max_concurrent_calls: int = 5
@@ -113,6 +114,7 @@ class AudioSocketServer:
         admission=None,
         max_concurrent_calls: int = 5,
         on_human_transfer: Optional[HumanTransferHandler] = None,
+        on_call_end=None,  # async (call_uuid, tenant_id, reason) -> None; fire-and-forget (SSI-06)
         greeting_audio: Optional[Tuple[bytes, int]] = None,
         turn_handler: Optional[TurnHandler] = None,
         max_utterance_bytes: int = 160_000,  # ~10s at 8kHz PCM16 (bounded)
@@ -127,6 +129,7 @@ class AudioSocketServer:
         self.admission = admission
         self.max_concurrent_calls = max_concurrent_calls
         self.on_human_transfer = on_human_transfer
+        self.on_call_end = on_call_end
         self.greeting_audio = greeting_audio
         self.turn_handler = turn_handler
         self.max_utterance_bytes = max_utterance_bytes
@@ -320,6 +323,7 @@ class AudioSocketServer:
                     continue
 
                 if kind == KIND_HANGUP:
+                    state.hangup_received = True
                     state.active = False
                     await _stop_playback()
                     break
@@ -378,6 +382,14 @@ class AudioSocketServer:
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("Failed to release call admission for %s: %s", state.call_uuid, exc)
             await _stop_playback()
+            if self.on_call_end is not None and getattr(state, "call_uuid", None) and \
+                    (state.admission_granted or self.admission is None):
+                reason = ("TRANSFERRED" if state.human_transfer_requested and (state.transfer_result or {}).get("transferred")
+                          else "COMPLETED" if getattr(state, "hangup_received", False) else "DISCONNECTED")
+                try:  # never block or fail connection teardown on analysis
+                    asyncio.get_running_loop().create_task(self.on_call_end(state.call_uuid, state.tenant_id, reason))
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("call-end hook not scheduled for %s: %s", state.call_uuid, exc)
             writer.close()
             try:
                 await writer.wait_closed()

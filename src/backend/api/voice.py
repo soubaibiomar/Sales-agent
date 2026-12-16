@@ -334,6 +334,9 @@ async def escalate_to_human(
 
     session.status = "TRANSFERRED"
     await db.commit()
+    from src.backend.sales_intel.post_call import schedule_post_call, session_factory_for
+    schedule_post_call(tenant_id, session_id, "TRANSFERRED", session_factory=session_factory_for(db),
+                       caller_identifier=session.caller_identifier)
 
     from datetime import datetime, timezone
     return VoiceHandoffResponse(
@@ -357,6 +360,10 @@ async def end_voice_session(
     try:
         session = await service.end_session(tenant_id, session_id)
         await db.commit()
+        # SSI-06: post-call analysis + CRM persistence, off the request path, same engine, idempotent.
+        from src.backend.sales_intel.post_call import schedule_post_call, session_factory_for
+        schedule_post_call(tenant_id, session_id, "COMPLETED", session_factory=session_factory_for(db),
+                           caller_identifier=session.caller_identifier)
         disc_text = CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT.get(
             session.language,
             CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT["fr-FR"]

@@ -113,6 +113,8 @@ class Settings(BaseSettings):
     # Daily (UTC) character quotas; 0 disables the check. Estimated, not provider billing.
     elevenlabs_tenant_char_quota: int = Field(default=20000, ge=0)
     elevenlabs_global_char_quota: int = Field(default=100000, ge=0)
+    # redis = shared across workers/restarts, fail-closed if Redis is down (default); memory = single process only.
+    elevenlabs_quota_backend: str = "redis"
     # Fail-closed: real customer text is only sent to ElevenLabs after the owner has verified the
     # provider's data-processing, retention and commercial-licence terms and sets this to true.
     elevenlabs_customer_data_approved: bool = False

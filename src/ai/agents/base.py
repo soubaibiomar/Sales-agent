@@ -188,6 +188,10 @@ class BaseAgent:
                 f"Instructions: {self.role_def.system_prompt}",
                 f"User Query: {input_data.user_prompt}"
             ]
+            # SSI-02: server-built strategy guidance (whitelisted templates, never customer text).
+            _strategy = (input_data.parameters or {}).get("sales_strategy")
+            if isinstance(_strategy, str) and _strategy:
+                prompt_parts.insert(2, "Sales Strategy Guidance (server policy): " + _strategy[:400])
             if rag_context_snippets:
                 prompt_parts.append("Approved Knowledge Context: " + "\n".join(rag_context_snippets))
             if tool_results_for_prompt:
