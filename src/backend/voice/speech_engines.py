@@ -89,7 +89,8 @@ class SpeechToTextEngine:
                     try:
                         from faster_whisper import WhisperModel
                         s = _settings()
-                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type)
+                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type,
+                                                  cpu_threads=s.stt_cpu_threads)
                     except Exception as exc:  # noqa: BLE001
                         raise SpeechEngineUnavailableError(f"Speech-to-text engine unavailable: {exc}") from exc
         return cls._model

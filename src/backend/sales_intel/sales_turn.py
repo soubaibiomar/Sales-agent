@@ -51,6 +51,10 @@ def parse_qty(text: str, max_qty: int) -> int:
     ("two", "deux", "jouj", "قطعتين"). Out of range or absent -> 1 (the confirmation step shows it)."""
     from src.backend.sales_intel.dialogue_state import normalize_units
     text = normalize_units(text or "")  # "50 watts" -> "50w": a power rating is never a quantity
+    # Telephone-band ASR hears "deux unités" as "de unités" (ungrammatical French): read it as 2.
+    # Safe because the quantity is always read back and confirmed before any quote is created.
+    # Observed on genuine SIP calls: "de unités", "de réunité" (liaison: deu[z‿]unités).
+    text = re.sub(r"\bde\s+(?:r[ée])?(unit[ée]s?|pi[èe]ces|panneaux|onduleurs)\b", r"2 \1", text, flags=re.IGNORECASE)
     qm = QTY.search(text)
     if qm and 0 < int(qm.group(1)) <= max_qty:
         return int(qm.group(1))

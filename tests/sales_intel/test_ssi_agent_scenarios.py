@@ -390,3 +390,25 @@ async def test_pending_quote_confirmation_survives_worker_restart_without_duplic
             row = (await db.execute(select(VoiceSession).where(VoiceSession.session_id == c.sid))).scalar_one()
         assert len(quotes) == 1 and quotes[0].grand_total_cents == 432000
         assert "pending_quote" not in (row.metadata_json or {})
+
+
+@pytest.mark.asyncio
+async def test_recovery_loop_does_no_database_work_at_startup_and_stops_promptly(monkeypatch):
+    """Start-up must stay free of database work (a sweep during app start-up hung TestClient lifespans) and the
+    loop must end as soon as shutdown is requested."""
+    import asyncio
+    from src.backend.sales_intel import post_call
+    calls = []
+
+    async def _sweep(factory=None, **k):
+        calls.append(1)
+        return {}
+    monkeypatch.setattr(post_call, "sweep_once", _sweep)
+    stop = asyncio.Event()
+    task = asyncio.create_task(post_call.recovery_loop(stop, 0.3))
+    await asyncio.sleep(0.1)
+    assert calls == []                      # nothing at start-up
+    await asyncio.sleep(0.4)
+    assert len(calls) == 1                  # first pass after one interval
+    stop.set()
+    await asyncio.wait_for(task, timeout=1.0)

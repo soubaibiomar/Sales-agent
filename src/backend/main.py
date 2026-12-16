@@ -127,6 +127,10 @@ async def lifespan(_app: FastAPI):
     yield
     if recovery is not None:
         recovery.cancel()
+        try:
+            await recovery
+        except (_asyncio.CancelledError, Exception):  # noqa: BLE001 - shutting down
+            pass
     if audiosocket_server is not None:
         await audiosocket_server.stop()
     stop.set()

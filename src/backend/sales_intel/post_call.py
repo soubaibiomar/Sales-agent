@@ -339,15 +339,19 @@ async def sweep_once(session_factory=None, *, older_than_seconds: int = 60, aban
 
 
 async def recovery_loop(stop: "asyncio.Event", interval_seconds: float, session_factory=None) -> None:
-    """Periodic recovery for calls whose end event never arrived (dropped WebSocket, process crash)."""
+    """Periodic recovery for calls whose end event never arrived (dropped WebSocket, process crash).
+
+    The first pass runs one interval after start-up, not during it: start-up stays free of database work, and calls
+    that were still ending when the process started get time to be analysed by their own end event first."""
     while not stop.is_set():
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
+            return  # stop requested
+        except asyncio.TimeoutError:
+            pass
         try:
             recovered = await sweep_once(session_factory)
             if recovered:
                 logger.info("post-call recovery sweep analysed %d call(s)", sum(len(v) for v in recovered.values()))
         except Exception as exc:  # noqa: BLE001
             logger.warning("post-call recovery sweep error: %s", type(exc).__name__)
-        try:
-            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
-        except asyncio.TimeoutError:
-            pass

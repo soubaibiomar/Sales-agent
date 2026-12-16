@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import struct
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, Optional, Tuple
@@ -35,6 +36,15 @@ KIND_DTMF = 0x03
 KIND_AUDIO_8K = 0x10
 KIND_ERROR = 0xFF
 THINK_KEEPALIVE_S = 0.5  # well inside Asterisk's 2000 ms AudioSocket inactivity timeout
+
+# Calls whose in-flight turn has already been committed by the turn handler (it then still synthesizes speech).
+# Such a turn must never be merged with the caller's next fragment, or its words would be processed twice.
+_COMMITTED_TURNS: set = set()
+
+
+def mark_turn_committed(call_uuid: str) -> None:
+    """Called by a turn handler right after it has persisted the turn."""
+    _COMMITTED_TURNS.add(call_uuid)
 
 HEADER_FMT = "!BH"
 HEADER_SIZE = 3
@@ -90,12 +100,18 @@ class AudioSocketSessionState:
     admission_denied: bool = False
     admission_reason: str = ""
     hangup_received: bool = False
+    last_tx: float = 0.0  # monotonic time of the last frame sent to Asterisk (idle keepalive)
     human_escalation_ext: str = "2000"
     assigned_agent_role: str = "customer_voice_agent"
     max_concurrent_calls: int = 5
     recording_enabled: bool = False
     recording_retention_days: int = 90
     cancel_playback: asyncio.Event = field(default_factory=asyncio.Event)
+    # Turn-taking: audio of the utterance whose turn is still being processed (no reply yet), and whether
+    # the current turn's handler has returned (its state is committed and its reply is ready or playing).
+    inflight_utterance: bytes = b""
+    turn_answered: bool = True
+    caller_resumed: bool = False
 
 
 # Callback signature: (call_uuid, tenant_id, pcm16_16k_bytes) -> (reply_wav_bytes, sample_rate)
@@ -204,6 +220,7 @@ class AudioSocketServer:
             try:
                 writer.write(encode_frame(KIND_AUDIO_8K, chunk))
                 state.frames_out += 1
+                state.last_tx = time.monotonic()
                 await writer.drain()
             except (ConnectionResetError, BrokenPipeError):
                 state.active = False
@@ -247,16 +264,19 @@ class AudioSocketServer:
                     pass
             playback_task = None
 
-        async def _think_keepalive() -> None:
-            """Asterisk's AudioSocket app hangs up after 2 s without frames in either direction. A caller whose
-            phone suppresses silence (VAD/DTX) sends no RTP while the agent thinks, so while a turn is being
-            processed Selia sends 20 ms of silence every THINK_KEEPALIVE_S (found by SSI telephone acceptance)."""
+        async def _idle_keepalive() -> None:
+            """Asterisk's AudioSocket app hangs up after 2 s without frames *from Selia* (observed on the genuine SIP
+            acceptance run: while the agent thinks, and while the caller speaks after a reply). Whenever nothing
+            has been sent for THINK_KEEPALIVE_S, 20 ms of silence is sent; playback frames reset the timer, so
+            silence is never interleaved with speech."""
             frame = encode_frame(KIND_AUDIO_8K, b"\x00" * 320)
+            state.last_tx = time.monotonic()
             try:
                 while state.active:
-                    await asyncio.sleep(THINK_KEEPALIVE_S)
-                    if state.active and not writer.is_closing():
+                    await asyncio.sleep(0.1)
+                    if state.active and time.monotonic() - state.last_tx >= THINK_KEEPALIVE_S and not writer.is_closing():
                         writer.write(frame)
+                        state.last_tx = time.monotonic()
                         await writer.drain()
             except (asyncio.CancelledError, ConnectionError, OSError):
                 return
@@ -264,21 +284,37 @@ class AudioSocketServer:
         async def _run_turn_and_play(utterance_16k: bytes) -> None:
             if not self.turn_handler:
                 return
-            keepalive = asyncio.create_task(_think_keepalive())
+            reply = None
             try:
-                try:
-                    reply_audio, reply_rate = await self.turn_handler(
-                        state.call_uuid, state.tenant_id, utterance_16k
-                    )
-                finally:
-                    keepalive.cancel()
-                if reply_audio and not state.cancel_playback.is_set() and state.active:
-                    await self._send_audio_8k(writer, state, reply_audio, reply_rate)
+                reply = await self.turn_handler(state.call_uuid, state.tenant_id, utterance_16k)
+                state.turn_answered = True
+                state.inflight_utterance = b""
+                if state.caller_resumed:
+                    # The caller went on speaking while we were thinking: their next fragment is answered
+                    # instead; this turn's state is committed but its reply would talk over them.
+                    return
+                if isinstance(reply, tuple):  # (pcm_or_wav, rate): whole reply at once
+                    reply_audio, reply_rate = reply
+                    if reply_audio and not state.cancel_playback.is_set() and state.active:
+                        await self._send_audio_8k(writer, state, reply_audio, reply_rate)
+                elif reply is not None:  # async iterator of (pcm, rate): play each sentence as soon as it is ready
+                    async for pcm, rate in reply:
+                        if state.cancel_playback.is_set() or not state.active:
+                            break
+                        await self._send_audio_8k(writer, state, pcm, rate)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:  # noqa: BLE001
                 logger.warning("AudioSocket turn handler failed for %s: %s", state.call_uuid, exc)
+            finally:
+                aclose = getattr(reply, "aclose", None)
+                if aclose is not None:
+                    try:
+                        await aclose()  # barge-in/hang-up: stop synthesizing the rest of the reply
+                    except Exception:  # noqa: BLE001
+                        pass
 
+        keepalive_task = asyncio.create_task(_idle_keepalive())
         try:
             while state.active:
                 try:
@@ -372,9 +408,14 @@ class AudioSocketServer:
                     state.frames_in += 1
                     rms = self._frame_rms(payload)
                     if rms >= self.energy_threshold:
-                        # Real barge-in: caller speaks while AI is playing -> cancel playback immediately!
                         if playback_task is not None and not playback_task.done():
-                            await _stop_playback()
+                            if state.turn_answered:
+                                # Real barge-in: caller speaks while the AI is playing -> cancel playback immediately.
+                                await _stop_playback()
+                            else:
+                                # Still thinking: the caller only paused mid-sentence. Keep the turn running; the
+                                # fragments are merged when this one commits (see below).
+                                state.caller_resumed = True
                         speaking = True
                         silence_run = 0
                         if len(speech_buf) + len(payload) <= self.max_utterance_bytes:
@@ -389,14 +430,25 @@ class AudioSocketServer:
                             speaking = False
                             silence_run = 0
                             if self.turn_handler and utterance_16k:
+                                if (playback_task is not None and not playback_task.done() and not state.turn_answered
+                                        and state.call_uuid not in _COMMITTED_TURNS):
+                                    # The previous fragment has not been answered (nothing committed, nothing said):
+                                    # answer the whole utterance once instead of losing its first part.
+                                    utterance_16k = state.inflight_utterance + utterance_16k
                                 await _stop_playback()
                                 state.cancel_playback.clear()
+                                state.inflight_utterance = utterance_16k
+                                state.turn_answered = False
+                                _COMMITTED_TURNS.discard(state.call_uuid)
+                                state.caller_resumed = False
                                 playback_task = asyncio.create_task(_run_turn_and_play(utterance_16k))
         finally:
             if current_task is not None:
                 self._handler_tasks.discard(current_task)
             self._writers.discard(writer)
             state.active = False
+            keepalive_task.cancel()
+            _COMMITTED_TURNS.discard(state.call_uuid)
             if lease_task is not None and not lease_task.done():
                 lease_task.cancel()
                 try:
@@ -422,6 +474,22 @@ class AudioSocketServer:
                 await writer.wait_closed()
             except Exception:  # noqa: BLE001
                 pass
+
+
+async def _record_sip_transcripts(db, tenant_id: str, sess, utterance: str, turn_res: dict, language: str) -> None:
+    """Persist the turn like the Voice WebSocket path does (customer + agent, redacted text), so SIP calls are
+    reviewable by post-call analysis and coaching. Same transaction as the turn itself."""
+    from src.backend.models.entities import VoiceTranscript
+    idx = int(sess.turns_count or 0) + 1
+    redacted = turn_res.get("redacted_transcript") or utterance
+    db.add(VoiceTranscript(tenant_id=tenant_id, session_id=sess.session_id, turn_index=idx, speaker_type="USER",
+                           raw_text=redacted, redacted_text=redacted, language=language))
+    reply = (turn_res.get("agent_response") or "").strip()
+    if reply:
+        db.add(VoiceTranscript(tenant_id=tenant_id, session_id=sess.session_id, turn_index=idx, speaker_type="AGENT",
+                               raw_text=reply, redacted_text=reply, language=language))
+    sess.turns_count = idx
+    await db.flush()
 
 
 def build_selia_audiosocket_turn_handler(
@@ -473,7 +541,9 @@ def build_selia_audiosocket_turn_handler(
                     is_caller_verified=bool(sess.is_caller_verified),
                     language=tr.language or language,
                 )
+                await _record_sip_transcripts(db, tenant_id, sess, utterance, turn_res, tr.language or language)
                 await db.commit()
+                mark_turn_committed(call_uuid)
             except PromptInjectionDetectedError:
                 # Blocked before any model or tool ran; the caller still hears a safe, localized answer
                 # instead of silence (nothing was executed, nothing is committed).
@@ -488,23 +558,45 @@ def build_selia_audiosocket_turn_handler(
         async def _verified_tokens():
             yield reply_text
 
-        pcm_chunks = bytearray()
-        out_rate = 0  # fixed by the first chunk; a provider fallback mid-reply is resampled to it
-        async for ch in synth.stream_audio(
-            _verified_tokens(),
-            language=tr.language or language,
-            evidence=EvidenceEnvelope(
-                tenant_id=tenant_id,
-                verified_prices=dict(turn_res.get("verified_prices") or {}),
-            ),
-            tenant_id=tenant_id,
-            profile="customer_sales_agent",
-        ):
-            if not out_rate:
-                out_rate = ch.sample_rate
-            pcm = ch.wav_bytes[44:] if ch.wav_bytes[:4] == b"RIFF" else ch.wav_bytes
-            pcm_chunks.extend(resample_pcm16(pcm, ch.sample_rate, out_rate))
-        return bytes(pcm_chunks), out_rate or 16000
+        # Sentence-streamed reply: a producer synthesizes sentence by sentence into a queue while the bridge plays
+        # what is ready, so the caller hears sentence 1 while sentence 2 is synthesized (measured: first sentence
+        # ~0.4-1.2 s vs ~1.2-2.8 s for the whole reply, ssi_latency_breakdown.json).
+        queue: asyncio.Queue = asyncio.Queue()
+        lang = tr.language or language
+
+        async def _produce() -> None:
+            try:
+                async for ch in synth.stream_audio(
+                    _verified_tokens(),
+                    language=lang,
+                    evidence=EvidenceEnvelope(
+                        tenant_id=tenant_id,
+                        verified_prices=dict(turn_res.get("verified_prices") or {}),
+                    ),
+                    tenant_id=tenant_id,
+                    profile="customer_sales_agent",
+                ):
+                    pcm = ch.wav_bytes[44:] if ch.wav_bytes[:4] == b"RIFF" else ch.wav_bytes
+                    await queue.put((pcm, ch.sample_rate))
+            except Exception as exc:  # noqa: BLE001 - the caller keeps the sentences already played
+                logger.warning("AudioSocket reply synthesis failed for %s: %s", call_uuid, exc)
+            finally:
+                await queue.put(None)
+
+        producer = asyncio.create_task(_produce())
+
+        async def _chunks():
+            try:
+                while True:
+                    item = await queue.get()
+                    if item is None:
+                        return
+                    yield item
+            finally:
+                if not producer.done():
+                    producer.cancel()
+
+        return _chunks()
 
     return _handler
 

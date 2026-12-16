@@ -18,13 +18,13 @@ Authority rules kept: discounts only from `PricingService` (agent says so; reque
 - **BACKEND INTEGRATION — 29/29 PASS** (`tests/sales_intel/`): all 12 requested scenarios (interested, price objection, undecided, purchase intent, refusal, opt-out, unknown budget, correction, B2B process, unauthorised discount, successful quotation, handoff, interrupted call) + one-lead-per-caller dedup, tenant isolation, no repeated questions, multilingual detection (EN, Darija Arabic script, Arabizi, MSA).
 - **LIVE MODEL (qwen3.5:4b, 4 conversations, 12 turns)** — `evidence/commercial/ssi_live_qwen_eval.json`: deterministic SSI turns 2–15 ms; LLM fall-through turns 20.7–33.6 s under host VRAM contention (other projects held ~5.2 GB of 8 GB). Quote of 2 units created and persisted end-to-end.
 - **SSI layer overhead (CPU microbenchmark, n=1600):** p50 0.16 ms, p95 0.22 ms, p99 0.27 ms (tracker + strategy + qualification). Per-turn DB cost (catalogue snapshot + state load/save) is reported per turn in `sales_intelligence.overhead_ms`.
-- **TELEPHONE ACCEPTANCE: NOT TESTED** for SSI behaviour (no SIP/WebSocket run of these scenarios yet).
+- **TELEPHONE ACCEPTANCE: PASS (superseded, 2026-12-16)** — genuine SIP (Asterisk) and Voice WebSocket runs of 10 SSI scenarios with spoken input; see `reports/ssi-07-08-09-implementation.md`.
 
 ## Findings (honest)
-1. Pre-existing LLM fall-through quality is weak: replies are generic/role-confused ("Spécialiste du catalogue B2B"), answer Darija in French, and ignore the injected strategy guidance in several turns. OutputGuard correctly blocked an ungrounded `$0.80` price but its fallback text was empty ("Voici les informations officielles vérifiées : ."). → SSI-09 / C03 follow-up.
+1. ~~Pre-existing LLM fall-through quality is weak~~ — **fixed in `5ad4ef4`**: role identity, strategy-guided structured responder, response-language enforcement for Darija, and non-empty localized OutputGuard fallbacks (see `reports/ssi-07-08-09-implementation.md`). Originally observed: generic/role-confused replies, Darija answered in French, empty fallback after a blocked ungrounded price.
 2. Bug fixed during this work: quote quantity parsed from the SKU (`PANEL-400` → "400"); product matcher too loose; JSON state not persisted on in-place mutation (`flag_modified`); `panne` matching `panneau`.
 3. Recommendation tie-break between equally matching products is catalogue order (no invented "best" product).
-4. Rule-based extraction recall is unmeasured beyond these scenarios; Darija/Arabizi lexicons need native review.
+4. Extraction precision/recall is now measured by the SSI-09 benchmark (205 scenarios); Darija/Arabizi lexicons still need native review.
 
 ## Not done / next
-SSI-04 persisted tenant playbook registry (playbooks are in code, v2 adds JOLT to B2C); LLM summary in post-call (deterministic summary only); cross-sell (no product-relation data — only same-category upsell); genuine SIP/WS SSI acceptance; SSI-07/08/09.
+Done since: SSI-04 persisted playbooks, optional non-authoritative LLM post-call narrative, genuine SIP/WS acceptance, SSI-07/08/09 (`reports/ssi-07-08-09-implementation.md`). Still open: cross-sell (no product-relation data — only same-category upsell).

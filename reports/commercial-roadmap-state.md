@@ -39,16 +39,20 @@
 | A | Live ElevenLabs validation, synthetic text, `eleven_v4_turbo`, `pcm_16000` | **PASS (bounded, ~700 chars)** — `c03_elevenlabs_live_validation.json` |
 | A | Telephone end-to-end latency with ElevenLabs; native Darija/French/Arabic review | **NOT TESTED** |
 | A | Production activation (`TTS_PROVIDER=elevenlabs`, voice ID, `ELEVENLABS_CUSTOMER_DATA_APPROVED`) | **BLOCKED (owner)** — see `reports/c03-elevenlabs-integration.md` |
-| B | SSI-01 methodology library + SSI-04 in-code playbooks (5) + SSI-05 deterministic qualification engine (`src/backend/sales_intel/`, 8 tests) | **PASS (unit)** — not yet wired into the voice agent; no DB persistence |
+| B | SSI-01 methodology library + SSI-05 deterministic qualification engine | **PASS** — wired into `CustomerVoiceAgent`; qualification persisted per call and verified on real PostgreSQL (concurrency, RLS) |
 | B | SSI-02 dialogue state + strategy engine, SSI-03 commercial behaviours, SSI-05 wired into `CustomerVoiceAgent`, SSI-06 post-call saga + CRM | **PASS (backend integration 29/29; live qwen subset)** — `reports/ssi-02-03-06-implementation.md` |
-| B | SSI behaviour over genuine SIP / Voice WebSocket | **NOT TESTED** |
-| B | SSI-07/08/09, persisted tenant playbooks (SSI-04 DB) | **PLANNED** |
+| B | SSI behaviour over genuine SIP (Asterisk/PJSIP TCP + RTP + AudioSocket) and Voice WebSocket, spoken input, 10 scenarios each | **PASS** — SIP full run 9/10 then 10/10 with the quotation miss fixed (4/4 repeats); WebSocket 9/10 then 10/10 (harness fix). French only; Manager Copilot over voice **NOT TESTED**; PSTN **BLOCKED** — `reports/ssi-07-08-09-implementation.md` |
+| B | SSI-04 persisted, versioned tenant playbooks (migration 025, RBAC, audit, mandatory safeguards) | **PASS** |
+| B | SSI-06 post-call reliability: duplicates, restart (persisted pending quote), recovery sweep loop, tenant isolation; optional non-authoritative LLM narrative (off by default) | **PASS (backend + genuine transports)** |
+| B | SSI-07 Best Next Action (recommendations only, evidence, synthetic-model disclosure) | **PASS (backend/API)** — no real commercial outcome data: conversion **NOT TESTED** |
+| B | SSI-08 Manager Copilot sales questions + evidence-based coaching | **PASS (backend/API, RBAC/MFA)**; spoken Copilot **NOT TESTED** |
+| B | SSI-09 benchmark v1.1.0: 205 scenarios (127 dev / 78 held-out) | **PARTIAL** — rules held-out **blind 91.0 %** (dev 99.2 %); hybrid live-qwen run contention-degraded; human evaluation and native Darija review **NOT TESTED** |
 | A | ElevenLabs shared Redis quota (cross-worker/restart, fail-closed) + cancellation verification + audition package (no paid run) | **PASS / PREPARED** |
 | C | Refined Glass UI previews (5 experiences) | **PLANNED** — C08/C09 preview remains pending owner approval |
 | 5 | Android runtime / iOS / macOS | **NOT TESTED / BLOCKED** (no AVD, no Apple hardware) |
 
-**Known flake:** `tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_full_lifecycle` depends on live Ollama; failed once when Ollama was unreachable under host contention, passes 3/3 on rerun.
-**Next executable task:** genuine SIP + Voice WebSocket runs of the SSI scenarios; fix LLM fall-through quality (role confusion, Darija replies in French, empty OutputGuard fallback); then SSI-07 Best Next Action over the existing MLOps lead/churn models.
+**Resolved flake:** `test_voice_websocket_full_lifecycle` failed intermittently because a catalogue question with a plural ("disponibles") fell through to the live LLM; the deterministic catalogue intent now covers plurals/English, so the test no longer depends on the model's wording.
+**Next executable task:** Prompt 02/08 — Premium Glass UI. Carry-over SSI items: clean hybrid (live qwen) benchmark run with pass^k on an uncontended GPU plus a fresh v1.2 held-out set; human/native-Darija review of the evaluation sheet; spoken Manager Copilot acceptance; multilingual SIP calls.
 **Owner decisions pending:** ElevenLabs voice selection (audition package ready, paid run needs an explicit character budget), `ELEVENLABS_CUSTOMER_DATA_APPROVED`, C08/C09 visual approval.
 
 ---

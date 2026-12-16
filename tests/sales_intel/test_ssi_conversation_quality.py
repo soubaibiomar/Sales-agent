@@ -271,3 +271,10 @@ def test_power_ratings_are_never_quantities():
     from src.backend.sales_intel.sales_turn import parse_qty
     assert parse_qty("le panneau de 50 watts, deux unités", 100) == 2
     assert parse_qty("un onduleur 5 kilowatts", 100) == 1
+
+
+def test_telephone_asr_de_unites_is_two():
+    from src.backend.sales_intel.sales_turn import parse_qty
+    assert parse_qty("Je le prends de unités.", 100) == 2
+    assert parse_qty("Je le prends de réunité.", 100) == 2
+    assert parse_qty("le prix de un panneau", 100) == 1

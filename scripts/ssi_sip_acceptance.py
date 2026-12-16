@@ -34,7 +34,7 @@ from sqlalchemy.pool import StaticPool
 
 from scripts.sip_live_call_harness import (_build_auth_header, _extract_header, _extract_sdp_rtp_port,
                                            _extract_status_code, _parse_digest_challenge, _save_wav)
-from src.backend.models.entities import Base, Lead, Product, Quote, Tenant, VoiceSession, WorkflowExecution
+from src.backend.models.entities import Base, Lead, Product, Quote, Tenant, VoiceSession, VoiceTranscript, WorkflowExecution
 from src.backend.sales_intel.post_call import make_audiosocket_call_end_hook
 from src.backend.voice.audiosocket_bridge import AudioSocketServer, build_selia_audiosocket_turn_handler, resample_pcm16
 from src.backend.voice.speech_engines import SpeechToTextEngine, TextToSpeechEngine
@@ -306,6 +306,7 @@ async def inspect(factory) -> Dict[str, Any]:
         quotes = (await s.execute(select(Quote))).scalars().all()
         leads = (await s.execute(select(Lead))).scalars().all()
         wf = (await s.execute(select(WorkflowExecution))).scalars().all()
+        trs = (await s.execute(select(VoiceTranscript).order_by(VoiceTranscript.turn_index))).scalars().all()
     if not rows:
         return {"session": None}
     row = rows[-1]
@@ -315,14 +316,16 @@ async def inspect(factory) -> Dict[str, Any]:
     q = (rep.get("qualification") or {})
     return {
         "session": {"id": row.session_id, "channel": row.channel_type, "status": row.status, "ended": row.ended_at is not None},
+        "server_transcripts": [{"turn": t.turn_index, "speaker": t.speaker_type, "text": t.redacted_text}
+                               for t in trs if t.session_id == row.session_id],
         "state": {"turns": st.get("turn"), "language": st.get("language"), "stage": st.get("stage"),
                   "flags": st.get("flags"), "budget": (st.get("slots", {}).get("budget") or {}).get("value"),
                   "segment": (st.get("slots", {}).get("segment") or {}).get("value"),
                   "needs": [n.get("value") for n in (st.get("lists", {}).get("needs") or [])],
                   "objections": [o.get("value") for o in (st.get("lists", {}).get("objections") or [])],
                   "pending_offer": bool(st.get("pending_offer")),
-                  "quote_proposed": any(s.get("kind") in ("QUOTE_PROPOSED", "QUOTE_CONFIRMED")
-                                        for s in (st.get("lists", {}).get("purchasing_signals") or [])),
+                  "quote_proposed": bool(meta.get("pending_quote")) or any(
+                      s.get("kind") == "QUOTE_CONFIRMED" for s in (st.get("lists", {}).get("purchasing_signals") or [])),
                   "purchasing_intent": (st.get("slots", {}).get("purchasing_intent") or {}).get("value")},
         "post_call_report": {"present": bool(rep), "end_reason": rep.get("end_reason"), "outcome": rep.get("commercial_outcome"),
                              "follow_up_allowed": rep.get("follow_up_allowed"), "temperature": q.get("temperature"),

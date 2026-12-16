@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     # Local speech engines (F-15): faster-whisper on CPU and Piper voices stored outside the repo.
     stt_model_size: str = "small"
     stt_compute_type: str = "int8"
+    # CTranslate2 intra-op threads for CPU ASR; 0 = library default (4). 8 measured ~4 % faster on the i7-13620H
+    # (ssi_asr_config_benchmark.json) but competes with the LLM host process, so it stays opt-in.
+    stt_cpu_threads: int = Field(default=0, ge=0, le=32)
     piper_voices_dir: str = Field(default_factory=lambda: __import__("os").path.join(
         __import__("os").environ.get("LOCALAPPDATA", __import__("os").path.expanduser("~/.local/share")), "sales-ai", "piper-voices"))
 
