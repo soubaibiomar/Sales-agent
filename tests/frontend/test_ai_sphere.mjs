@@ -16,9 +16,9 @@ function load({ gsap } = {}) {
   return { Sphere: win.SeliaSphere, timers };
 }
 
-test('exposes exactly the nine documented states with French labels', () => {
+test('exposes the nine voice states plus the two session-lifecycle states, with French labels', () => {
   const { Sphere } = load();
-  assert.deepEqual([...Sphere.STATES], ['offline', 'connecting', 'idle', 'listening', 'thinking', 'speaking', 'interrupted', 'handoff', 'error']);
+  assert.deepEqual([...Sphere.STATES], ['offline', 'connecting', 'idle', 'listening', 'transcribing', 'thinking', 'executing', 'speaking', 'interrupted', 'handoff', 'error']);
   Sphere.STATES.forEach(s => assert.ok(Sphere.LABELS[s], 'label for ' + s));
 });
 
@@ -84,4 +84,10 @@ test('voice pages drive the sphere only from real events', () => {
   ["case 'VAD_SPEECH_START'", "case 'VAD_SPEECH_STOP'", "case 'TURN_COMPLETED'", "addEventListener('playing'", "addEventListener('ended'",
     "addEventListener('close'", "addEventListener('error'", "case 'BARGE_IN_CONFIRMED'"].forEach(ev => assert.ok(agent.includes(ev), ev));
   assert.match(copilot, /sphere\.set\('thinking'\);\s*const res = await V\.getJson\('\/api\/v1\/voice\/copilot\/command'/);
+  // transcribing follows server VAD end-of-turn; executing wraps only the MFA-confirmed action request.
+  assert.match(agent, /case 'VAD_SPEECH_STOP':[\s\S]{0,120}sphere\.set\('transcribing'\)/);
+  assert.match(copilot, /sphere\.set\('executing'\);\s*const res = await V\.getJson\('\/api\/v1\/voice\/copilot\/confirm-action'/);
+  for (const src of [agent, copilot]) assert.doesNotMatch(src, /useSimulatedLevel|setTimeout|runTurn|stopScript/, 'no simulated activity in production voice pages');
+  // the level source is the real analyser on the granted microphone stream
+  assert.match(agent, /createAnalyser\(\)[\s\S]*sphere\.setLevelSource\(function/);
 });

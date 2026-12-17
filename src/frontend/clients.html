@@ -4,9 +4,10 @@
   <script src="js/api_client.js"></script>
   <script src="js/data_views.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Selia — Clients</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_flagship.css">
   <link rel="stylesheet" href="css/pages/clients.css">
 </head>
 <body>
@@ -14,38 +15,46 @@
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
-        <div class="page-header">
-          <div class="page-title-group">
-            <h1>Clients <span class="count" id="clientCount"></span></h1>
-            <p>Liste de vos clients et prospects.</p>
+      <main class="content-wrapper fx" id="main">
+        <div class="page-head" data-reveal>
+          <div>
+            <p class="eyebrow">CRM · <span id="clientCount">chargement…</span></p>
+            <h1 class="h-display">Clients et <em>prospects</em></h1>
+            <p class="lede">Comptes, prospects qualifiés et pipeline. La température vient du score de qualification ; elle ne remplace jamais une décision commerciale.</p>
           </div>
-          <div class="page-actions">
+          <div class="meta">
             <button type="button" class="btn btn-primary" id="btnNewClient" data-icon="plus">Nouveau client</button>
           </div>
         </div>
 
-        <section class="card list-card">
-          <div class="list-toolbar">
-            <div class="chip-row" role="group" aria-label="Filtrer par type">
-              <button type="button" class="chip" data-filter="all" aria-pressed="true">Tous</button>
-              <button type="button" class="chip" data-filter="CUSTOMER" aria-pressed="false">Clients</button>
-              <button type="button" class="chip" data-filter="PROSPECT" aria-pressed="false">Prospects</button>
-            </div>
-            <label class="search-inline"><span class="visually-hidden">Rechercher un client</span>
-              <input type="search" class="form-control" id="clientSearch" placeholder="Rechercher par nom, secteur, ville…">
-            </label>
+        <div class="crm-tools mat-frost is-thick" role="search" aria-label="Filtrer le CRM">
+          <div class="seg" role="group" aria-label="Vue">
+            <button type="button" data-view="accounts" aria-pressed="true">Comptes</button>
+            <button type="button" data-view="leads" aria-pressed="false">Prospects</button>
+            <button type="button" data-view="pipeline" aria-pressed="false">Pipeline</button>
           </div>
-          <div class="table-responsive">
-            <table class="data-table responsive-table">
-              <thead>
-                <tr><th>Client</th><th>Secteur</th><th>Ville</th><th class="num">CA (MAD)</th><th>Statut</th><th>Dernière activité</th></tr>
-              </thead>
-              <tbody id="clientRows"><tr><td colspan="6" class="data-state" role="status">Chargement des clients…</td></tr></tbody>
+          <label class="visually-hidden" for="clientSearch">Rechercher</label>
+          <input type="search" id="clientSearch" placeholder="Rechercher par nom, secteur, ville…" autocomplete="off">
+          <label class="visually-hidden" for="facet">Filtre</label>
+          <select class="select-fx" id="facet"></select>
+        </div>
+
+        <div class="crm-split" id="splitView">
+          <section class="table-wrap mat-solid" aria-labelledby="tableCaption">
+            <table class="dense" id="crmTable">
+              <caption class="visually-hidden" id="tableCaption">Comptes</caption>
+              <thead id="crmHead"></thead>
+              <tbody id="crmRows"><tr><td><p class="fx-state" role="status">Chargement…</p></td></tr></tbody>
             </table>
-          </div>
-          <nav class="pager" id="pager" aria-label="Pagination"></nav>
-        </section>
+            <nav class="pager" id="pager" aria-label="Pagination"></nav>
+          </section>
+          <aside class="profile mat-solid" id="profile" aria-labelledby="profileTitle" aria-live="polite">
+            <div class="profile-head"><p class="eyebrow">Fiche</p><h2 class="h-2" id="profileTitle">Aucune sélection</h2></div>
+            <div class="profile-body"><p class="fx-state">Sélectionnez une ligne pour afficher la fiche, les opportunités et les liens commerciaux.</p></div>
+          </aside>
+        </div>
+
+        <section class="kanban" id="kanban" aria-label="Pipeline par étape" hidden></section>
 
         <div class="modal-backdrop" id="clientModal" hidden>
           <form class="modal" id="clientForm" novalidate aria-labelledby="clientModalTitle">
@@ -69,6 +78,7 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/selia_flagship.js"></script>
   <script src="js/pages/clients.js"></script>
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/motion.js"></script>

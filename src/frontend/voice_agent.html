@@ -4,55 +4,83 @@
   <script src="js/api_client.js"></script>
   <script src="js/data_views.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Selia — Agent vocal client</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_flagship.css">
   <link rel="stylesheet" href="css/ai_sphere.css">
   <link rel="stylesheet" href="css/pages/voice_agent.css">
 </head>
-<body>
+<body class="fx-studio">
   <div class="app-container">
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
-        <div class="page-header"><div class="page-title-group"><h1>Agent vocal client</h1><p>Appels clients avec divulgation IA, vérification par code et transfert vers un conseiller.</p></div><div class="page-actions"></div></div>
-        <div class="voice-layout">
-          <section class="voice-stage s-dark" aria-label="Session vocale">
-            <div class="voice-stage__head">
-              <div><p class="eyebrow">Session vocale client</p>
-                <span class="voice-status"><span class="status-dot idle" id="statusDot" aria-hidden="true"></span><span id="sessionStatus">En attente de connexion</span></span></div>
-              <button type="button" class="btn btn-ghost-dark btn-sm" id="bargeInBtn" disabled>Interrompre</button>
+      <main class="content-wrapper fx on-dark" id="main">
+        <div class="page-head" data-reveal>
+          <div>
+            <p class="eyebrow">Studio vocal IA · client</p>
+            <h1 class="h-display">Agent vocal <em>client</em></h1>
+            <p class="lede">Divulgation IA et enregistrement annoncés avant tout échange. Les données de commande ne sont communiquées qu'après vérification du client par code.</p>
+          </div>
+        </div>
+        <nav class="mode-row" aria-label="Mode vocal" data-reveal>
+          <a class="mode-link" href="voice_agent.html" aria-current="page">Agent vocal client</a>
+          <a class="mode-link" href="voice_copilot.html">Copilote manager</a>
+        </nav>
+
+        <div class="studio-grid">
+          <section class="ctx-panel mat-smoke is-thick" aria-labelledby="callTitle" data-reveal>
+            <h2 class="h-2" id="callTitle">Appel et vérification</h2>
+            <hr class="rule">
+            <div class="field"><label for="languageSelect">Langue de l'appel</label>
+              <select class="dark-input" id="languageSelect">
+                <option value="fr-FR">Français</option><option value="ar-MA">Arabe (Maroc)</option><option value="ary-Arab">Darija (arabe)</option><option value="ary-Latn">Darija (latin)</option><option value="en-US">Anglais</option>
+              </select></div>
+            <div class="field"><label for="callerInput">Numéro appelant</label><input type="text" class="dark-input" id="callerInput" value="" placeholder="+212…" autocomplete="off" inputmode="tel"></div>
+            <div class="field"><label for="otpInput">Code du client</label>
+              <div class="row-inline"><input type="text" class="dark-input" id="otpInput" placeholder="6 chiffres" maxlength="6" inputmode="numeric" autocomplete="off"><button type="button" class="btn-dark" id="verifyOtpBtn">Valider</button></div></div>
+            <button type="button" class="btn-dark is-block" id="requestOtpBtn" disabled>Envoyer un code au client</button>
+            <p class="verify-note" id="verificationStatus" role="status">Non vérifié : accès au catalogue public uniquement.</p>
+            <hr class="rule">
+            <dl>
+              <div><dt>Langue détectée</dt><dd id="ctxLanguage">—</dd></div>
+              <div><dt>Tours de parole</dt><dd id="ctxTurns">0</dd></div>
+              <div><dt>Session</dt><dd id="ctxSession">Aucune session ouverte</dd></div>
+            </dl>
+          </section>
+
+          <section class="studio-stage" aria-label="Sphère IA et commandes de session" data-reveal>
+            <div class="studio-orb" id="agentSphere" data-state="offline"></div>
+            <p class="state-chip mat-smoke" id="sphereLabel" data-state="offline">Hors ligne</p>
+            <div class="control-dock mat-liquid is-dark" role="toolbar" aria-label="Commandes de session">
+              <button type="button" class="ctl flex-press" id="muteBtn" aria-pressed="false" aria-label="Couper la sortie audio" data-icon="volume"></button>
+              <button type="button" class="ctl flex-press" id="bargeInBtn" aria-label="Interrompre la réponse" data-icon="pause" disabled></button>
+              <button type="button" class="ctl is-primary flex-press" id="micBtn" aria-label="Démarrer la session vocale" aria-pressed="false" data-icon="mic"></button>
+              <button type="button" class="ctl flex-press" id="handoffBtn" aria-label="Transférer à un conseiller" data-icon="handoff" disabled></button>
             </div>
-            <div class="ai-sphere" id="agentSphere" data-state="offline"></div>
-            <div class="mic-row"><button type="button" class="mic-btn" id="micBtn" aria-label="Démarrer ou arrêter la session vocale" aria-pressed="false" data-icon="mic"></button></div>
-            <form class="voice-text-turn" id="textTurnForm">
+            <div class="level-meter" id="levelMeter" data-source="none" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="level-caption" id="levelCaption">Niveau du microphone : inactif</p>
+            <form class="composer voice-text-turn" id="textTurnForm">
               <label class="visually-hidden" for="textTurnInput">Phrase du client</label>
-              <input type="text" class="form-control" id="textTurnInput" placeholder="Ou tapez la phrase du client…" disabled>
-              <button type="submit" class="btn btn-accent" id="textTurnBtn" disabled>Envoyer</button>
+              <input type="text" class="dark-input" id="textTurnInput" placeholder="Ou tapez la phrase du client…" disabled>
+              <button type="submit" class="btn-dark btn-lime" id="textTurnBtn" disabled>Envoyer</button>
             </form>
           </section>
-          <section class="glass-panel transcript-panel" aria-labelledby="transcriptTitle">
-            <h2 class="card-title" id="transcriptTitle">Transcription</h2>
-            <div class="feed-box" id="conversationFeed" aria-live="polite"><div class="msg system">Appel chiffré et conforme à la loi 09-08. La divulgation légale est enregistrée automatiquement.</div></div>
+
+          <section class="ctx-panel mat-smoke is-thick transcript-panel" aria-labelledby="transcriptTitle" data-reveal>
+            <div class="panel-head"><h2 class="h-2" id="transcriptTitle">Transcription en direct</h2><span class="status status--neutral" id="sessionStatus">En attente</span></div>
+            <ol class="transcript" id="conversationFeed" aria-live="polite" aria-label="Transcription en direct">
+              <li class="system"><div class="bubble">Appel chiffré et conforme à la loi 09-08. La divulgation légale est jouée et enregistrée automatiquement à l'ouverture de la session.</div></li>
+            </ol>
           </section>
-          <aside class="card voice-side" aria-label="Paramètres de l'appel">
-            <h2 class="card-title">Paramètres de l'appel</h2>
-            <div class="field"><label for="languageSelect">Langue</label><select class="form-control" id="languageSelect">
-              <option value="fr-FR">Français</option><option value="ar-MA">Arabe (Maroc)</option><option value="ary-Arab">Darija (arabe)</option><option value="ary-Latn">Darija (latin)</option><option value="en-US">Anglais</option></select></div>
-            <div class="field"><label for="callerInput">Numéro appelant</label><input type="text" class="form-control" id="callerInput" value="" placeholder="+212…" autocomplete="off"></div>
-            <div class="field"><label for="otpInput">Vérification de l'identité</label>
-              <div class="otp-row"><input type="text" class="form-control" id="otpInput" placeholder="Code à 6 chiffres" maxlength="6" inputmode="numeric"><button type="button" class="btn btn-outline" id="verifyOtpBtn">Valider</button></div></div>
-            <button type="button" class="btn btn-outline" id="requestOtpBtn" disabled>Envoyer un code au client</button>
-            <p class="cell-sub" id="verificationStatus" role="status">Non vérifié : accès au catalogue public uniquement.</p>
-            <button type="button" class="btn btn-primary" id="handoffBtn" disabled>Transférer à un conseiller</button>
-          </aside>
         </div>
       </main>
     </div>
   </div>
   <script src="js/app_shell.js"></script>
   <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/sphere_renderer.js"></script>
   <script src="js/ai_sphere.js"></script>
   <script src="js/pages/voice_agent.js"></script>
   <script src="js/motion.js"></script>

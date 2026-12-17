@@ -1,46 +1,78 @@
-/* Customer voice agent console (F-15 / F-20).
- * Previously: REST-only "sessions" with no microphone, a hardcoded tenant header and
- * fake transcripts. Now: an authenticated session (SalesApi), a WebSocket stream bound
- * to the signed session token, real microphone capture (AudioWorklet -> PCM16 16 kHz
- * frames), playback of the synthesized WAV reply, and caller OTP over the stream.
- * All text is rendered with textContent. The AI sphere (js/ai_sphere.js) is set ONLY from these real
- * events: socket open/close/error, VAD start/stop, reply playback start/end, barge-in, handoff. */
+/* Customer voice agent console (F-15 / F-20), C08 studio composition.
+ * An authenticated session (SalesApi), a WebSocket stream bound to the signed session token, real microphone
+ * capture (AudioWorklet -> PCM16 16 kHz frames), playback of the synthesized WAV reply, and caller OTP over the
+ * stream. All text is rendered with textContent.
+ *
+ * The AI sphere (js/ai_sphere.js + js/sphere_renderer.js) is set ONLY from these real events:
+ *   POST /voice/sessions in flight .......... connecting
+ *   socket open, microphone granted ......... listening      (sphereReady)
+ *   socket open, microphone blocked ......... idle "Micro indisponible : saisie texte"
+ *   VAD_SPEECH_START (server) ............... listening "Le client parle…"
+ *   VAD_SPEECH_STOP (server) ................ transcribing   (audio turn: server ASR + reply until TURN_COMPLETED)
+ *   TEXT_TURN sent .......................... thinking       (typed turn: no ASR, reasoning until TURN_COMPLETED)
+ *   TURN_COMPLETED .......................... listening / idle (sphereReady), then speaking once audio plays
+ *   audio element 'playing' / 'ended' ....... speaking / back to sphereReady
+ *   BARGE_IN_TRIGGERED / _CONFIRMED ......... interrupted
+ *   POST /handoff accepted .................. handoff
+ *   socket 'error' / unexpected 'close' / ERROR frame ... error
+ *   session ended by the user ............... offline
+ * The level meter and the sphere's audio reactivity read the RMS of an AnalyserNode on the granted microphone
+ * stream (nothing simulated). The executing state is never used here: the customer stream emits no tool events. */
 (function () {
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  var micBtn = $('micBtn'), statusDot = $('statusDot'), sessionStatus = $('sessionStatus');
+  var micBtn = $('micBtn'), sessionStatus = $('sessionStatus');
   var feed = $('conversationFeed');
+  var meter = $('levelMeter'), meterBars = meter ? meter.children : [], levelCaption = $('levelCaption');
   var sphereHost = $('agentSphere');
-  var sphere = (window.SeliaSphere && sphereHost) ? window.SeliaSphere.mount(sphereHost, { initial: 'offline' }) : { set: function () {} };
-  var bargeInBtn = $('bargeInBtn'), handoffBtn = $('handoffBtn');
+  var sphere = (window.SeliaSphere && sphereHost)
+    ? window.SeliaSphere.mount(sphereHost, { initial: 'offline', label: $('sphereLabel'), onLevel: showLevel })
+    : { set: function () {}, setLevelSource: function () {}, destroy: function () {} };
+  var bargeInBtn = $('bargeInBtn'), handoffBtn = $('handoffBtn'), muteBtn = $('muteBtn');
   var verifyOtpBtn = $('verifyOtpBtn'), requestOtpBtn = $('requestOtpBtn'), otpInput = $('otpInput');
   var verificationStatus = $('verificationStatus');
   var textForm = $('textTurnForm'), textInput = $('textTurnInput'), textBtn = $('textTurnBtn');
 
   var session = null;      // {session_id, session_token}
   var ws = null;
-  var audio = null;        // {ctx, stream, node, source}
+  var audio = null;        // {ctx, stream, node, source, analyser}
   var player = null;       // HTMLAudioElement currently playing
   var playerUrl = null;
+  var muted = false, turns = 0;
 
   function addMessage(type, text) {
-    var div = document.createElement('div');
-    div.className = 'msg ' + type;
-    div.textContent = text;
-    feed.appendChild(div);
+    var li = document.createElement('li');
+    li.className = type;
+    if (type !== 'system') {
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = type === 'agent' ? 'Selia (IA)' : 'Client';
+      li.appendChild(who);
+    }
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    li.appendChild(bubble);
+    feed.appendChild(li);
     feed.scrollTop = feed.scrollHeight;
   }
 
   function setStatus(kind, text) {
-    statusDot.className = 'status-dot ' + kind;
+    sessionStatus.className = 'status status--' + (kind === 'active' ? 'ok' : kind === 'error' ? 'bad' : 'neutral');
     sessionStatus.textContent = text;
   }
 
   function setLive(live) {
-    micBtn.classList.toggle('active', live);
     micBtn.setAttribute('aria-pressed', live ? 'true' : 'false');
+    micBtn.setAttribute('aria-label', live ? 'Terminer la session vocale' : 'Démarrer la session vocale');
     [bargeInBtn, handoffBtn, requestOtpBtn, textInput, textBtn].forEach(function (el) { if (el) { el.disabled = !live; } });
+    $('ctxSession').textContent = live && session ? 'Ouverte · ' + String(session.session_id).slice(0, 8) : 'Aucune session ouverte';
+  }
+
+  // Real microphone level (0..1) per drawn sphere frame: a VU meter, bar i lit when the level passes i/8.
+  function showLevel(level) {
+    for (var i = 0; i < meterBars.length; i++) { meterBars[i].classList.toggle('on', level * meterBars.length > i + 0.25); }
   }
 
   // "En écoute" only while the microphone really streams; a text-only session waits for typed turns.
@@ -65,8 +97,9 @@
       for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
       playerUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
       player = new Audio(playerUrl);
+      player.muted = muted;
       var thisPlayer = player;
-      player.addEventListener('playing', function () { if (session && player === thisPlayer) { sphere.set('speaking'); } });
+      player.addEventListener('playing', function () { if (session && player === thisPlayer) { sphere.set('speaking', muted ? 'Réponse en cours (son coupé)' : ''); } });
       player.addEventListener('ended', function () {
         stopPlayback();
         if (session) { sphereReady(); }
@@ -80,25 +113,30 @@
     return false;
   }
 
+  var LANG = { 'fr-FR': 'Français', 'ar-MA': 'Arabe (Maroc)', 'ary-Arab': 'Darija (arabe)', 'ary-Latn': 'Darija (latin)', 'en-US': 'Anglais' };
+
   function onServerMessage(evt) {
     var msg;
     try { msg = JSON.parse(evt.data); } catch (e) { return; }
     switch (msg.type) {
       case 'SESSION_INITIALIZED':
         if (msg.disclosure_text) { addMessage('system', msg.disclosure_text); }
+        if (msg.language) { $('ctxLanguage').textContent = LANG[msg.language] || msg.language; }
         break;
       case 'VAD_SPEECH_START':
-        setStatus('active', 'Le client parle…');
+        setStatus('active', 'Le client parle');
         sphere.set('listening', 'Le client parle…');
         break;
       case 'VAD_SPEECH_STOP':
-        setStatus('active', 'Analyse de la demande…');
-        sphere.set('thinking');
+        setStatus('active', 'Transcription');
+        sphere.set('transcribing');
         break;
       case 'TURN_COMPLETED':
         if (msg.user_transcript) { addMessage('user', msg.user_transcript); }
         if (msg.agent_response) { addMessage('agent', msg.agent_response); }
-        setStatus('active', 'En écoute');
+        if (msg.detected_language) { $('ctxLanguage').textContent = LANG[msg.detected_language] || msg.detected_language; }
+        turns += 1; $('ctxTurns').textContent = String(turns);
+        setStatus('active', audio ? 'En écoute' : 'Saisie texte');
         sphereReady();
         if (msg.audio_base64) { playWav(msg.audio_base64); }
         break;
@@ -118,6 +156,11 @@
         verificationStatus.textContent = msg.verified ? 'Identité vérifiée.' : (msg.message || 'Code invalide ou expiré.');
         verificationStatus.classList.toggle('is-verified', !!msg.verified);
         if (msg.verified) { addMessage('system', 'Client vérifié par code à usage unique.'); }
+        break;
+      case 'ERROR':
+        setStatus('error', 'Erreur de session');
+        sphere.set('error', 'Session vocale interrompue par le serveur');
+        addMessage('system', 'La session vocale a rencontré une erreur côté serveur et a été fermée.');
         break;
       default:
         break;
@@ -142,12 +185,27 @@
       if (ws && ws.readyState === WebSocket.OPEN) { ws.send(e.data); }
     };
     source.connect(node);
-    audio = { ctx: ctx, stream: stream, node: node, source: source };
+    // Same stream, read-only analyser: drives the level meter and the sphere's audio reactivity.
+    var analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    var buf = new Float32Array(analyser.fftSize);
+    audio = { ctx: ctx, stream: stream, node: node, source: source, analyser: analyser };
+    sphere.setLevelSource(function () {
+      analyser.getFloatTimeDomainData(buf);
+      var s = 0; for (var i = 0; i < buf.length; i++) { s += buf[i] * buf[i]; }
+      return Math.min(1, Math.sqrt(s / buf.length) * 6);
+    });
+    meter.setAttribute('data-source', 'microphone');
+    levelCaption.textContent = 'Niveau réel du microphone';
   }
 
   function stopMicrophone() {
+    sphere.setLevelSource(null);
+    if (meter) { meter.setAttribute('data-source', 'none'); showLevel(0); }
+    if (levelCaption) { levelCaption.textContent = 'Niveau du microphone : inactif'; }
     if (!audio) { return; }
-    try { audio.source.disconnect(); audio.node.disconnect(); } catch (e) { /* already closed */ }
+    try { audio.source.disconnect(); audio.node.disconnect(); audio.analyser.disconnect(); } catch (e) { /* already closed */ }
     audio.stream.getTracks().forEach(function (t) { t.stop(); });
     audio.ctx.close();
     audio = null;
@@ -165,7 +223,7 @@
       ws.addEventListener('message', onServerMessage);
       ws.addEventListener('close', function () {
         // Closed while a session is still open = unexpected disconnect (a normal end clears `session` first).
-        if (session) { setStatus('idle', 'Flux vocal fermé'); sphere.set('error', 'Flux vocal fermé'); }
+        if (session) { setStatus('error', 'Flux vocal fermé'); sphere.set('error', 'Flux vocal fermé'); stopMicrophone(); }
       });
     });
   }
@@ -188,21 +246,24 @@
       });
       if (!res.ok) { throw new Error(window.SalesViews.errorText(res)); }
       session = { session_id: res.data.session_id, session_token: res.data.session_token };
+      turns = 0; $('ctxTurns').textContent = '0';
       await openStream();
       setLive(true);
-      setStatus('active', 'En écoute');
+      setStatus('active', 'Session ouverte');
       try {
         await startMicrophone();
         sphereReady();
+        setStatus('active', audio ? 'En écoute' : 'Saisie texte');
       } catch (e) {
         addMessage('system', 'Micro non autorisé : la session continue en saisie texte.');
         // Nothing is listening to audio: say so instead of showing "En écoute".
         sphere.set('idle', 'Micro indisponible : saisie texte');
+        setStatus('active', 'Saisie texte');
       }
     } catch (e) {
       addMessage('system', 'Impossible de démarrer la session vocale : ' + e.message);
       session = null;
-      setStatus('idle', 'En attente de connexion');
+      setStatus('error', 'Non démarrée');
       sphere.set('error', 'Session non démarrée');
     } finally {
       micBtn.disabled = false;
@@ -216,7 +277,7 @@
     stopPlayback();
     if (ws) { ws.close(); ws = null; }
     setLive(false);
-    setStatus('idle', 'Session terminée');
+    setStatus('idle', 'Terminée');
     sphere.set('offline', 'Session terminée');
     if (s) {
       await window.SalesApi.fetch('/api/v1/voice/sessions/' + encodeURIComponent(s.session_id) + '/end', {
@@ -231,6 +292,13 @@
   micBtn.addEventListener('click', function () { if (session) { endSession(); } else { startSession(); } });
 
   bargeInBtn.addEventListener('click', function () { if (session) { send({ type: 'BARGE_IN' }); } });
+
+  muteBtn.addEventListener('click', function () {
+    muted = !muted;
+    if (player) { player.muted = muted; }
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Rétablir la sortie audio' : 'Couper la sortie audio');
+  });
 
   if (requestOtpBtn) {
     requestOtpBtn.addEventListener('click', function () {
@@ -253,7 +321,7 @@
       if (!text || !session) { return; }
       if (send({ type: 'TEXT_TURN', text: text })) {
         textInput.value = '';
-        setStatus('active', 'Analyse de la demande…');
+        setStatus('active', 'Analyse');
         sphere.set('thinking');
       }
     });
@@ -274,5 +342,6 @@
     }
   });
 
-  window.addEventListener('beforeunload', function () { stopMicrophone(); if (ws) { ws.close(); } });
+  // Release the microphone, the socket and the GPU context when the page goes away.
+  window.addEventListener('pagehide', function () { stopMicrophone(); stopPlayback(); if (ws) { ws.close(); } sphere.destroy(); });
 })();

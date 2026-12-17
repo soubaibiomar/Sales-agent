@@ -10,6 +10,10 @@
   box-shadow: inset -14px -18px 36px rgba(11, 11, 11, 0.45), 0 18px 40px rgba(11, 11, 11, 0.35);
   border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; transition: filter .3s, border-radius .6s; }
 .ai-sphere__core { width: 22%; height: 22%; left: 30%; top: 24%; background: rgba(245, 246, 242, 0.75); filter: blur(6px); }
+/* Canvas orb drawn by js/sphere_renderer.js (organic WebGL sphere / Canvas 2D fallback). */
+.ai-sphere__orb--canvas canvas { display: block; width: 100%; height: 100%; }
+.studio-orb.ai-sphere { display: block; }
+.studio-orb .ai-sphere__orb { width: 100%; height: 100%; }
 .ai-sphere__label { margin: 0; font-size: 0.92rem; font-weight: 700; color: inherit; text-align: center; min-height: 1.4em; }
 
 /* --- States: muted when nothing is happening; motion only while a real activity is reported --- */
@@ -21,6 +25,8 @@
 .ai-sphere[data-state="listening"] .ai-sphere__ring { opacity: 1; }
 .ai-sphere[data-state="thinking"] .ai-sphere__body { animation: sphere-morph 2.6s ease-in-out infinite; }
 .ai-sphere[data-state="thinking"] .ai-sphere__ring { opacity: 1; border-color: rgba(223, 255, 154, 0.8); border-top-color: transparent; animation: sphere-spin 1.4s linear infinite; }
+.ai-sphere[data-state="transcribing"] .ai-sphere__ring { opacity: 1; border-style: dotted; animation: sphere-spin 3s linear infinite; }
+.ai-sphere[data-state="executing"] .ai-sphere__ring { opacity: 1; border-width: 3px; border-color: rgba(197, 245, 54, 0.9); border-left-color: transparent; animation: sphere-spin .9s linear infinite; }
 .ai-sphere[data-state="speaking"] .ai-sphere__halo { opacity: 1; animation: sphere-pulse 0.9s ease-in-out infinite; }
 .ai-sphere[data-state="speaking"] .ai-sphere__body { animation: sphere-morph 1.6s ease-in-out infinite; }
 .ai-sphere[data-state="interrupted"] .ai-sphere__body { filter: saturate(0.5); }
