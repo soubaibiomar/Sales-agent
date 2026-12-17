@@ -51,11 +51,12 @@
     const sorted = Array.from(byClient.entries()).sort((x, y) => y[1] - x[1]);
     const total = sorted.reduce((n, x) => n + x[1], 0);
     const top = sorted.slice(0, 3), rest = sorted.slice(3).reduce((n, x) => n + x[1], 0);
-    const segs = top.map(([id, v], i) => ({ label: d.names.get(id) || 'Client', value: v, color: ['#5D7A2D', '#CF6639', '#EBCBAA'][i] }));
-    if (rest) segs.push({ label: 'Autres', value: rest, color: '#E9DCCD' });
-    Charts.donut($('salesDonut'), { segments: segs, center: total ? V.amount(total) : '0', sub: 'MAD', centerSize: 17, emptyText: total ? '' : 'Aucune vente sur la période.' });
+    // Top 3 clients take categorical slots 1-3 (same order as the bars below); the rest folds into a neutral "Autres".
+    const segs = top.map(([id, v], i) => ({ label: d.names.get(id) || 'Client', value: v, color: Charts.PALETTE[i] }));
+    if (rest) segs.push({ label: 'Autres', value: rest, color: Charts.OTHER });
+    Charts.donut($('salesDonut'), { segments: segs, ariaLabel: 'Répartition des ventes par client', tooltip: v => V.money(v, 'MAD'), center: total ? V.amount(total) : '0', sub: 'MAD', centerSize: 17, emptyText: total ? '' : 'Aucune vente sur la période.' });
     $('clientBars').innerHTML = sorted.length ? sorted.slice(0, 5).map(([id, v], i) =>
-      '<li><span class="name">' + V.esc(d.names.get(id) || 'Client') + '</span><span class="bar-track"><span class="bar-fill t' + (i % 3) + '" style="width:' +
+      '<li><span class="name">' + V.esc(d.names.get(id) || 'Client') + '</span><span class="bar-track"><span class="bar-fill ' + (i < 3 ? 't' + i : 'tx') + '" style="width:' +
       Math.max(3, Math.round(100 * v / sorted[0][1])) + '%"></span></span><span class="amt">' + V.esc(V.money(v, 'MAD')) + '</span></li>').join('')
       : '<li class="data-state">Aucune vente sur la période.</li>';
   }

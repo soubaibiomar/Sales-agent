@@ -91,12 +91,14 @@
     const c = (s) => (st[s] || {}).count || 0;
     const open = OPEN_STAGES.reduce((n, s) => n + c(s), 0);
     Charts.donut(host, {
+      ariaLabel: 'Répartition des opportunités ouvertes par étape', tooltip: v => String(v),
       center: String(open), sub: 'opportunités', emptyText: open ? '' : 'Aucune opportunité ouverte.',
       segments: [
-        { label: 'Négociation', value: c('NEGOTIATION'), color: '#5D7A2D' },
-        { label: 'Proposition', value: c('PROPOSAL'), color: '#CF6639' },
-        { label: 'Qualification', value: c('QUALIFICATION'), color: '#EBCBAA' },
-        { label: 'Prospection', value: c('DISCOVERY'), color: '#E9DCCD' }
+        // Fixed stage -> slot mapping (colour follows the stage, never its rank).
+        { label: 'Négociation', value: c('NEGOTIATION'), color: Charts.PALETTE[0] },
+        { label: 'Proposition', value: c('PROPOSAL'), color: Charts.PALETTE[1] },
+        { label: 'Qualification', value: c('QUALIFICATION'), color: Charts.PALETTE[2] },
+        { label: 'Prospection', value: c('DISCOVERY'), color: Charts.PALETTE[3] }
       ]
     });
   }
@@ -145,6 +147,8 @@
     sales.list = sales.ok ? V.list(sales.data, 'revenue_trend') : [];
     data = { accounts, pipeline, quotes, orders, sales, days };
     renderKpis(); renderRevenue(); renderDonut(); renderActivity(); renderTopClients();
+    const m = window.SeliaMotion && window.SeliaMotion.active;
+    if (m) m.reveal(document.querySelectorAll('#kpis .kpi-card'));
   }
 
   function init() {

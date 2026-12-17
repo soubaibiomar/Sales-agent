@@ -178,9 +178,9 @@ body.mlops-theme .sidebar a.active {
 }
 
 .mlops-banner.err {
-  background: #FCE4E1;
-  color: #8C1D13;
-  border: 1px solid #D97E75;
+  background: var(--s-danger-bg);
+  color: var(--s-danger);
+  border: 1px solid var(--s-danger);
 }
 
 .mlops-kpis {

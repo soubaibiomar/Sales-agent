@@ -3,13 +3,16 @@
  * fake transcripts. Now: an authenticated session (SalesApi), a WebSocket stream bound
  * to the signed session token, real microphone capture (AudioWorklet -> PCM16 16 kHz
  * frames), playback of the synthesized WAV reply, and caller OTP over the stream.
- * All text is rendered with textContent. */
+ * All text is rendered with textContent. The AI sphere (js/ai_sphere.js) is set ONLY from these real
+ * events: socket open/close/error, VAD start/stop, reply playback start/end, barge-in, handoff. */
 (function () {
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
   var micBtn = $('micBtn'), statusDot = $('statusDot'), sessionStatus = $('sessionStatus');
-  var visualizer = $('visualizer'), feed = $('conversationFeed');
+  var feed = $('conversationFeed');
+  var sphereHost = $('agentSphere');
+  var sphere = (window.SeliaSphere && sphereHost) ? window.SeliaSphere.mount(sphereHost, { initial: 'offline' }) : { set: function () {} };
   var bargeInBtn = $('bargeInBtn'), handoffBtn = $('handoffBtn');
   var verifyOtpBtn = $('verifyOtpBtn'), requestOtpBtn = $('requestOtpBtn'), otpInput = $('otpInput');
   var verificationStatus = $('verificationStatus');
@@ -36,8 +39,13 @@
 
   function setLive(live) {
     micBtn.classList.toggle('active', live);
-    visualizer.classList.toggle('active-animation', live);
+    micBtn.setAttribute('aria-pressed', live ? 'true' : 'false');
     [bargeInBtn, handoffBtn, requestOtpBtn, textInput, textBtn].forEach(function (el) { if (el) { el.disabled = !live; } });
+  }
+
+  // "En écoute" only while the microphone really streams; a text-only session waits for typed turns.
+  function sphereReady() {
+    if (audio) { sphere.set('listening'); } else { sphere.set('idle', 'Micro indisponible : saisie texte'); }
   }
 
   function sessionHeaders() {
@@ -57,8 +65,13 @@
       for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
       playerUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
       player = new Audio(playerUrl);
-      player.addEventListener('ended', stopPlayback);
-      player.play().catch(function () { /* autoplay blocked: transcript is still shown */ });
+      var thisPlayer = player;
+      player.addEventListener('playing', function () { if (session && player === thisPlayer) { sphere.set('speaking'); } });
+      player.addEventListener('ended', function () {
+        stopPlayback();
+        if (session) { sphereReady(); }
+      });
+      player.play().catch(function () { /* autoplay blocked: transcript is still shown, nothing is speaking */ });
     } catch (e) { /* malformed audio: ignore, text reply already rendered */ }
   }
 
@@ -76,19 +89,23 @@
         break;
       case 'VAD_SPEECH_START':
         setStatus('active', 'Le client parle…');
+        sphere.set('listening', 'Le client parle…');
         break;
       case 'VAD_SPEECH_STOP':
         setStatus('active', 'Analyse de la demande…');
+        sphere.set('thinking');
         break;
       case 'TURN_COMPLETED':
         if (msg.user_transcript) { addMessage('user', msg.user_transcript); }
         if (msg.agent_response) { addMessage('agent', msg.agent_response); }
-        if (msg.audio_base64) { playWav(msg.audio_base64); }
         setStatus('active', 'En écoute');
+        sphereReady();
+        if (msg.audio_base64) { playWav(msg.audio_base64); }
         break;
       case 'BARGE_IN_TRIGGERED':
       case 'BARGE_IN_CONFIRMED':
         stopPlayback();
+        sphere.set('interrupted');
         addMessage('system', 'Interruption : la réponse vocale a été coupée.');
         break;
       case 'OTP_SENT':
@@ -110,6 +127,7 @@
   async function startMicrophone() {
     if (!navigator.mediaDevices || !window.AudioWorkletNode) {
       addMessage('system', "Ce navigateur ne permet pas la capture audio. Utilisez la saisie texte.");
+      sphere.set('idle', 'Micro indisponible : saisie texte');
       return;
     }
     var stream = await navigator.mediaDevices.getUserMedia({
@@ -143,10 +161,11 @@
       ws = new WebSocket(url);
       ws.binaryType = 'arraybuffer';
       ws.addEventListener('open', function () { resolve(); });
-      ws.addEventListener('error', function () { reject(new Error('Flux vocal indisponible')); });
+      ws.addEventListener('error', function () { sphere.set('error', 'Flux vocal indisponible'); reject(new Error('Flux vocal indisponible')); });
       ws.addEventListener('message', onServerMessage);
       ws.addEventListener('close', function () {
-        if (session) { setStatus('idle', 'Flux vocal fermé'); }
+        // Closed while a session is still open = unexpected disconnect (a normal end clears `session` first).
+        if (session) { setStatus('idle', 'Flux vocal fermé'); sphere.set('error', 'Flux vocal fermé'); }
       });
     });
   }
@@ -154,6 +173,7 @@
   async function startSession() {
     micBtn.disabled = true;
     setStatus('idle', 'Connexion…');
+    sphere.set('connecting');
     try {
       var res = await window.SalesViews.getJson('/api/v1/voice/sessions', {
         method: 'POST',
@@ -173,13 +193,17 @@
       setStatus('active', 'En écoute');
       try {
         await startMicrophone();
+        sphereReady();
       } catch (e) {
         addMessage('system', 'Micro non autorisé : la session continue en saisie texte.');
+        // Nothing is listening to audio: say so instead of showing "En écoute".
+        sphere.set('idle', 'Micro indisponible : saisie texte');
       }
     } catch (e) {
       addMessage('system', 'Impossible de démarrer la session vocale : ' + e.message);
       session = null;
       setStatus('idle', 'En attente de connexion');
+      sphere.set('error', 'Session non démarrée');
     } finally {
       micBtn.disabled = false;
     }
@@ -193,6 +217,7 @@
     if (ws) { ws.close(); ws = null; }
     setLive(false);
     setStatus('idle', 'Session terminée');
+    sphere.set('offline', 'Session terminée');
     if (s) {
       await window.SalesApi.fetch('/api/v1/voice/sessions/' + encodeURIComponent(s.session_id) + '/end', {
         method: 'POST',
@@ -229,6 +254,7 @@
       if (send({ type: 'TEXT_TURN', text: text })) {
         textInput.value = '';
         setStatus('active', 'Analyse de la demande…');
+        sphere.set('thinking');
       }
     });
   }
@@ -241,6 +267,7 @@
       body: JSON.stringify({ reason: 'Client demande un conseiller', target_department: 'SUPPORT' })
     });
     if (res.ok) {
+      sphere.set('handoff');
       addMessage('system', 'Transfert vers la file ' + (res.data.assigned_queue || 'SUPPORT') + '.');
     } else {
       addMessage('system', 'Transfert impossible : ' + window.SalesViews.errorText(res));

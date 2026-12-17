@@ -8,3 +8,25 @@
 .top-row .top-amount { font-size: 0.84rem; font-weight: 700; color: var(--s-text); white-space: nowrap; overflow: visible; }
 .feed a.feed-main { text-decoration: none; color: inherit; }
 .feed a.feed-main:hover strong { color: var(--s-olive-700); }
+
+/* Direction C hero: Carbon band with the greeting, primary actions and the period control. */
+.s-hero { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+  border-radius: 26px; padding: 28px 30px; margin-bottom: 20px;
+  background: radial-gradient(90% 140% at 100% 0%, #26310F 0%, var(--selia-carbon) 58%); border: 1px solid var(--glass-border-dark); }
+.s-hero__text { position: relative; z-index: 1; max-width: 640px; display: flex; flex-direction: column; gap: 8px; }
+.s-hero h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+.s-hero p { margin: 0; line-height: 1.5; }
+.s-hero__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.s-hero__side { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.s-hero__label { font-size: 0.78rem; font-weight: 600; color: var(--s-on-dark-2); }
+.s-hero__mark { position: absolute; right: -40px; bottom: -70px; width: 210px; height: 210px; color: rgba(197, 245, 54, 0.10); z-index: -1; pointer-events: none; }
+.select-pill--dark { background-color: var(--s-dark-2); color: var(--s-on-dark); border-color: rgba(245, 246, 242, 0.2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23C5F536' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.s-hero :focus-visible { box-shadow: var(--focus-ring-dark); }
+#kpis .kpi-card:first-child .kpi-icon { background: var(--selia-carbon); color: var(--selia-lime); }
+@media (max-width: 600px) {
+  .s-hero { padding: 22px 18px; border-radius: 22px; }
+  .s-hero h1 { font-size: 1.6rem; }
+  .s-hero__actions .btn { flex: 1 1 auto; }
+  .s-hero__mark { display: none; }
+}

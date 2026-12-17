@@ -1,10 +1,10 @@
 /**
- * SELIA — application shell (design delivered by the product owner, 2026-11-25).
+ * SELIA — application shell (owner-approved C08 design, 2026-12-17: Carbon / Lime, twisted S-ribbon mark).
  * Renders, on every authenticated page:
- *   - the sidebar (logo, main navigation, "Plus de modules", Assistant IA card, user card);
- *   - the topbar (search, notifications, account menu);
- *   - on phones: the bottom bar (Accueil, Clients, +, Analyses, Profil) and the
- *     "Créer rapidement" sheet.
+ *   - the floating Carbon rail (mark, main navigation with labels on hover/focus, "Plus de modules" panel, settings, account);
+ *   - the frosted-glass toolbar (command palette trigger — Ctrl/Cmd+K —, notifications, account menu);
+ *   - on phones: the Option 05 "Curved Action" dock, in this exact order:
+ *     Accueil · Clients · central + (curved notch) · Analyses · Profil, and the "Créer rapidement" sheet.
  * Identity comes from the authenticated session (F-20) - never hardcoded. No inline
  * handlers or styles (strict CSP); all text is escaped.
  */
@@ -90,85 +90,203 @@
     ['agent_workspace.html', 'Assistant IA', I.sparkle]
   ];
 
+  let openModules = null;
   const currentPage = () => {
     const p = window.location.pathname.split('/').pop() || 'index.html';
     return ALIASES[p] || p;
   };
 
-  function logoMarkup(size) {
+  // Owner-approved twisted S-ribbon (2026-12-17): two lobes thinning to a hairline twist; Lime front face, Soft Lime back
+  // face, Carbon tile. Same geometry as c08/assets/selia-mark.svg. `bare` drops the tile and crops to the mark (dark rail).
+  const MARK_UPPER = 'M43.25 14.78 A12.99 11.6 0 1 0 32 32.18 L32 30.98 A7.06 6.3 0 1 1 38.11 21.53 Z';
+  const MARK_LOWER = 'M20.75 49.22 A12.99 11.6 0 1 0 32 31.82 L32 33.02 A7.06 6.3 0 1 1 25.89 42.47 Z';
+  function markSvg(size, bare) {
     const s = size || 30;
-    return '<span class="selia-logo"><svg width="' + s + '" height="' + s + '" viewBox="0 0 32 32" aria-hidden="true">' +
-      '<path d="M25 9.5C22.5 6 17.5 5 13 6.2 8.8 7.3 7.3 10.6 9 13c1.4 2 4.6 2.6 8 3" fill="none" stroke="#D0673A" stroke-width="5.2" stroke-linecap="round"/>' +
-      '<path d="M15 16c3.4.4 7 1.6 7.6 4.4.6 2.9-2.8 5.4-8 5.6-3.6.2-6.6-.8-8.2-2.4" fill="none" stroke="#5F7A2E" stroke-width="5.2" stroke-linecap="round"/>' +
-      '<path d="M13.2 15.4c1-.2 1.4-.2 1.8.6" fill="none" stroke="#EBC9A8" stroke-width="2.4" stroke-linecap="round"/>' +
-      '</svg><span class="selia-wordmark">Selia</span></span>';
+    return '<svg class="selia-mark" data-logo="s-ribbon" width="' + s + '" height="' + s + '" viewBox="' + (bare ? '9.5 9.5 45 45' : '0 0 64 64') + '" aria-hidden="true">' +
+      (bare ? '' : '<rect width="64" height="64" rx="16" fill="#0B0B0B"/>') +
+      '<path d="' + MARK_UPPER + '" fill="#C5F536"/><path d="' + MARK_LOWER + '" fill="#DFFF9A"/></svg>';
+  }
+  function logoMarkup(size) {
+    return '<span class="selia-logo">' + markSvg(size || 30) + '<span class="selia-wordmark">Selia</span></span>';
   }
 
   function renderNav() {
     const host = document.querySelector('[data-app-nav]');
     if (!host) return;
     const cur = currentPage();
-    const link = ([href, label, icon]) => {
+    const item = ([href, label, icon]) => {
       const active = href === cur;
-      return '<li><a href="' + href + '" class="nav-item' + (active ? ' active' : '') + '"' + (active ? ' aria-current="page"' : '') +
-        '><span class="icon">' + ICON(icon || I.grid) + '</span><span class="label">' + esc(label) + '</span></a></li>';
+      return '<li><a href="' + href + '" class="rail-item"' + (active ? ' aria-current="page"' : '') + '>' + ICON(icon || I.grid, 20) +
+        '<span class="rail-label" aria-hidden="true">' + esc(label) + '</span><span class="visually-hidden">' + esc(label) + '</span></a></li>';
     };
-    const moreOpen = MORE_NAV.some(([h]) => h === cur);
+    const moreActive = MORE_NAV.some(([h]) => h === cur);
     host.innerHTML =
-      '<a class="brand-header" href="index.html" aria-label="Selia — accueil">' + logoMarkup(30) + '</a>' +
-      '<nav class="selia-nav" aria-label="Navigation principale"><ul class="nav-list">' + MAIN_NAV.map(link).join('') + '</ul>' +
-      '<details class="nav-more"' + (moreOpen ? ' open' : '') + '><summary class="nav-item"><span class="icon">' + ICON(I.grid) +
-      '</span><span class="label">Plus de modules</span><span class="nav-more-chevron">' + ICON(I.chevron, 14) + '</span></summary>' +
-      '<ul class="nav-list nav-list--sub">' + MORE_NAV.map(([h, l]) => link([h, l, null])).join('') + '</ul></details>' +
-      '<div class="nav-divider"></div><ul class="nav-list">' + link(['profile.html', 'Paramètres', I.settings]) + '</ul></nav>' +
-      '<div class="sidebar-footer">' +
-        '<div class="ai-promo"><span class="ai-promo-icon">' + ICON(I.sparkle, 20) + '</span><strong>Assistant IA</strong>' +
-        '<p>Gagnez du temps sur vos tâches commerciales.</p><a class="btn btn-primary btn-sm" href="agent_workspace.html">Essayer ' + ICON(I.arrow, 14) + '</a></div>' +
-        '<div class="user-profile-card"><span class="user-avatar">' + esc(AppState.currentUser.initials) + '</span>' +
-        '<span class="user-details"><span class="name">' + esc(AppState.currentUser.name) + '</span><span class="role">' + esc(AppState.currentUser.role) + '</span></span>' +
-        '<button type="button" class="btn-logout" data-shell-logout aria-label="Se déconnecter" title="Se déconnecter">' + ICON(I.logout, 16) + '</button></div>' +
-      '</div>';
+      '<a class="rail-logo" href="index.html" aria-label="Selia — accueil">' + markSvg(34, true) + '</a>' +
+      '<nav class="selia-nav" aria-label="Navigation principale"><ul class="rail-list">' + MAIN_NAV.map(item).join('') +
+      '<li><button type="button" class="rail-item" id="modulesBtn" aria-haspopup="true" aria-expanded="false" aria-controls="modulesPanel"' +
+      (moreActive ? ' data-active="true"' : '') + '>' + ICON(I.grid, 20) + '<span class="rail-label" aria-hidden="true">Plus de modules</span>' +
+      '<span class="visually-hidden">Plus de modules</span></button></li></ul></nav>' +
+      '<div class="rail-spacer"></div><div class="rail-sep"></div>' +
+      '<ul class="rail-list">' + item(['profile.html', 'Paramètres', I.settings]) +
+      '<li><button type="button" class="rail-item" data-account-trigger aria-haspopup="true" aria-expanded="false"><span class="user-avatar" aria-hidden="true">' +
+      esc(AppState.currentUser.initials) + '</span><span class="rail-label" aria-hidden="true">' + esc(AppState.currentUser.name || 'Compte') +
+      '</span><span class="visually-hidden">Compte : ' + esc(AppState.currentUser.name) + '</span></button></li></ul>';
+
+    const panel = document.createElement('div');
+    panel.id = 'modulesPanel';
+    panel.className = 'modules-panel mat-frost is-thick';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Tous les modules');
+    panel.hidden = true;
+    const link = ([href, label]) => '<li><a href="' + href + '"' + (href === cur ? ' aria-current="page"' : '') + '>' + esc(label) + '</a></li>';
+    panel.innerHTML = '<h2>Modules</h2><ul>' + MORE_NAV.map(link).join('') + '</ul>';
+    document.body.appendChild(panel);
+    const btn = document.getElementById('modulesBtn');
+    const close = (focusBack) => { if (panel.hidden) return; panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focusBack) btn.focus(); };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!panel.hidden) { close(false); return; }
+      document.querySelectorAll('.shell-popover').forEach(p => { p.hidden = true; });
+      panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      const first = panel.querySelector('a'); if (first) first.focus();
+    });
+    document.addEventListener('click', (e) => { if (!panel.hidden && !panel.contains(e.target)) close(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
+    openModules = () => btn.click();
+  }
+
+  function pageTitle() {
+    const t = document.title.split(/\s+[—-]\s+/);
+    return t.length > 1 ? t.slice(1).join(' — ') : 'Selia';
   }
 
   function renderTopbar() {
     const bar = document.querySelector('header.topbar');
     if (!bar) return;
+    bar.classList.add('mat-frost', 'is-thick', 'adaptive');
     bar.innerHTML =
-      '<button type="button" class="mobile-menu-btn" id="mobileMenuToggle" aria-label="Ouvrir le menu">' + ICON('<path d="M4 6h16M4 12h16M4 18h16"/>', 20) + '</button>' +
-      '<a class="topbar-brand" href="index.html" aria-label="Selia — accueil">' + logoMarkup(26) + '</a>' +
-      '<form class="search-container" role="search" data-shell-search><span class="search-icon">' + ICON(I.search, 17) + '</span>' +
-      '<input type="search" class="search-input" id="globalSearchInput" placeholder="Rechercher un client, une opportunité, un devis…" aria-label="Rechercher"></form>' +
+      '<a class="topbar-brand" href="index.html" aria-label="Selia — accueil">' + markSvg(32) + '</a>' +
+      '<span class="topbar-title">' + esc(pageTitle()) + '</span>' +
+      '<button type="button" class="search-trigger" id="paletteTrigger" aria-haspopup="dialog" aria-label="Rechercher ou lancer une action (Ctrl+K)">' +
+      ICON(I.search, 16) + '<span>Rechercher un module ou lancer une action</span><kbd>Ctrl K</kbd></button>' +
       '<div class="topbar-actions">' +
         '<button type="button" class="icon-btn" id="notifBtn" aria-label="Notifications" aria-haspopup="true">' + ICON(I.bell, 19) + '<span class="notif-dot" hidden></span></button>' +
-        '<button type="button" class="user-topbar-pill" id="accountBtn" aria-haspopup="true" aria-expanded="false"><span class="user-avatar">' + esc(AppState.currentUser.initials) +
+        '<button type="button" class="user-topbar-pill" id="accountBtn" data-account-trigger aria-haspopup="true" aria-expanded="false"><span class="user-avatar">' + esc(AppState.currentUser.initials) +
         '</span><span class="user-short">' + esc(AppState.currentUser.shortName) + '</span>' + ICON(I.chevron, 15) + '</button>' +
       '</div>';
+    const onScroll = () => bar.setAttribute('data-scrolled', window.scrollY > 8 ? 'true' : 'false');
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Command palette (combobox + listbox): navigation to every module and quick-create actions. It only navigates;
+  // every action it opens is the page's own form, so authorization and approvals stay with the backend.
+  function setupPalette() {
+    const trigger = document.getElementById('paletteTrigger');
+    if (!trigger) return;
+    const norm = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const ITEMS = [].concat(
+      MAIN_NAV.map(([href, label, icon]) => ({ group: 'Navigation', label: label, href: href, icon: icon })),
+      MORE_NAV.map(([href, label]) => ({ group: 'Modules', label: label, href: href, icon: I.grid })),
+      [{ group: 'Navigation', label: 'Profil et paramètres', href: 'profile.html', icon: I.settings }],
+      QUICK_CREATE.map(([href, label, icon]) => ({ group: 'Créer', label: 'Créer : ' + label, href: href, icon: icon })));
+    const scrim = document.createElement('div');
+    scrim.className = 'palette-scrim'; scrim.hidden = true;
+    const dlg = document.createElement('div');
+    dlg.className = 'palette mat-frost is-thick'; dlg.hidden = true;
+    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', 'Palette de commandes');
+    dlg.innerHTML = '<div class="palette-input">' + ICON(I.search, 18) +
+      '<input type="text" id="paletteInput" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" ' +
+      'autocomplete="off" spellcheck="false" placeholder="Rechercher un module, créer un devis, un client…" aria-label="Rechercher ou lancer une action"></div>' +
+      '<ul class="palette-list" id="paletteList" role="listbox" aria-label="Résultats"></ul>' +
+      '<div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span></div>';
+    document.body.appendChild(scrim); document.body.appendChild(dlg);
+    const input = dlg.querySelector('input');
+    const list = dlg.querySelector('ul');
+    let shown = [], active = 0, lastFocus = null;
+
+    function render() {
+      const q = norm(input.value.trim());
+      shown = ITEMS.filter(it => !q || norm(it.label + ' ' + it.group).includes(q));
+      if (q) shown.push({ group: 'Recherche', label: 'Rechercher « ' + input.value.trim() + ' » dans les clients', href: 'clients.html?q=' + encodeURIComponent(input.value.trim()), icon: I.users });
+      active = Math.min(active, Math.max(0, shown.length - 1));
+      let html = '', group = '';
+      shown.forEach((it, i) => {
+        if (it.group !== group) { group = it.group; html += '<li class="group" role="presentation">' + esc(group) + '</li>'; }
+        html += '<li role="option" id="pal-' + i + '" data-index="' + i + '" aria-selected="' + (i === active) + '">' + ICON(it.icon, 18) + '<span>' + esc(it.label) + '</span></li>';
+      });
+      list.innerHTML = html || '<li class="palette-empty" role="presentation">Aucun résultat.</li>';
+      input.setAttribute('aria-activedescendant', shown.length ? 'pal-' + active : '');
+      const sel = list.querySelector('[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      lastFocus = document.activeElement;
+      document.querySelectorAll('.shell-popover').forEach(p => { p.hidden = true; });
+      scrim.hidden = false; dlg.hidden = false; input.value = ''; active = 0; render(); input.focus();
+      document.dispatchEvent(new CustomEvent('selia:palette-open', { detail: { palette: dlg } }));
+    }
+    function close() {
+      if (dlg.hidden) return;
+      scrim.hidden = true; dlg.hidden = true;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    function go(i) { const it = shown[i]; if (it) window.location.href = it.href; }
+    trigger.addEventListener('click', open);
+    scrim.addEventListener('click', close);
+    input.addEventListener('input', () => { active = 0; render(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); render(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); render(); }
+      else if (e.key === 'Enter') { e.preventDefault(); go(active); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'Tab') { e.preventDefault(); }
+    });
+    list.addEventListener('click', (e) => { const li = e.target.closest('[role="option"]'); if (li) go(Number(li.getAttribute('data-index'))); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (dlg.hidden) open(); else close(); }
+    });
   }
 
   function renderMobileChrome() {
     if (!document.querySelector('.app-container') || document.querySelector('.bottom-nav')) return;
     const cur = currentPage();
     const tab = (href, label, icon) => '<a href="' + href + '" class="bottom-nav-item' + (href === cur ? ' active' : '') + '"' +
-      (href === cur ? ' aria-current="page"' : '') + '>' + ICON(icon, 22) + '<span>' + esc(label) + '</span></a>';
+      (href === cur ? ' aria-current="page"' : '') + ' data-dock-tab><span class="icon">' + ICON(icon, 22) + '</span><span>' + esc(label) + '</span></a>';
     const nav = document.createElement('nav');
     nav.className = 'bottom-nav';
     nav.setAttribute('aria-label', 'Navigation mobile');
     nav.innerHTML = tab('index.html', 'Accueil', I.home) + tab('clients.html', 'Clients', I.users) +
-      '<button type="button" class="fab" id="fabCreate" aria-label="Créer rapidement" aria-haspopup="dialog">' + ICON(I.plus, 26) + '</button>' +
+      '<button type="button" class="fab mat-liquid is-accent" id="fabCreate" aria-label="Créer rapidement" aria-haspopup="dialog" aria-expanded="false" aria-controls="quickCreateSheet">' + ICON(I.plus, 26) + '</button>' +
       tab('analytics_dashboard.html', 'Analyses', I.chart) + tab('profile.html', 'Profil', I.user);
     document.body.appendChild(nav);
 
     const sheet = document.createElement('div');
     sheet.className = 'sheet-backdrop';
     sheet.hidden = true;
-    sheet.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><span class="sheet-handle"></span>' +
+    sheet.innerHTML = '<div class="sheet" id="quickCreateSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><span class="sheet-handle" aria-hidden="true"></span>' +
       '<h2 id="sheetTitle">Créer rapidement</h2><div class="sheet-grid">' +
       QUICK_CREATE.map(([href, label, icon]) => '<a href="' + href + '" class="sheet-action"><span class="sheet-icon">' + ICON(icon, 24) + '</span>' + esc(label) + '</a>').join('') +
       '</div></div>';
     document.body.appendChild(sheet);
-    const open = () => { sheet.hidden = false; document.body.classList.add('sheet-open'); sheet.querySelector('.sheet-action').focus(); };
-    const close = () => { sheet.hidden = true; document.body.classList.remove('sheet-open'); };
-    document.getElementById('fabCreate').addEventListener('click', open);
+    const fab = document.getElementById('fabCreate');
+    const open = () => {
+      sheet.hidden = false; document.body.classList.add('sheet-open'); fab.setAttribute('aria-expanded', 'true');
+      sheet.querySelector('.sheet-action').focus();
+      document.dispatchEvent(new CustomEvent('selia:sheet-open', { detail: { sheet: sheet.querySelector('.sheet') } }));
+    };
+    const close = () => {
+      if (sheet.hidden) return;
+      sheet.hidden = true; document.body.classList.remove('sheet-open'); fab.setAttribute('aria-expanded', 'false'); fab.focus();
+    };
+    fab.addEventListener('click', () => { if (sheet.hidden) open(); else close(); });
+    // Keep keyboard focus inside the open sheet (modal dialog).
+    sheet.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const items = Array.from(sheet.querySelectorAll('a,button'));
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) close(); });
   }
@@ -181,12 +299,12 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = id;
-      panel.className = 'shell-popover';
+      panel.className = 'shell-popover mat-frost is-thick';
       document.body.appendChild(panel);
     }
     panel.innerHTML = buildHtml();
     const r = anchor.getBoundingClientRect();
-    panel.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    panel.style.top = (r.bottom + 8) + 'px';
     panel.style.right = Math.max(12, document.documentElement.clientWidth - r.right) + 'px';
     panel.hidden = false;
     return panel;
@@ -209,8 +327,7 @@
           : '<p class="popover-empty">' + (res.ok ? 'Aucune notification.' : 'Notifications indisponibles.') + '</p>';
       });
     }
-    const accountBtn = document.getElementById('accountBtn');
-    if (accountBtn) {
+    document.querySelectorAll('[data-account-trigger]').forEach((accountBtn) => {
       accountBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const panel = popover(accountBtn, 'accountPanel', () =>
@@ -219,36 +336,15 @@
           '<a class="popover-link" href="profile.html#securite">' + ICON(I.settings, 16) + 'Paramètres</a>' +
           '<button type="button" class="popover-link popover-link--danger" data-shell-logout>' + ICON(I.logout, 16) + 'Se déconnecter</button>');
         accountBtn.setAttribute('aria-expanded', panel ? 'true' : 'false');
+        if (panel && accountBtn.closest('.sidebar')) { const r = accountBtn.getBoundingClientRect(); panel.style.top = 'auto'; panel.style.bottom = Math.max(12, window.innerHeight - r.bottom) + 'px'; panel.style.right = 'auto'; panel.style.left = (r.right + 14) + 'px'; }
       });
-    }
+    });
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-shell-logout]')) { window.SalesApi && window.SalesApi.logout(); return; }
       if (!e.target.closest('.shell-popover')) document.querySelectorAll('.shell-popover').forEach(p => { p.hidden = true; });
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') document.querySelectorAll('.shell-popover').forEach(p => { p.hidden = true; });
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        const s = document.getElementById('globalSearchInput');
-        if (s) { e.preventDefault(); s.focus(); }
-      }
-    });
-    const search = document.querySelector('[data-shell-search]');
-    if (search) {
-      search.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const q = document.getElementById('globalSearchInput').value.trim();
-        if (q) window.location.href = 'clients.html?q=' + encodeURIComponent(q);
-      });
-    }
-  }
-
-  function setupMobileSidebar() {
-    const toggle = document.getElementById('mobileMenuToggle');
-    const sidebar = document.querySelector('.sidebar');
-    if (!toggle || !sidebar) return;
-    toggle.addEventListener('click', (e) => { e.stopPropagation(); sidebar.classList.toggle('mobile-open'); });
-    document.addEventListener('click', (e) => {
-      if (sidebar.classList.contains('mobile-open') && !sidebar.contains(e.target)) sidebar.classList.remove('mobile-open');
     });
   }
 
@@ -288,15 +384,25 @@
     showToast.t = setTimeout(() => toast.classList.remove('toast--visible'), 3200);
   }
 
+  function addSkipLink() {
+    const main = document.querySelector('main, .content-wrapper');
+    if (!main || document.querySelector('.skip-link')) return;
+    if (!main.id) main.id = 'contenu';
+    const a = document.createElement('a');
+    a.className = 'skip-link'; a.href = '#' + main.id; a.textContent = 'Aller au contenu';
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    addSkipLink();
     renderNav();
     renderTopbar();
     renderMobileChrome();
     renderIdentity();
     setupMenus();
-    setupMobileSidebar();
+    setupPalette();
     setupDeclarativeUi();
   });
 
-  window.SalesAI = { state: AppState, showToast: showToast, openModal: (id) => { const m = document.getElementById(id); if (m) { m.hidden = false; const f = m.querySelector('input,select,textarea,button'); if (f) f.focus(); } }, icon: (name, size) => ICON(I[name] || I.grid, size), logo: logoMarkup };
+  window.SalesAI = { state: AppState, showToast: showToast, openModal: (id) => { const m = document.getElementById(id); if (m) { m.hidden = false; const f = m.querySelector('input,select,textarea,button'); if (f) f.focus(); } }, icon: (name, size) => ICON(I[name] || I.grid, size), logo: logoMarkup, mark: markSvg, openModules: () => openModules && openModules() };
 })();

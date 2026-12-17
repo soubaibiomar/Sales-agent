@@ -1,0 +1,179 @@
+/* Selia — material system (owner-approved C08 design, 2026-12-17). Shared by production pages and the /c08 previews.
+   Layers: chrome (frost / smoke / liquid glass) floats above content; content uses solid surfaces.
+   Every glass material has an opaque fallback (no backdrop-filter, reduced transparency, more contrast, forced colors). */
+
+:root {
+  /* ---- palette (owner identity) ---- */
+  --carbon: #0B0B0B;
+  --graphite: #292929;
+  --lime: #C5F536;
+  --soft-lime: #DFFF9A;
+  --offwhite: #F5F6F2;
+
+  /* ---- derived inks (AA/AAA verified in reports/c08-c09-implementation.md) ---- */
+  --ink: #0B0B0B;            /* 18.1:1 on off-white */
+  --ink-2: #3A3C37;          /* 10.28:1 on off-white, 11.16:1 on white */
+  --ink-3: #5C5F57;          /* 5.99:1 on off-white — captions only (AA), never on glass that can float over dark content */
+  --lime-ink: #3D5300;       /* lime-family text on light, 7.94:1 on off-white */
+  --on-dark: #F5F6F2;
+  --on-dark-2: #B9BCB3;      /* 10.22:1 on carbon, 7.09:1 on thick smoke over white */
+  --on-dark-3: #8E9188;      /* 6.14:1 on carbon — captions only, opaque dark surfaces */
+  --line: rgba(11, 11, 11, 0.09);
+  --line-strong: rgba(11, 11, 11, 0.16);
+  --line-dark: rgba(245, 246, 242, 0.10);
+  --canvas: #F5F6F2;
+  --canvas-2: #ECEDE7;
+  --surface: #FFFFFF;
+  --surface-sunk: #F0F1EC;
+
+  /* status (ink / tint), never colour alone */
+  --ok: #18501C;     --ok-bg: #E4F2E1;
+  --warn: #6B3C00;   --warn-bg: #FBEBD2;
+  --bad: #8E1C15;    --bad-bg: #F9E0DD;
+  --info: #1D4787;   --info-bg: #E2EAF6;
+
+  /* ---- typography ---- */
+  --font-sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: "Segoe UI Variable Display", Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: "Cascadia Mono", "SF Mono", Consolas, ui-monospace, monospace;
+
+  /* ---- geometry: restrained radii ---- */
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+
+  /* ---- blur / opacity / rim tokens ---- */
+  --blur-thin: 14px; --blur-regular: 22px; --blur-thick: 32px;
+  --frost-alpha: 0.66;  --frost-alpha-thick: 0.84;
+  --smoke-alpha: 0.62;  --smoke-alpha-thick: 0.88;  /* thick = legible over any content: #B9BCB3 text >= 7:1 even over white */
+  --liquid-dim: 0.35;   /* HIG: ~35% dimming under clear glass over bright content */
+  --rim-light: rgba(255, 255, 255, 0.72);
+  --rim-dark: rgba(255, 255, 255, 0.10);
+  --sheen: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 42%);
+  --sheen-dark: linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 40%);
+
+  /* ---- elevation: deeper shadow == thicker material ---- */
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgba(11,11,11,.05);
+  --elev-2: 0 2px 6px rgba(11,11,11,.05), 0 10px 24px -12px rgba(11,11,11,.14);
+  --elev-3: 0 4px 12px rgba(11,11,11,.06), 0 24px 48px -20px rgba(11,11,11,.24);
+  --elev-4: 0 8px 20px rgba(11,11,11,.10), 0 40px 80px -28px rgba(11,11,11,.38);
+
+  /* ---- focus ---- */
+  --focus: 0 0 0 2px var(--carbon), 0 0 0 5px rgba(197, 245, 54, .9);
+  --focus-on-dark: 0 0 0 2px var(--lime), 0 0 0 5px rgba(197, 245, 54, .25);
+
+  /* ---- motion ---- */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-flex: cubic-bezier(.34, 1.4, .5, 1);
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms;
+}
+
+/* ---------------------------------------------------------------- materials */
+.mat-solid {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--elev-1);
+}
+.mat-sunk { background: var(--surface-sunk); border: 1px solid var(--line); }
+
+/* A. Light frosted glass — navigation, toolbars, notification panels */
+.mat-frost {
+  position: relative;
+  background-color: rgba(245, 246, 242, var(--frost-alpha));
+  background-image: var(--sheen);
+  border: 1px solid rgba(255, 255, 255, .6);
+  box-shadow: inset 0 1px 0 var(--rim-light), inset 0 0 0 1px rgba(11,11,11,.04), var(--elev-2);
+  -webkit-backdrop-filter: blur(var(--blur-regular)) saturate(180%);
+  backdrop-filter: blur(var(--blur-regular)) saturate(180%);
+}
+.mat-frost.is-thick { background-color: rgba(247, 248, 244, var(--frost-alpha-thick)); box-shadow: inset 0 1px 0 var(--rim-light), inset 0 0 0 1px rgba(11,11,11,.05), var(--elev-3); }
+
+/* B. Dark smoked glass — AI workspace, voice, dark floating controls */
+.mat-smoke {
+  position: relative;
+  color: var(--on-dark);
+  background-color: rgba(16, 17, 15, var(--smoke-alpha));
+  background-image: var(--sheen-dark);
+  border: 1px solid var(--line-dark);
+  box-shadow: inset 0 1px 0 var(--rim-dark), var(--elev-3);
+  -webkit-backdrop-filter: blur(var(--blur-regular)) saturate(140%);
+  backdrop-filter: blur(var(--blur-regular)) saturate(140%);
+}
+.mat-smoke.is-thick { background-color: rgba(16, 17, 15, var(--smoke-alpha-thick)); }
+
+/* C. Elevated liquid glass — primary floating actions, central mobile action, popovers.
+   Clear-ish body + dimming layer + specular rim (gradient border via mask) + soft lens shading. */
+.mat-liquid {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+    radial-gradient(90% 70% at 50% 120%, rgba(11,11,11,.10), rgba(11,11,11,0) 70%),
+    rgba(245, 246, 242, .58);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -1px 2px rgba(11,11,11,.08), var(--elev-3);
+  -webkit-backdrop-filter: blur(var(--blur-thin)) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(var(--blur-thin)) saturate(200%) brightness(1.04);
+}
+.mat-liquid::before { /* specular rim */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: -1;
+  background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,255,255,.15) 38%, rgba(11,11,11,.12) 70%, rgba(255,255,255,.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.on-dark .mat-liquid, .mat-liquid.is-dark {
+  color: var(--on-dark);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%),
+    radial-gradient(90% 70% at 50% 120%, rgba(197,245,54,.10), rgba(197,245,54,0) 70%),
+    rgba(20, 21, 19, calc(1 - var(--liquid-dim) - .05));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.22), inset 0 -1px 2px rgba(0,0,0,.4), var(--elev-4);
+}
+.on-dark .mat-liquid::before, .mat-liquid.is-dark::before {
+  background: linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,.06) 40%, rgba(197,245,54,.25) 75%, rgba(255,255,255,.3));
+}
+/* Accent liquid: lime fill with lensing highlights (central action) */
+.mat-liquid.is-accent {
+  color: var(--carbon);
+  background:
+    radial-gradient(80% 70% at 35% 20%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%),
+    radial-gradient(90% 80% at 60% 110%, rgba(61,83,0,.35), rgba(61,83,0,0) 65%),
+    var(--lime);
+}
+
+/* Press flex (Liquid Glass "energize on touch"); motion-gated below */
+.flex-press { transition: transform var(--dur-2) var(--ease-flex), box-shadow var(--dur-2) var(--ease-out); }
+.flex-press:active { transform: scale(.96); }
+
+/* E. Adaptive glass — chrome that thickens when content scrolls beneath it */
+.adaptive[data-scrolled="true"] { --frost-alpha: .84; box-shadow: inset 0 1px 0 var(--rim-light), var(--elev-3); }
+
+/* ---------------------------------------------------------------- fallbacks */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mat-frost, .mat-frost.is-thick { background-color: #F7F8F4; }
+  .mat-smoke, .mat-smoke.is-thick { background-color: #161715; }
+  .mat-liquid { background: #F7F8F4; }
+  .on-dark .mat-liquid, .mat-liquid.is-dark { background: #1C1D1A; }
+  .mat-liquid.is-accent { background: var(--lime); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mat-frost, .mat-smoke, .mat-liquid { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .mat-frost, .mat-frost.is-thick { background: #F7F8F4; }
+  .mat-smoke, .mat-smoke.is-thick { background: #161715; }
+  .mat-liquid { background: #F7F8F4; }
+  .on-dark .mat-liquid, .mat-liquid.is-dark { background: #1C1D1A; }
+  .mat-liquid.is-accent { background: var(--lime); }
+}
+@media (prefers-contrast: more) {
+  :root { --line: rgba(11,11,11,.4); --line-dark: rgba(245,246,242,.45); --ink-3: #3A3C37; --on-dark-3: #B9BCB3; }
+  .mat-frost, .mat-smoke, .mat-liquid { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .mat-frost { background: #FFFFFF; border-color: var(--carbon); }
+  .mat-smoke { background: #000000; border-color: var(--on-dark); }
+}
+@media (forced-colors: active) {
+  .mat-frost, .mat-smoke, .mat-liquid, .mat-solid { background: Canvas; color: CanvasText; border: 1px solid CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  .mat-liquid::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flex-press, .flex-press:active { transition: none; transform: none; }
+}

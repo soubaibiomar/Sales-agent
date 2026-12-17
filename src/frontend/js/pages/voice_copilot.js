@@ -6,6 +6,9 @@
   const V = window.SalesViews, UI = window.SalesAI;
   const $ = (id) => document.getElementById(id);
   let pendingActionToken = null;
+  // Sphere state follows the real request lifecycle only: idle -> thinking (request in flight) -> idle | error.
+  const sphereHost = $('copilotSphere');
+  const sphere = (window.SeliaSphere && sphereHost) ? window.SeliaSphere.mount(sphereHost, { initial: 'idle' }) : { set: () => {} };
 
   function addMsg(type, text) {
     const div = document.createElement('div');
@@ -31,9 +34,15 @@
     addMsg('manager', text);
     $('commandInput').value = '';
     $('sendBtn').disabled = true;
+    sphere.set('thinking');
     const res = await V.getJson('/api/v1/voice/copilot/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_text: text }) });
     $('sendBtn').disabled = false;
-    if (!res.ok) { addMsg('system', res.status === 403 ? "Votre rôle n'a pas accès au copilote." : 'Commande refusée : ' + V.errorText(res)); return; }
+    if (!res.ok) {
+      sphere.set('error', res.status === 403 ? 'Accès refusé' : 'Commande refusée');
+      addMsg('system', res.status === 403 ? "Votre rôle n'a pas accès au copilote." : 'Commande refusée : ' + V.errorText(res));
+      return;
+    }
+    sphere.set('idle');
     addMsg('copilot', res.data.insight_text || '');
     if (res.data.requires_confirmation && res.data.action_preview) {
       pendingActionToken = res.data.action_preview.action_token;

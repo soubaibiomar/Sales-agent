@@ -1,10 +1,13 @@
-/* Selia — Analyses */
-.ana-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; }
+/* Selia — Analyses (Direction A: dense, opaque and sharp; no glass on figures). */
+.ana-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
+.ana-grid .card { padding: 16px 18px; }
+.ana-grid .card-header { margin-bottom: 10px; }
 .ana-grid .card { min-width: 0; }
 .hbars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .hbars li { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 0.86rem; }
 .hbars .bar-track { margin: 0; height: 12px; }
-.hbars .bar-fill.t1 { background: var(--s-terra); } .hbars .bar-fill.t2 { background: var(--s-sand); }
+.hbars .bar-fill.t0 { background: var(--chart-cat-1); } .hbars .bar-fill.t1 { background: var(--chart-cat-2); }
+.hbars .bar-fill.t2 { background: var(--chart-cat-3); } .hbars .bar-fill.tx { background: var(--chart-other); }
 .hbars .amt { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hbars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trend-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -13,3 +16,4 @@
 .trend-tile strong.up { color: var(--s-ok); } .trend-tile strong.down { color: var(--s-danger); }
 .trend-tile span { font-size: 0.8rem; color: var(--s-text-2); }
 @media (max-width: 1100px) { .ana-grid { grid-template-columns: minmax(0, 1fr); } }
+.hbars li.data-state { display: block; text-align: center; }

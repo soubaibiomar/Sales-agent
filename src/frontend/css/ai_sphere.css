@@ -1,0 +1,45 @@
+/* SELIA — truthful AI sphere (state comes only from js/ai_sphere.js, driven by real voice/copilot events). */
+.ai-sphere { display: flex; flex-direction: column; align-items: center; gap: 14px; --orb: 168px; }
+.ai-sphere--sm { --orb: 96px; }
+.ai-sphere__orb { position: relative; width: var(--orb); height: var(--orb); display: grid; place-items: center; }
+.ai-sphere__orb > span { position: absolute; border-radius: 50%; }
+.ai-sphere__halo { inset: -18%; background: radial-gradient(circle, rgba(197, 245, 54, 0.30), rgba(197, 245, 54, 0) 68%); opacity: 0; transition: opacity .3s; }
+.ai-sphere__ring { inset: -6%; border: 1.5px solid rgba(197, 245, 54, 0.55); opacity: 0; transition: opacity .3s; }
+.ai-sphere__body { inset: 0; background:
+    radial-gradient(circle at 32% 28%, #F5F6F2 0%, #DFFF9A 22%, #C5F536 46%, #5E7A12 78%, #1A1A1A 100%);
+  box-shadow: inset -14px -18px 36px rgba(11, 11, 11, 0.45), 0 18px 40px rgba(11, 11, 11, 0.35);
+  border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; transition: filter .3s, border-radius .6s; }
+.ai-sphere__core { width: 22%; height: 22%; left: 30%; top: 24%; background: rgba(245, 246, 242, 0.75); filter: blur(6px); }
+.ai-sphere__label { margin: 0; font-size: 0.92rem; font-weight: 700; color: inherit; text-align: center; min-height: 1.4em; }
+
+/* --- States: muted when nothing is happening; motion only while a real activity is reported --- */
+.ai-sphere[data-state="offline"] .ai-sphere__body { filter: grayscale(1) brightness(0.55); }
+.ai-sphere[data-state="connecting"] .ai-sphere__body { filter: grayscale(0.6) brightness(0.8); }
+.ai-sphere[data-state="connecting"] .ai-sphere__ring { opacity: 1; border-style: dashed; animation: sphere-spin 2.4s linear infinite; }
+.ai-sphere[data-state="idle"] .ai-sphere__body { filter: saturate(0.8) brightness(0.9); }
+.ai-sphere[data-state="listening"] .ai-sphere__halo { opacity: 1; animation: sphere-breathe 2.2s ease-in-out infinite; }
+.ai-sphere[data-state="listening"] .ai-sphere__ring { opacity: 1; }
+.ai-sphere[data-state="thinking"] .ai-sphere__body { animation: sphere-morph 2.6s ease-in-out infinite; }
+.ai-sphere[data-state="thinking"] .ai-sphere__ring { opacity: 1; border-color: rgba(223, 255, 154, 0.8); border-top-color: transparent; animation: sphere-spin 1.4s linear infinite; }
+.ai-sphere[data-state="speaking"] .ai-sphere__halo { opacity: 1; animation: sphere-pulse 0.9s ease-in-out infinite; }
+.ai-sphere[data-state="speaking"] .ai-sphere__body { animation: sphere-morph 1.6s ease-in-out infinite; }
+.ai-sphere[data-state="interrupted"] .ai-sphere__body { filter: saturate(0.5); }
+.ai-sphere[data-state="interrupted"] .ai-sphere__ring { opacity: 1; border-color: rgba(245, 246, 242, 0.7); }
+.ai-sphere[data-state="handoff"] .ai-sphere__ring { opacity: 1; border-color: #F5F6F2; }
+.ai-sphere[data-state="handoff"] .ai-sphere__body { filter: saturate(0.6) hue-rotate(-10deg); }
+.ai-sphere[data-state="error"] .ai-sphere__body { filter: grayscale(1) brightness(0.5); }
+.ai-sphere[data-state="error"] .ai-sphere__ring { opacity: 1; border: 2px solid #E8857C; }
+
+@keyframes sphere-spin { to { transform: rotate(360deg); } }
+@keyframes sphere-breathe { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.06); } }
+@keyframes sphere-pulse { 0%, 100% { transform: scale(0.98); opacity: .75; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes sphere-morph {
+  0%, 100% { border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; }
+  50% { border-radius: 54% 46% 44% 56% / 46% 56% 44% 54%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-sphere *, .ai-sphere *::before { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .ai-sphere__body { forced-color-adjust: none; border: 2px solid CanvasText; }
+}

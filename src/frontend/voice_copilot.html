@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — Copilote vocal</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/ai_sphere.css">
   <link rel="stylesheet" href="css/pages/voice_copilot.css">
 </head>
 <body>
@@ -16,11 +17,16 @@
       <header class="topbar"></header>
       <main class="content-wrapper" id="main">
         <div class="page-header"><div class="page-title-group"><h1>Copilote vocal</h1><p>Posez vos questions de pilotage ; les actions sensibles exigent une confirmation MFA.</p></div><div class="page-actions"></div></div>
-        <div class="voice-layout">
-          <section class="card voice-main" aria-label="Conversation avec le copilote">
+        <div class="voice-layout voice-layout--copilot">
+          <section class="voice-stage s-dark" aria-label="État du copilote">
+            <p class="eyebrow">Copilote manager</p>
+            <div class="ai-sphere ai-sphere--sm" id="copilotSphere" data-state="idle"></div>
+            <p class="stage-note">Réponses issues des données autorisées de votre organisation. Toute action sensible affiche un aperçu et exige une confirmation MFA.</p>
+          </section>
+          <section class="glass-panel transcript-panel" aria-label="Conversation avec le copilote">
             <div class="feed-box" id="copilotFeed" aria-live="polite"><div class="msg system">Les réponses s'appuient sur les données de votre organisation. Aucune action sensible n'est exécutée sans confirmation.</div></div>
             <div class="composer-row"><label class="visually-hidden" for="commandInput">Votre question</label>
-              <input type="text" class="form-control" id="commandInput" placeholder="Ex. : quel est le chiffre d'affaires de la semaine ?">
+              <input type="text" class="form-control" id="commandInput" placeholder="Ex. : quels prospects sont les plus qualifiés ?">
               <button type="button" class="btn btn-primary" id="sendBtn" data-icon="arrow">Envoyer</button></div>
           </section>
           <aside class="card voice-side" aria-label="Questions rapides">
@@ -28,6 +34,8 @@
             <div class="quick-queries">
               <button type="button" class="btn btn-outline" data-query="Quel est le chiffre d'affaires de cette semaine ?">Ventes et chiffre d'affaires</button>
               <button type="button" class="btn btn-outline" data-query="Quels devis attendent une approbation ?">Devis en attente d'approbation</button>
+              <button type="button" class="btn btn-outline" data-query="Quels prospects sont les plus qualifiés ?">Prospects les plus qualifiés</button>
+              <button type="button" class="btn btn-outline" data-query="Quelles objections reviennent le plus souvent ?">Objections fréquentes</button>
               <button type="button" class="btn btn-outline" data-query="Quels articles sont en rupture ou en stock bas ?">Alertes de stock</button>
               <button type="button" class="btn btn-outline" data-query="Quels tickets de support sont urgents ?">Tickets de support urgents</button>
             </div>
@@ -45,6 +53,9 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/ai_sphere.js"></script>
   <script src="js/pages/voice_copilot.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>
