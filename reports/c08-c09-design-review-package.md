@@ -1,9 +1,39 @@
 # Selia — C08/C09 Owner Design Review & Approval Package
 
+> **Owner decision (2026-12-17):** the five previews and the twisted S-ribbon logo are **APPROVED**. Production migration is the next step.
+
 - **Branch:** `feat/selia-commercial-production`
-- **Status:** **READY FOR OWNER VISUAL APPROVAL** (Zero production pages modified or replaced)
-- **Interactive Preview Route:** `/app/preview_c08_selia_studio.html` ([preview_c08_selia_studio.html](file:///c:/Users/omar/Documents/Sales%20agent/src/frontend/preview_c08_selia_studio.html))
-- **Motion Library:** Locally bundled, version-pinned **GSAP `3.12.7`** ([gsap.min.js](file:///c:/Users/omar/Documents/Sales%20agent/src/frontend/js/vendor/gsap.min.js), `72,304` bytes, zero external CDN, strict CSP `script-src 'self'`)
+- **Status (2026-12-17):** **READY FOR OWNER VISUAL APPROVAL — five isolated experiences.** Zero production pages modified.
+- **Current preview route:** `/app/c08/index.html` (hub), with `executive.html`, `voice-studio.html`, `live-call.html`,
+  `crm.html`, `intelligence.html` in `src/frontend/c08/`.
+- **Evidence:** `evidence/commercial/c08-c09/` (screenshots at 4 viewports, 9 sphere-state stills, media-preference stills,
+  5 WebM motion recordings, accessibility / performance JSON reports).
+- **Implementation report:** `reports/c08-c09-implementation.md`. **Design system:** `docs/ui-ux/C08_GLASS_SYSTEM.md`.
+  **Research:** `reports/c08-design-research.md`.
+- **Superseded:** the earlier three-direction preview (`/app/preview_c08_selia_studio.html`, sections below) was not
+  approved and is replaced by the five-experience preview. It is kept only as history; its sphere used review-only
+  buttons and is not the reference.
+- **Parked:** an uncommitted production migration to the Dec 16 tokens was moved to the local branch
+  `wip/p02-production-glass` (not pushed) so production stays untouched until approval.
+
+### What to review
+1. **Hub** (`index.html`): the material specimen (A–E) and the sphere lab with its nine states.
+2. **Executive dashboard:** one editorial headline, a revenue hero with the model band separated from observed data, a
+   dark AI-recommendation column, a pipeline "river", a KPI strip, calls, temperature, follow-ups and rep performance.
+3. **AI Voice Studio:** a dark immersive workspace with the WebGL sphere, a liquid control dock, the conversation
+   context (language, strategy, intent, objections, next action), a live transcript, and a *simulated* scripted turn.
+4. **Live call:** a smoked-glass call bar, identity, transcript with signals, qualification evidence with confidence,
+   and the quote (approval dialog) and transfer actions.
+5. **CRM & pipeline:** a dense solid table on desktop, stacked records on mobile, temperature as glyph + label, a profile
+   with evidence, contact permission (opt-out blocks quoting) and a kanban view.
+6. **Predictive intelligence:** a provenance legend (observed / heuristic / model), a forecast with an
+   interval, a model card stating "non calibré", score distribution, contributions, funnel, churn and best next action.
+7. **Mobile:** Option 05 dock with the curved notch; the central action opens the "Démarrer" sheet.
+
+### Decisions requested
+- Approve, or request changes to, the five-experience direction as the production target.
+- After approval: migrate production in batches (tokens and shell first, then the key screens), with the sphere driven
+  only by real voice events.
 
 ---
 
