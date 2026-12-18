@@ -123,6 +123,7 @@ with a fixed 60 ms lead. The SIP turn handler now binds the tenant RLS context b
 1. ~~Redis live integration check~~ — **PASS** 2026-12-17 (14/14 against live dev Redis).
 2. **Voice latency (~6.9 s median vs 600 ms target)** and **tool-selection recall (`SO-778`)** are targeted in **C03–C04**.
 3. **Public Moroccan PSTN/SIP trunk** remains `BLOCKED` pending owner-authorized provider subscription/gateway (C06).
-4. ~~Backend analytics follow-ups (Prompt 02/08)~~ — **fixed** 2026-12-17 (bounded funnel, today-anchored forecast); open UI nit: render a `null` rate as "—" instead of "0 %" in `analytics_dashboard.js`. Separately noted, not changed: analytics counts won orders by `CONFIRMED/SHIPPED/DELIVERED/COMPLETED` while the order domain also uses `PAID`.
+4. ~~Backend analytics follow-ups (Prompt 02/08)~~ — **fixed** 2026-12-17 (bounded funnel, today-anchored forecast); UI nit fixed 2026-12-18: `analytics_dashboard.js` renders a `null` win rate as "—" with a screen-reader explanation, never "0 %". Separately noted, not changed: analytics counts won orders by `CONFIRMED/SHIPPED/DELIVERED/COMPLETED` while the order domain also uses `PAID`.
 5. **Full-history gitleaks:** 8 pre-existing fixture findings need owner review before an ignore entry is added.
 6. **Academic environment protection:** `feat/academic-mlops-devops` (`aa3d4a1`), its Docker volumes, `kind` cluster `selia-mlops-lab`, and unrelated `maintidoc-*` containers were left completely untouched.
+7. **C04/C14 reliability (open):** the AudioSocket bridge has no bounded per-turn timeout — one Arabic local-Qwen reply took 52.6 s with 0.8 GB free host RAM; a per-turn deadline with a spoken fallback is required before C14.

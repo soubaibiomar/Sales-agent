@@ -18,6 +18,13 @@
   const t = (iso) => new Date(iso).getTime();
   const within = (iso, a, b) => { const x = t(iso); return x >= a && x < b; };
   const pct = (v) => (Math.round((v || 0) * 10) / 10).toLocaleString('fr-FR') + ' %';
+  // win_rate_pct is bounded server-side (accepted / decided quotes, 0–100) and null when no quote is decided yet.
+  // null must never read as "0 %": it renders as an em-dash with a spoken explanation.
+  function winRateView(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return { text: '—', label: 'Taux de gain non disponible : aucun devis décidé', note: 'aucun devis décidé' };
+    return { text: pct(v), label: 'Taux de gain ' + pct(v), note: null };
+  }
+  window.SeliaAnalytics = Object.freeze({ winRateView });
 
   function range() {
     const v = $('rangeSelect').value, now = Date.now();
@@ -40,8 +47,8 @@
       const live = d.orders.list.filter(o => o.status !== 'CANCELLED'), cur = live.filter(o => within(o.created_at, a, b)).length, prev = live.filter(o => within(o.created_at, p, a)).length;
       cells.push(stat('Commandes', F.fmtInt(cur), label + ' · hors annulées', F.prov('observed'), F.deltaBadge(cur, prev)));
     } else cells.push(stat('Commandes', '—', V.errorText(d.orders), F.prov('observed')));
-    // Quote acceptance is a bounded ratio of two counts from the same funnel. The backend win rate divides all
-    // won orders by captured leads (orders need not come from a lead), so it can exceed 100 % and is not shown as a rate.
+    // Quote acceptance (accepted / issued) is a bounded ratio of two counts from the same funnel; the win rate
+    // (accepted / decided) is shown with the funnel, where its null state is explained.
     const acc = quoteAcceptance();
     if (acc) cells.push(stat('Acceptation des devis', pct(acc.rate), acc.accepted + ' accepté' + (acc.accepted > 1 ? 's' : '') + ' / ' + acc.issued + ' émis · toutes périodes', F.prov('observed')));
     else cells.push(stat('Acceptation des devis', '—', d.sales.ok ? 'aucun devis émis' : 'entonnoir indisponible', F.prov('observed')));
@@ -109,7 +116,14 @@
       return h('div.funnel-row', { role: 'listitem' }, h('span', { text: FUNNEL_FR[s.stage] || s.stage }), h('span', { 'aria-hidden': 'true' }, bar), h('span.num', { text: F.fmtInt(s.count), title: pct(s.step_conversion_pct) + ' de l’étape précédente' }));
     }));
     fill(host, [list, F.srTable('Entonnoir de conversion', ['Étape', 'Nombre', 'Conversion depuis l’étape précédente'], stages.map(s => [FUNNEL_FR[s.stage] || s.stage, F.fmtInt(s.count), pct(s.step_conversion_pct)])),
-      h('p.muted.chart-note', { text: 'Qualification ' + pct(d.funnel.qualification_rate_pct) + (quoteAcceptance() ? ' · acceptation des devis ' + pct(quoteAcceptance().rate) : '') + ' · toutes périodes. Les commandes comprennent aussi les ventes sans prospect enregistré.' })]);
+      h('p.muted.chart-note', { text: 'Qualification ' + pct(d.funnel.qualification_rate_pct) + (quoteAcceptance() ? ' · acceptation des devis ' + pct(quoteAcceptance().rate) : '') + ' · toutes périodes. Les commandes comprennent aussi les ventes sans prospect enregistré.' }),
+      winRateLine(d.funnel.win_rate_pct)]);
+  }
+
+  function winRateLine(v) {
+    const w = winRateView(v);
+    return h('p.muted.chart-note', 'Taux de gain (devis acceptés / devis décidés) : ',
+      h('strong', { text: w.text, 'aria-hidden': 'true' }), h('span.visually-hidden', { text: w.label }), w.note ? h('span', { 'aria-hidden': 'true', text: ' · ' + w.note }) : null);
   }
 
   function renderMonthly() {
