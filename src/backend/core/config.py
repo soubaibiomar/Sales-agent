@@ -176,6 +176,8 @@ class Settings(BaseSettings):
     audiosocket_host: str = "127.0.0.1"
     audiosocket_port: int = 9092
     audiosocket_default_tenant_id: str = ""
+    # DTMF language IVR (C05 extension): off unless enabled here AND on the tenant's telephony row (migration 026).
+    audiosocket_language_ivr: bool = False
 
     @property
     def cors_origins_list(self) -> List[str]:

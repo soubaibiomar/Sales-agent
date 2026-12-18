@@ -110,6 +110,20 @@ async def lifespan(_app: FastAPI):
     stop = _asyncio.Event()
     refresher = _asyncio.create_task(refresh_loop(stop))
     audiosocket_server = None
+
+    def _language_ivr_kwargs(cfg) -> dict:
+        if not cfg.audiosocket_language_ivr:
+            return {}
+        from src.backend.voice.language_ivr import (IvrPromptCache, load_tenant_ivr_config,
+                                                    make_language_selection_hook)
+        from src.backend.voice.language_ivr import IvrConfig
+        prompts = IvrPromptCache()
+        # Cold Piper synthesis of the menu takes seconds per voice (measured 1-10 s per segment): warm the
+        # default menu and disclosures in the background so the first caller does not wait for it.
+        _asyncio.get_running_loop().run_in_executor(None, prompts.warm, IvrConfig(enabled=True))
+        return {"ivr_config_loader": load_tenant_ivr_config, "ivr_prompts": prompts,
+                "on_language_selected": make_language_selection_hook()}
+
     if settings.audiosocket_enabled and settings.audiosocket_default_tenant_id:
         from src.backend.voice.audiosocket_bridge import AudioSocketServer, build_selia_audiosocket_turn_handler
         audiosocket_server = AudioSocketServer(
@@ -117,6 +131,7 @@ async def lifespan(_app: FastAPI):
             port=settings.audiosocket_port,
             default_tenant_id=settings.audiosocket_default_tenant_id,
             turn_handler=build_selia_audiosocket_turn_handler(),
+            **_language_ivr_kwargs(settings),
             on_call_end=__import__("src.backend.sales_intel.post_call", fromlist=["x"]).make_audiosocket_call_end_hook(),
         )
         await audiosocket_server.start()

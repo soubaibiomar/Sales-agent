@@ -147,7 +147,8 @@ async def resolve_telephony_destination_from_db(
     """
     Authoritative PostgreSQL lookup using SECURITY DEFINER `resolve_telephony_destination(TEXT)`
     (Migration 024). Returns tenant_id, endpoint_name, assigned_agent_role, max_concurrent_calls,
-    human_escalation_ext, recording_enabled, recording_retention_days, config_version.
+    human_escalation_ext, recording_enabled, recording_retention_days, config_version
+    and, with migration 026, the tenant's DTMF language-IVR settings.
     """
     from sqlalchemy import text
     from src.backend.core.database import AsyncSessionLocal
@@ -156,10 +157,9 @@ async def resolve_telephony_destination_from_db(
     async with factory() as db:
         res = await db.execute(
             text(
-                "SELECT id, tenant_id, endpoint_name, assigned_agent_role, is_enabled, "
-                "max_concurrent_calls, human_escalation_ext, recording_enabled, "
-                "recording_retention_days, config_version "
-                "FROM resolve_telephony_destination(:dest)"
+                # `*`: the 024 columns, plus the IVR settings once migration 026 is applied
+                # (ivr_enabled, ivr_language_map, ivr_default_language, ivr_timeout_ms).
+                "SELECT * FROM resolve_telephony_destination(:dest)"
             ),
             {"dest": destination},
         )

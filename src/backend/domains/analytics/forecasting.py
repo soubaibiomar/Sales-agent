@@ -147,10 +147,17 @@ class ForecastingEngine:
         cls,
         historical_daily_revenue: List[Dict[str, Any]],
         periods_ahead: int = 14,
-        currency: str = "MAD"
+        currency: str = "MAD",
+        as_of: Optional[date] = None,
     ) -> Dict[str, Any]:
         """
         Produces a complete advisory revenue forecast with backtest metrics and 80% confidence bands.
+
+        `as_of` anchors the horizon to the caller's current date: exactly `periods_ahead` points dated
+        strictly after `as_of` are emitted. Steps between the last observation and `as_of` are still
+        modelled (the uncertainty keeps widening) but never returned, because a prediction for a day that
+        has already happened is not a forecast. Without `as_of` the horizon starts the day after the last
+        observation (previous behaviour, kept for callers that pass a complete series).
         """
         if not historical_daily_revenue:
             # Fallback for empty history
@@ -178,14 +185,21 @@ class ForecastingEngine:
         # Out-of-sample accuracy against naive baselines (F-31).
         holdout = cls.holdout_backtest(values, alpha=0.35, beta=0.15)
 
-        # Construct future dates starting from tomorrow
         last_date = date.fromisoformat(str(dates[-1])) if dates[-1] else date.today()
+        gap = max(0, (as_of - last_date).days) if as_of is not None else 0
+        if gap:
+            # refit for the longer horizon; only the steps after as_of are emitted below
+            _, point_forecasts, _, _ = cls.holt_linear_exponential_smoothing(
+                values, alpha=0.35, beta=0.15, periods_ahead=periods_ahead + gap
+            )
         forecast_points = []
 
         # 80% Confidence Interval z-score is ~1.28
         z_80 = 1.28
 
         for h, point in enumerate(point_forecasts, start=1):
+            if h <= gap:
+                continue  # dated on or before as_of: not a forecast
             f_date = last_date + timedelta(days=h)
             # Standard error widens with horizon: std * sqrt(1 + (h-1)*alpha)
             h_std = residual_std * math.sqrt(1.0 + (h - 1) * 0.35)
@@ -208,7 +222,18 @@ class ForecastingEngine:
             "disclaimer": "Advisory forecast only. Not an authoritative commercial or inventory state.",
             "model_name": "Holt-Linear-Trend-v1.0",
             "currency": currency,
-            "sample_size_days": len(values),
+            # days with recorded sales (what the UI reports as history); the fitted window may be longer
+            # when the caller zero-fills days without sales
+            "sample_size_days": sum(1 for v in values if v > 0),
+            "observation_window_days": len(values),
+            "observation_window": {"start": str(dates[0]), "end": str(last_date)},
+            "forecast_anchor": {
+                "as_of": str(as_of) if as_of is not None else None,
+                "last_observation_date": str(last_date),
+                "days_between_last_observation_and_as_of": gap,
+                "horizon_start": forecast_points[0]["date"] if forecast_points else None,
+                "horizon_end": forecast_points[-1]["date"] if forecast_points else None,
+            },
             "in_sample_fit_metrics": backtest,
             "backtest_metrics": backtest,  # kept for API compatibility; this is in-sample fit
             "baseline_ma_metrics": baseline_backtest,

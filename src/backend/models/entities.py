@@ -1902,6 +1902,11 @@ class TenantTelephonyConfig(Base):
     recording_enabled = Column(Boolean, nullable=False, default=False)
     recording_retention_days = Column(Integer, nullable=False, default=90)
     config_version = Column(Integer, nullable=False, default=1)
+    # Migration 026: opt-in DTMF language IVR (src/backend/voice/language_ivr.py). NULL map = platform default.
+    ivr_enabled = Column(Boolean, nullable=False, default=False)
+    ivr_language_map = Column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    ivr_default_language = Column(String(16), nullable=False, default="fr-FR")
+    ivr_timeout_ms = Column(Integer, nullable=False, default=5000)
     updated_by = Column(String(36), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)

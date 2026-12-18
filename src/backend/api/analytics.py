@@ -4,6 +4,7 @@ Exposes endpoints for executive overviews, revenue timeseries, conversion funnel
 pipeline snapshots, commerce metrics, and advisory revenue forecasting.
 (Controls 05-07, 28, 35, 42-43; Invariants 2, 3, 4)
 """
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -103,11 +104,42 @@ async def get_advisory_forecast(
     Enforces Invariant: Forecasts are strictly advisory and non-authoritative.
     """
     service = SalesAnalyticsService(db, ctx.tenant_id)
-    timeseries = await service.get_revenue_timeseries(days=60, currency=currency)
+    today = datetime.now(timezone.utc).date()
+    rows = await service.get_revenue_timeseries(days=FORECAST_WINDOW_DAYS + 1, currency=currency)
+    window = daily_observation_window(rows, end=today - timedelta(days=1), days=FORECAST_WINDOW_DAYS)
+    days_with_sales = sum(1 for r in window if r["gross_revenue_cents"] > 0)
+    if days_with_sales < FORECAST_MIN_DAYS_WITH_SALES:
+        # Too little recent history to fit a trend: say so instead of extrapolating zeros or stale sales.
+        return {
+            "is_advisory": True, "status": "INSUFFICIENT_HISTORY", "currency": currency,
+            "model_name": "Holt-Linear-Trend-v1.0",
+            "disclaimer": "Advisory forecast only. Not an authoritative commercial or inventory state.",
+            "sample_size_days": days_with_sales, "observation_window_days": FORECAST_WINDOW_DAYS,
+            "observation_window": {"start": window[0]["date"], "end": window[-1]["date"]},
+            "minimum_days_with_sales": FORECAST_MIN_DAYS_WITH_SALES,
+            "forecast_anchor": {"as_of": str(today), "horizon_start": None, "horizon_end": None},
+            "forecast_points": [],
+        }
+    # The window ends yesterday (the last complete day); today is still open, so the first emitted
+    # point is tomorrow and every returned point is strictly after `today`.
     forecast = ForecastingEngine.generate_advisory_revenue_forecast(
-        timeseries, periods_ahead=periods_ahead, currency=currency
+        window, periods_ahead=periods_ahead, currency=currency, as_of=today
     )
+    forecast["status"] = "OK"
     return forecast
+
+
+FORECAST_WINDOW_DAYS = 60
+FORECAST_MIN_DAYS_WITH_SALES = 7
+
+
+def daily_observation_window(rows, *, end, days: int):
+    """Calendar-daily series of `days` complete days ending at `end`. Days without a paid order are zero
+    revenue (the series is built from orders, so a missing day had no sale); nothing is interpolated."""
+    by_day = {str(r["date"])[:10]: int(r.get("gross_revenue_cents") or 0) for r in rows}
+    start = end - timedelta(days=days - 1)
+    return [{"date": str(start + timedelta(days=i)), "gross_revenue_cents": by_day.get(str(start + timedelta(days=i)), 0)}
+            for i in range(days)]
 
 
 @router.post("/aggregate")

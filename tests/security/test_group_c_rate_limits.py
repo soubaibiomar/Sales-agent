@@ -66,6 +66,11 @@ async def test_call_flood_limit_is_shared_per_tenant():
         await lim.acquire_call_slot_shared("t1", "+212611111111", w1)  # 4th call this minute
     # another tenant's counters are independent
     await lim.acquire_call_slot_shared("t2", "+212611111111", w1)
+    # leave the shared dev Redis as found: active-call slots otherwise live for hours
+    r = w1._redis()
+    stale = [k async for k in r.scan_iter(match=f"selia:rl:{w1._env}:*")]
+    if stale:
+        await r.delete(*stale)
 
 
 @asyncio_test

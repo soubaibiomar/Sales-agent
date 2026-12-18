@@ -68,9 +68,38 @@
 | Android WebView, WebView2, Safari/WebKit | **NOT TESTED** |
 | Full-history gitleaks (pinned v8.30.1) | **PARTIAL** — exits 1 on 8 pre-existing test/demo fixtures in commits before `8cc8577` (not in `.gitleaksignore`; owner review pending); working tree clean |
 
-**Backend data issues found during live UI verification (open, backend not modified):**
-1. `GET /api/v1/analytics/sales` — `conversion_funnel.win_rate_pct` divides all won orders by captured leads, so it exceeds 100 % when orders are not linked to a lead (observed 1 600 %). The UI shows the bounded quote-acceptance ratio instead.
-2. `GET /api/v1/analytics/forecast` — the horizon starts the day after the last day **with sales**, not after today, so early points are past-dated (observed 5 of 14). The UI draws only points after today and states "14 jours, dont N à venir".
+**Backend data issues found during live UI verification — fixed in the Backend & Telephony sprint (2026-12-17):**
+1. `GET /api/v1/analytics/sales` — `conversion_funnel.win_rate_pct` was `won orders / quotes issued` and `overall_conversion_pct` was `won orders / leads`; orders need not come from a quote or a lead, so both could exceed 100 % (observed 1 600 %). **Fixed:** every rate is now a subset over its own set (win rate = accepted / decided quotes; overall = converted leads / leads; Closed Won step = accepted quotes that became a won order / accepted quotes), an empty denominator returns `null`, and the response carries `win_rate_basis`. Documented in `docs/analytics/kpi-definitions.md` §2.3.
+2. `GET /api/v1/analytics/forecast` — the horizon started the day after the last day **with sales** (the series was sparse), so early points were past-dated. **Fixed:** a zero-filled 60-day window of complete days ending yesterday, the horizon anchored to today (UTC), exactly `periods_ahead` points all after today, `INSUFFICIENT_HISTORY` (no points) under 7 days with sales, plus `forecast_anchor` / `observation_window` provenance.
+   Verification: `tests/analytics/` + `tests/security/test_group_b_regressions.py` **42/42 PASS**, including the bounded funnel on real PostgreSQL as `sales_app_user` under RLS (0 rows left). The Stage 2 UI contract is unchanged (same keys; `win_rate_pct` may now be `null`, which `analytics_dashboard.js` renders as "0 %" — a one-line UI follow-up, not edited).
+
+## C05 Extension — Multi-Tenant DTMF Language IVR (2026-12-18, uncommitted, owner review pending)
+
+Design: AudioSocket-native (Pattern B). Verified live first: Asterisk 24 forwards RFC 4733 key presses to AudioSocket as
+`0x03` frames, and `AudioSocketServer` already owned DTMF `0` transfer, playback and the 2 s keepalive, so the IVR is a
+pure state machine (`src/backend/voice/language_ivr.py`) driven by the bridge — no second dialplan. Opt-in twice:
+`AUDIOSOCKET_LANGUAGE_IVR=true` and `tenant_telephony_configs.ivr_enabled` (migration 026, default `false`, rollback
+script tested up → down → up on dev PostgreSQL). Tenant settings come only from the SECURITY DEFINER destination lookup
+or the tenant's own row under RLS — never from caller ID or SIP headers. Keys: `1` en-US, `2` fr-FR, `3` ar-MA,
+`0` human, `*` replay (max 2); `0`/`*`/`#` can never be language keys (validated in code and by a CHECK constraint).
+
+| Genuine SIP/RTP case (`scripts/c05_language_ivr_sip_acceptance.py`, `evidence/commercial/c05_language_ivr_sip/`) | Result |
+|---|---|
+| `1` during menu → en-US, ASR `language=en`, English disclosure + reply over RTP | **PASS** — key → lock 103 ms |
+| `2` during menu → fr-FR, ASR `language=fr`, French disclosure + reply | **PASS** — 105 ms |
+| `3` during menu → ar-MA, ASR `language=ar`, Arabic disclosure + reply | **PASS** — 106 ms; reply took 52.6 s (Qwen fall-through on a host with 0.8 GB free RAM); Piper `ar_JO-kareem` is Jordanian-Arabic, **not native Darija TTS** |
+| `9` then `2` → invalid prompt, then fr-FR | **PASS** |
+| No key → menu, 5 s, menu, 5 s → tenant default, call kept | **PASS** — `default_timeout` |
+| `0` during menu → AMI Redirect → 2000 → PJSIP/1002 answers, caller hears the agent | **PASS** — 105 ms to transfer |
+| `0` mid-call after the language lock | **PASS** — 124 ms to transfer, agent heard |
+| Transcript redaction on the IVR path (test card number) | **PASS** — `[REDACTED_CREDIT_CARD]` |
+| Persistence: `voice_sessions.language` + `metadata_json.language_selection` + `VOICE_LANGUAGE_SELECTED` audit under RLS | **PASS** — 7/7 sessions, 7 audit rows, 0 rows left after cleanup |
+| C05/C07 regression (`c05_c07_live_qualification.py`): multi-turn, barge-in, 2-tenant isolation, AMI originate | **PASS** — barge-in 319.6 ms (baseline 300.9 ms; interval includes harness synthesis) |
+| Native Darija speaker review of prompts and replies; `voice_switch` (no spoken switch exists on SIP) | **NOT TESTED** / **N/A** |
+
+Defect fixed on the way: bridge playback slept 18 ms per 20 ms frame, drifting ~10 % ahead, so after a long prompt
+~1 s of audio was still queued in Asterisk when the caller pressed a key; playback now follows a real-time schedule
+with a fixed 60 ms lead. The SIP turn handler now binds the tenant RLS context before writing (it did not before; earlier SIP harnesses ran on SQLite).
 
 ---
 
@@ -87,13 +116,13 @@
   - `tests/security/test_group_c_identity_rs256.py`
   - `tests/security/test_group_c_recording_retention.py`
 - **Live Bridge Check:** RS256-authenticated `/api/v1/mlops/overview` and `/api/v1/mlops/predict/lead` returned `200 OK` against live `selia-mlops-api` (`127.0.0.1:8090`).
-- **Environment Note:** Real-Redis tests in `tests/security/test_group_c_rate_limits.py` (3 tests) require Selia's local dev Redis (`127.0.0.1:6379`) to be running; they are `NOT TESTED` against live Redis in this pass (only the academic Compose stack and MAINTiDOC containers are currently running).
+- **Live Redis (2026-12-17):** `.venv/Scripts/python.exe -m pytest tests/security/test_group_c_rate_limits.py -v` against the running dev Redis (`sales-ai-redis`, 127.0.0.1:6379, not mocked): **14/14 PASS, 0 skipped**, including the 3 real-Redis tests (shared counters across workers, per-tenant call-flood limit, recovery after a Redis restart). Defect fixed: the call-flood test left `voice-calls-active` keys (TTL ~4 h) in the shared dev Redis; it now deletes its own `selia:rl:test-*` keys (0 left).
 
 ## Remaining Blockers / Open Items
 
-1. **Redis live integration check** for `test_group_c_rate_limits.py` (3 tests) requires starting Selia's dev Redis container when running full local CI/CD.
+1. ~~Redis live integration check~~ — **PASS** 2026-12-17 (14/14 against live dev Redis).
 2. **Voice latency (~6.9 s median vs 600 ms target)** and **tool-selection recall (`SO-778`)** are targeted in **C03–C04**.
 3. **Public Moroccan PSTN/SIP trunk** remains `BLOCKED` pending owner-authorized provider subscription/gateway (C06).
-4. **Backend analytics follow-ups (Prompt 02/08):** win rate > 100 % (`analytics/sales`) and past-dated forecast points (`analytics/forecast`) — see the Prompt 02/08 record.
+4. ~~Backend analytics follow-ups (Prompt 02/08)~~ — **fixed** 2026-12-17 (bounded funnel, today-anchored forecast); open UI nit: render a `null` rate as "—" instead of "0 %" in `analytics_dashboard.js`. Separately noted, not changed: analytics counts won orders by `CONFIRMED/SHIPPED/DELIVERED/COMPLETED` while the order domain also uses `PAID`.
 5. **Full-history gitleaks:** 8 pre-existing fixture findings need owner review before an ignore entry is added.
 6. **Academic environment protection:** `feat/academic-mlops-devops` (`aa3d4a1`), its Docker volumes, `kind` cluster `selia-mlops-lab`, and unrelated `maintidoc-*` containers were left completely untouched.

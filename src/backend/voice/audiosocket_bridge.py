@@ -80,6 +80,20 @@ def resample_pcm16(pcm_bytes: bytes, src_rate: int, dst_rate: int) -> bytes:
     return np.clip(resampled, -32768, 32767).astype(np.int16).tobytes()
 
 
+PLAYBACK_LEAD_S = 0.06  # 3 frames of jitter headroom
+
+
+def _accepts_kw(fn, name: str) -> bool:
+    if fn is None:
+        return False
+    import inspect
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return name in params or any(p.kind == p.VAR_KEYWORD for p in params.values())
+
+
 def injection_refusal(language: str) -> str:
     """Localized answer spoken when a caller utterance is blocked as prompt injection."""
     from src.backend.voice.agent_texts import t
@@ -112,6 +126,15 @@ class AudioSocketSessionState:
     inflight_utterance: bytes = b""
     turn_answered: bool = True
     caller_resumed: bool = False
+    # DTMF language IVR (language_ivr.py). ivr_phase: OFF (no IVR, previous behaviour) | MENU | DISCLOSURE |
+    # CONVERSATION | TRANSFERRED. Caller audio is discarded in MENU and DISCLOSURE.
+    ivr: Optional[object] = None
+    ivr_phase: str = "OFF"
+    ivr_deadline: Optional[float] = None
+    ivr_started_at: float = 0.0
+    selected_language: Optional[str] = None
+    language_selection_source: str = "unspecified"
+    language_selection: Optional[Dict[str, object]] = None
 
 
 # Callback signature: (call_uuid, tenant_id, pcm16_16k_bytes) -> (reply_wav_bytes, sample_rate)
@@ -145,6 +168,9 @@ class AudioSocketServer:
         max_utterance_bytes: int = 160_000,  # ~10s at 8kHz PCM16 (bounded)
         silence_frames_to_commit: int = 12,
         energy_threshold: int = 350,
+        ivr_config_loader=None,  # async (tenant_id, destination_cfg) -> IvrConfig | None (language_ivr.py)
+        ivr_prompts=None,  # IvrPromptCache
+        on_language_selected=None,  # async (call_uuid, tenant_id, selection_dict) -> None
     ):
         self.host = host
         self.port = port
@@ -160,6 +186,10 @@ class AudioSocketServer:
         self.max_utterance_bytes = max_utterance_bytes
         self.silence_frames_to_commit = silence_frames_to_commit
         self.energy_threshold = energy_threshold
+        self.ivr_config_loader = ivr_config_loader
+        self.ivr_prompts = ivr_prompts
+        self.on_language_selected = on_language_selected
+        self._handler_takes_language = _accepts_kw(turn_handler, "language")
         self._server: Optional[asyncio.AbstractServer] = None
         self._writers: set[asyncio.StreamWriter] = set()
         self._handler_tasks: set[asyncio.Task] = set()
@@ -213,6 +243,11 @@ class AudioSocketServer:
     ) -> None:
         pcm = wav_or_pcm[44:] if wav_or_pcm[:4] == b"RIFF" else wav_or_pcm
         pcm_8k = resample_pcm16(pcm, sample_rate, 8000)
+        # Real-time schedule with a fixed lead: at most PLAYBACK_LEAD_S of audio is ever queued ahead in Asterisk.
+        # (A fixed 18 ms sleep per 20 ms frame drifted ~10 % ahead: after a 13 s menu ~1.3 s was still buffered
+        # in Asterisk when the caller pressed a key, so barge-in could not stop it.)
+        t_start = time.monotonic()
+        sent = 0
         for offset in range(0, len(pcm_8k), FRAME_8K_20MS_BYTES):
             if state.cancel_playback.is_set() or not state.active:
                 break
@@ -225,7 +260,10 @@ class AudioSocketServer:
             except (ConnectionResetError, BrokenPipeError):
                 state.active = False
                 break
-            await asyncio.sleep(0.018)
+            sent += 1
+            delay = t_start + sent * 0.020 - PLAYBACK_LEAD_S - time.monotonic()
+            if delay > 0:
+                await asyncio.sleep(delay)
 
     async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         current_task = asyncio.current_task()
@@ -243,6 +281,9 @@ class AudioSocketServer:
         silence_run = 0
         playback_task: Optional[asyncio.Task] = None
         lease_task: Optional[asyncio.Task] = None
+        dest_cfg: Optional[Dict[str, object]] = None
+        ivr_watch_task: Optional[asyncio.Task] = None
+        selection_tasks: set = set()
 
         async def _lease_renew_loop() -> None:
             if not self.admission:
@@ -281,12 +322,65 @@ class AudioSocketServer:
             except (asyncio.CancelledError, ConnectionError, OSError):
                 return
 
+        async def _play_ivr_prompt(audio: Tuple[bytes, int], kind: str) -> None:
+            """Menu / invalid+menu / disclosure. Any key interrupts the menu; the menu's silence timer
+            starts only once it has been heard to the end."""
+            nonlocal playback_task
+            await _stop_playback()
+            state.cancel_playback.clear()
+            state.ivr_deadline = None
+
+            async def _run() -> None:
+                await self._send_audio_8k(writer, state, audio[0], audio[1])
+                if state.cancel_playback.is_set() or not state.active:
+                    return
+                if kind == "menu" and state.ivr_phase == "MENU":
+                    state.ivr_deadline = time.monotonic() + state.ivr.config.timeout_s
+                elif kind == "disclosure" and state.ivr_phase == "DISCLOSURE":
+                    state.ivr_phase = "CONVERSATION"
+            playback_task = asyncio.create_task(_run())
+
+        async def _apply_ivr(decision) -> None:
+            if decision.action == "play_menu":
+                await _play_ivr_prompt(await asyncio.to_thread(self.ivr_prompts.menu, state.ivr.config), "menu")
+            elif decision.action == "play_invalid":
+                inv = await asyncio.to_thread(self.ivr_prompts.invalid)
+                menu = await asyncio.to_thread(self.ivr_prompts.menu, state.ivr.config)
+                await _play_ivr_prompt((inv[0] + menu[0], 8000), "menu")
+            elif decision.action == "lock":
+                state.selected_language = decision.language
+                state.language_selection_source = decision.source
+                ivr = state.ivr
+                state.language_selection = {
+                    "language": decision.language, "source": decision.source, "digit": ivr.digit,
+                    "attempts": {"invalid": ivr.invalid, "timeouts": ivr.timeouts, "replays": ivr.replays},
+                    "locked_after_ms": round((time.monotonic() - state.ivr_started_at) * 1000, 1),
+                    "asr_language_locked": True, "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+                }
+                state.ivr_phase = "DISCLOSURE"
+                if self.on_language_selected is not None:
+                    t = asyncio.create_task(self.on_language_selected(state.call_uuid, state.tenant_id,
+                                                                      dict(state.language_selection)))
+                    selection_tasks.add(t)
+                await _play_ivr_prompt(await asyncio.to_thread(self.ivr_prompts.disclosure, decision.language), "disclosure")
+
+        async def _ivr_watch() -> None:
+            try:
+                while state.active and state.ivr_phase == "MENU":
+                    await asyncio.sleep(0.1)
+                    if state.ivr_phase == "MENU" and state.ivr_deadline and time.monotonic() >= state.ivr_deadline:
+                        state.ivr_deadline = None
+                        await _apply_ivr(state.ivr.on_timeout())
+            except asyncio.CancelledError:
+                return
+
         async def _run_turn_and_play(utterance_16k: bytes) -> None:
             if not self.turn_handler:
                 return
             reply = None
             try:
-                reply = await self.turn_handler(state.call_uuid, state.tenant_id, utterance_16k)
+                kw = {"language": state.selected_language} if (state.selected_language and self._handler_takes_language) else {}
+                reply = await self.turn_handler(state.call_uuid, state.tenant_id, utterance_16k, **kw)
                 state.turn_answered = True
                 state.inflight_utterance = b""
                 if state.caller_resumed:
@@ -328,7 +422,7 @@ class AudioSocketServer:
                     # Authoritative PostgreSQL destination -> tenant resolution (Task 03)
                     if self.destination_resolver and self.destination_ext:
                         try:
-                            cfg = await self.destination_resolver(self.destination_ext)
+                            cfg = dest_cfg = await self.destination_resolver(self.destination_ext)
                         except Exception as exc:  # noqa: BLE001
                             logger.error("Telephony destination lookup failed (fail-closed): %s", exc)
                             state.admission_denied = True
@@ -376,8 +470,21 @@ class AudioSocketServer:
 
                     self.sessions[call_uuid] = state
 
+                    ivr_cfg = None
+                    if self.ivr_config_loader is not None and self.ivr_prompts is not None:
+                        try:
+                            ivr_cfg = await self.ivr_config_loader(state.tenant_id, dest_cfg)
+                        except Exception as exc:  # noqa: BLE001 - a config read failure must not drop the call
+                            logger.warning("IVR config unavailable for %s; call continues without menu: %s", call_uuid, exc)
+                    if ivr_cfg is not None and ivr_cfg.enabled:
+                        from src.backend.voice.language_ivr import LanguageIvr
+                        state.ivr = LanguageIvr(ivr_cfg)
+                        state.ivr_phase = "MENU"
+                        state.ivr_started_at = time.monotonic()
+                        await _play_ivr_prompt(await asyncio.to_thread(self.ivr_prompts.menu, ivr_cfg), "menu")
+                        ivr_watch_task = asyncio.create_task(_ivr_watch())
                     # Optional immediate outbound/inbound greeting audio (barge-in cancellable)
-                    if self.greeting_audio is not None:
+                    elif self.greeting_audio is not None:
                         g_bytes, g_rate = self.greeting_audio
                         state.cancel_playback.clear()
                         playback_task = asyncio.create_task(
@@ -394,6 +501,16 @@ class AudioSocketServer:
                 if kind == KIND_DTMF and payload:
                     digit = payload[:1].decode("ascii", errors="ignore")
                     state.dtmf_digits.append(digit)
+                    if digit == "0" and state.ivr is not None:
+                        state.ivr.transferred()
+                        if state.ivr_phase == "MENU":
+                            state.ivr_phase = "TRANSFERRED"
+                    elif state.ivr is not None:
+                        decision = state.ivr.on_digit(digit)  # stray keys after the choice are ignored
+                        if decision.action != "ignore":
+                            await _stop_playback()  # DTMF barge-in on the menu
+                            await _apply_ivr(decision)
+                        continue
                     if digit == "0" and not state.human_transfer_requested:
                         state.human_transfer_requested = True
                         await _stop_playback()
@@ -406,6 +523,8 @@ class AudioSocketServer:
 
                 if kind == KIND_AUDIO_8K and payload:
                     state.frames_in += 1
+                    if state.ivr_phase in ("MENU", "DISCLOSURE", "TRANSFERRED"):
+                        continue  # nothing the caller says is processed before the disclosure in their language
                     rms = self._frame_rms(payload)
                     if rms >= self.energy_threshold:
                         if playback_task is not None and not playback_task.done():
@@ -448,6 +567,10 @@ class AudioSocketServer:
             self._writers.discard(writer)
             state.active = False
             keepalive_task.cancel()
+            if ivr_watch_task is not None:
+                ivr_watch_task.cancel()
+            if selection_tasks:  # the language record is part of the call record: let it land
+                await asyncio.wait(selection_tasks, timeout=5.0)
             _COMMITTED_TURNS.discard(state.call_uuid)
             if lease_task is not None and not lease_task.done():
                 lease_task.cancel()
@@ -503,8 +626,9 @@ def build_selia_audiosocket_turn_handler(
       -> VoiceSessionService + CustomerVoiceAgent (18-role ecosystem + Qwen + Tools + OutputGuard)
       -> StreamingTTSSynthesizer (Piper) -> 8kHz PCM16 back to Asterisk RTP.
     """
+    default_language = language
     from src.ai.output_guard import EvidenceEnvelope
-    from src.backend.core.database import AsyncSessionLocal
+    from src.backend.core.database import AsyncSessionLocal, bind_tenant_context
     from src.backend.voice.customer_agent import CustomerVoiceAgent
     from src.backend.voice.service import VoiceSessionService
     from src.backend.voice.speech_engines import SpeechToTextEngine, resample_pcm16
@@ -513,13 +637,20 @@ def build_selia_audiosocket_turn_handler(
     factory = session_factory or AsyncSessionLocal
     synth = StreamingTTSSynthesizer(max_queue_size=4)
 
-    async def _handler(call_uuid: str, tenant_id: str, pcm16_16k: bytes) -> Tuple[bytes, int]:
-        tr = await asyncio.to_thread(SpeechToTextEngine.transcribe, pcm16_16k, 16000, language)
+    async def _handler(call_uuid: str, tenant_id: str, pcm16_16k: bytes, language: Optional[str] = None) -> Tuple[bytes, int]:
+        # A language chosen in the IVR is locked for ASR (Whisper skips detection), the agent and TTS.
+        locked = language
+        hint = locked or default_language
+        tr = await asyncio.to_thread(SpeechToTextEngine.transcribe, pcm16_16k, 16000, hint)
+        if locked:
+            tr.language = locked
         utterance = (tr.text or "").strip()
         if not utterance:
             return b"", 16000
 
         async with factory() as db:
+            # Tenant comes from server-side routing; bind it so PostgreSQL RLS (FORCE) accepts the writes.
+            await bind_tenant_context(db, tenant_id)
             svc = VoiceSessionService(db)
             sess_id = f"sip_{call_uuid[:16]}"
             sess = await svc.get_session(tenant_id, sess_id)
@@ -529,7 +660,7 @@ def build_selia_audiosocket_turn_handler(
                     voice_mode="CUSTOMER",
                     channel_type="SIP",
                     caller_identifier=f"sip:{call_uuid[:8]}",
-                    language=tr.language or language,
+                    language=tr.language or hint,
                     recording_consent=False,
                     session_id=sess_id,
                 )
@@ -539,16 +670,16 @@ def build_selia_audiosocket_turn_handler(
                     session_id=sess.session_id,
                     user_utterance=utterance,
                     is_caller_verified=bool(sess.is_caller_verified),
-                    language=tr.language or language,
+                    language=tr.language or hint,
                 )
-                await _record_sip_transcripts(db, tenant_id, sess, utterance, turn_res, tr.language or language)
+                await _record_sip_transcripts(db, tenant_id, sess, utterance, turn_res, tr.language or hint)
                 await db.commit()
                 mark_turn_committed(call_uuid)
             except PromptInjectionDetectedError:
                 # Blocked before any model or tool ran; the caller still hears a safe, localized answer
                 # instead of silence (nothing was executed, nothing is committed).
                 await db.rollback()
-                turn_res = {"agent_response": injection_refusal(tr.language or language), "verified_prices": {}}
+                turn_res = {"agent_response": injection_refusal(tr.language or hint), "verified_prices": {}}
 
         reply_text = (turn_res.get("agent_response") or "").strip()
         if not reply_text:
@@ -562,7 +693,7 @@ def build_selia_audiosocket_turn_handler(
         # what is ready, so the caller hears sentence 1 while sentence 2 is synthesized (measured: first sentence
         # ~0.4-1.2 s vs ~1.2-2.8 s for the whole reply, ssi_latency_breakdown.json).
         queue: asyncio.Queue = asyncio.Queue()
-        lang = tr.language or language
+        lang = tr.language or hint
 
         async def _produce() -> None:
             try:
