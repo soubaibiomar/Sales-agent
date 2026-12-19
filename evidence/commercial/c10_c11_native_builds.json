@@ -1,0 +1,60 @@
+{
+  "milestone": "C10_C11_NATIVE_RUNTIME_QUALIFICATION",
+  "date": "2026-12-13",
+  "android": {
+    "toolchain_status": "PASS",
+    "compilation_status": "PASS",
+    "runtime_status": "NOT TESTED",
+    "runtime_note": "No Android emulator AVD installed (`emulator.exe` absent, WHPX query requires admin elevation) and 0 attached physical devices (`adb devices`).",
+    "jdk": "Microsoft Build of OpenJDK 21.0.13.1 LTS (per-user; SHA-256 206e1fff36e6651cf3317901f185b66e755b4a4cbac916260b3595444deb5452; host Zulu JDK 25 preserved)",
+    "android_sdk": "API 35, Build-Tools 35.0.0 & 34.0.0, Platform-Tools adb 1.0.41 (37.0.3-16887417)",
+    "gradle": "8.11.1",
+    "capacitor": "7.1.0",
+    "plugins": [
+      "@aparajita/capacitor-secure-storage@7.1.6",
+      "@capacitor/app@7.0.1",
+      "@capacitor/local-notifications@7.0.1"
+    ],
+    "package_id": "ma.selia.commercial",
+    "build_command": "apps/mobile/android/gradlew.bat assembleDebug --no-daemon",
+    "duration_seconds": 38.1,
+    "apk_path": "apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk",
+    "apk_bytes": 4150710,
+    "apk_sha256": "5438049D3A2A138EA7955C746CC96BA760847ABAE75395D09841FC2446200357",
+    "includes_audioworklet_and_mfa_shell": true
+  },
+  "windows": {
+    "toolchain_status": "PASS",
+    "compilation_status": "PASS",
+    "credential_manager_status": "PASS",
+    "voice_websocket_backend_integration_status": "PASS (Backend Integration Only — Exact 4401 Verified)",
+    "nsis_installer_status": "PASS (Unsigned Dev Installer — Silent Install, Launch & Clean Uninstall Verified)",
+    "nsis_install_launch_uninstall_verified": true,
+    "runtime_status": "PARTIAL",
+    "runtime_note": "Verified release & NSIS-installed native window launch & clean uninstall, live Windows Credential Manager persistence/deletion (`cargo test` 2/2 PASS), and backend RS256 Voice WebSocket integration (`c11_native_voice_ws_e2e.json`, exact 4401 close code). Full interactive WebView2 GUI click-through & live mic walkthrough pending.",
+    "msvc": "Microsoft Visual Studio 2022 BuildTools (cl.exe 19.44.35230 x64, link.exe 14.44.35207)",
+    "rust": "rustc 1.100.1 / cargo 1.100.1 (per-user)",
+    "webview2": "158.0.4370.61",
+    "tauri_cli": "2.4.0",
+    "cargo_lock_packages": 443,
+    "debug_exe_path": "apps/desktop/src-tauri/target/debug/selia-desktop.exe",
+    "debug_exe_bytes": 13907968,
+    "debug_exe_sha256": "E3178F0C4AD534E4835B89FA76C8BFB3172BA80D4ED0FDECD5D38FB4A638832E",
+    "release_exe_path": "apps/desktop/src-tauri/target/release/selia-desktop.exe",
+    "release_exe_bytes": 9475584,
+    "release_exe_sha256": "47791DCCDA9D1510D62E0E922AFA56199A2906FA27F379E7E778D9962997817F",
+    "nsis_installer_path": "apps/desktop/src-tauri/target/release/bundle/nsis/Selia_0.1.0_x64-setup.exe",
+    "nsis_installer_bytes": 2053574,
+    "nsis_installer_sha256": "0C2E75D3F6FBC66EA55773ED55AAD8D0F9EDFC41980B441F61C787656B18D209",
+    "nsis_code_signed": false
+  },
+  "linux": {
+    "compilation_status": "PLANNED",
+    "runtime_status": "NOT TESTED"
+  },
+  "ios_macos": {
+    "compilation_status": "BLOCKED",
+    "runtime_status": "BLOCKED",
+    "reason": "Requires macOS host + Xcode + Apple Developer signing"
+  }
+}

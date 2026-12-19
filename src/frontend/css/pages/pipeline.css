@@ -1,7 +1,7 @@
 /* Selia — Opportunités (pipeline) */
 .board { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
-.board-col { background: rgba(255, 251, 246, 0.7); border: 1px solid var(--s-border); border-radius: var(--s-radius); padding: 14px 12px; min-width: 0; }
-.board-col--won { background: rgba(237, 241, 224, 0.85); border-color: var(--s-olive-100); }
+.board-col { background: rgba(255, 255, 255, 0.7); border: 1px solid var(--s-border); border-radius: var(--s-radius); padding: 14px 12px; min-width: 0; }
+.board-col--won { background: var(--s-terra-50); border-color: var(--s-olive-100); }
 .board-col h2 { font-size: 0.95rem; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
 .board-col h2 .n { font-weight: 500; color: var(--s-text-2); font-size: 0.84rem; }
 .board-total { font-size: 0.86rem; font-weight: 700; color: var(--s-text); margin: 4px 0 12px; }

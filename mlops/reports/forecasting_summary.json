@@ -1,0 +1,48 @@
+{
+  "use_case": "sales_forecasting",
+  "dataset_origin": "SYNTHETIC",
+  "split_strategy": "chronological_70_15_15",
+  "winner_algorithm": "candidate_ridge",
+  "winner_version": "1",
+  "promotion": {
+    "action": "PROMOTE",
+    "model_name": "selia-sales-forecasting",
+    "new_champion_version": "1",
+    "previous_champion_version": null,
+    "artifact_sha256": "001390e423cabfc21f1e8ccd78e196ef96f80bde4f3c154a3a3a9d982862da83",
+    "reason": "Chronological forecast champion (candidate_ridge): val_mae=4740.03 MAD"
+  },
+  "winner_val_metrics": {
+    "val_mae": 4740.03,
+    "val_rmse": 6240.82,
+    "val_mape": 0.0597
+  },
+  "winner_test_metrics": {
+    "test_mae": 5533.95,
+    "test_rmse": 6855.72,
+    "test_mape": 0.0683
+  },
+  "comparison": [
+    {
+      "algorithm": "candidate_ridge",
+      "run_id": "47fa4cef0654432d8d5212f859a9bbab",
+      "val_mae": 4740.03,
+      "val_rmse": 6240.82,
+      "val_mape": 0.0597
+    },
+    {
+      "algorithm": "candidate_gbr",
+      "run_id": "a5e4cf2091c84cdf94af4f886d82d96a",
+      "val_mae": 7327.86,
+      "val_rmse": 8820.51,
+      "val_mape": 0.0914
+    },
+    {
+      "algorithm": "baseline_naive_lag7",
+      "run_id": "b3a6bf02a94b471aba527755503659ba",
+      "val_mae": 8558.93,
+      "val_rmse": 10617.78,
+      "val_mape": 0.1062
+    }
+  ]
+}

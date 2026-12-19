@@ -69,6 +69,14 @@ def pcm16_to_float32(pcm_bytes: bytes, sample_rate: int, target_rate: int = 1600
     return np.interp(np.linspace(0, len(pcm) - 1, n), np.arange(len(pcm)), pcm).astype(np.float32)
 
 
+def resample_pcm16(pcm_bytes: bytes, src_rate: int, dst_rate: int) -> bytes:
+    """Mono 16-bit PCM resampled between rates (linear); identity when rates match."""
+    if src_rate == dst_rate or not pcm_bytes:
+        return pcm_bytes
+    audio = pcm16_to_float32(pcm_bytes, src_rate, target_rate=dst_rate)
+    return (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes()
+
+
 class SpeechToTextEngine:
     _model = None
     _lock = threading.Lock()
@@ -81,7 +89,8 @@ class SpeechToTextEngine:
                     try:
                         from faster_whisper import WhisperModel
                         s = _settings()
-                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type)
+                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type,
+                                                  cpu_threads=s.stt_cpu_threads)
                     except Exception as exc:  # noqa: BLE001
                         raise SpeechEngineUnavailableError(f"Speech-to-text engine unavailable: {exc}") from exc
         return cls._model

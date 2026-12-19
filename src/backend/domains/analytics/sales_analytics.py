@@ -21,6 +21,12 @@ from src.backend.models.entities import (
 )
 
 
+# Quote statuses that end a quote's life with a decision (anything else is still open).
+QUOTE_DECIDED_STATUSES = ("ACCEPTED", "REJECTED", "EXPIRED")
+# Order statuses the funnel and revenue series count as won (unchanged definition).
+WON_ORDER_STATUSES = ("CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED")
+
+
 class SalesAnalyticsService:
     def __init__(self, session: AsyncSession, tenant_id: str):
         self.session = session
@@ -161,27 +167,66 @@ class SalesAnalyticsService:
             )
         )).scalar() or 0
 
-        # Calculate conversion percentages safely
-        qual_rate = round((qualified_leads / leads_total * 100.0), 1) if leads_total > 0 else 0.0
-        quote_rate = round((quotes_count / qualified_leads * 100.0), 1) if qualified_leads > 0 else 0.0
-        win_rate = round((won_orders / quotes_count * 100.0), 1) if quotes_count > 0 else 0.0
-        overall_conversion = round((won_orders / leads_total * 100.0), 1) if leads_total > 0 else 0.0
+        # Bounded ratios (0-100 %). Orders are not required to come from a quote or a lead, so neither
+        # "won orders / quotes" nor "won orders / leads" is a rate: both exceeded 100 % on real data
+        # (observed 1 600 % in the Prompt 02/08 live verification). Every rate below divides a subset by
+        # the set it is drawn from; a zero denominator makes the rate undefined (None), never 0 %.
+        decided_quotes = (await self.session.execute(
+            select(func.count(Quote.id)).where(
+                and_(Quote.tenant_id == self.tenant_id, Quote.status.in_(QUOTE_DECIDED_STATUSES))
+            )
+        )).scalar() or 0
+        converted_leads = (await self.session.execute(
+            select(func.count(Lead.id)).where(and_(Lead.tenant_id == self.tenant_id, Lead.status == "CONVERTED"))
+        )).scalar() or 0
+        # accepted quotes that became at least one won order (distinct quote ids, so <= accepted_quotes)
+        accepted_quotes_ordered = (await self.session.execute(
+            select(func.count(func.distinct(SalesOrder.quote_id))).select_from(SalesOrder).join(
+                Quote, and_(Quote.id == SalesOrder.quote_id, Quote.tenant_id == self.tenant_id)
+            ).where(
+                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(WON_ORDER_STATUSES),
+                     Quote.status == "ACCEPTED")
+            )
+        )).scalar() or 0
+
+        def _rate(num: int, den: int):
+            return round(num / den * 100.0, 1) if den > 0 else None
+
+        qual_rate = _rate(qualified_leads, leads_total)
+        win_rate = _rate(accepted_quotes, decided_quotes)
+        acceptance_rate = _rate(accepted_quotes, quotes_count)
+        order_rate = _rate(accepted_quotes_ordered, accepted_quotes)
+        overall_conversion = _rate(converted_leads, leads_total)
 
         return {
             "total_leads": leads_total,
             "qualified_leads": qualified_leads,
+            "converted_leads": converted_leads,
             "quotes_count": quotes_count,
+            "accepted_quotes": accepted_quotes,
+            "decided_quotes": decided_quotes,
             "won_orders": won_orders,
             "qualification_rate_pct": qual_rate,
             "win_rate_pct": win_rate,
+            "win_rate_basis": {
+                "numerator": accepted_quotes, "denominator": decided_quotes,
+                "definition": "accepted quotes / decided quotes (ACCEPTED + REJECTED + EXPIRED); None when no quote is decided",
+            },
             "stages": [
-                {"stage": "Captured Leads", "count": leads_total, "step_conversion_pct": 100.0},
+                # Quotations Issued is not a subset of Qualified Leads (quotes need no lead), so its
+                # step rate is not a conversion and is not reported.
+                {"stage": "Captured Leads", "count": leads_total, "step_conversion_pct": 100.0 if leads_total else None},
                 {"stage": "Qualified Leads", "count": qualified_leads, "step_conversion_pct": qual_rate},
-                {"stage": "Quotations Issued", "count": quotes_count, "step_conversion_pct": quote_rate},
-                {"stage": "Quotations Accepted", "count": accepted_quotes, "step_conversion_pct": round(accepted_quotes / quotes_count * 100.0, 1) if quotes_count > 0 else 0.0},
-                {"stage": "Closed Won Orders", "count": won_orders, "step_conversion_pct": win_rate}
+                {"stage": "Quotations Issued", "count": quotes_count, "step_conversion_pct": None},
+                {"stage": "Quotations Accepted", "count": accepted_quotes, "step_conversion_pct": acceptance_rate},
+                {"stage": "Closed Won Orders", "count": won_orders, "step_conversion_pct": order_rate,
+                 "from_accepted_quotes": accepted_quotes_ordered}
             ],
-            "overall_conversion_pct": overall_conversion
+            "overall_conversion_pct": overall_conversion,
+            "overall_conversion_basis": {
+                "numerator": converted_leads, "denominator": leads_total,
+                "definition": "CONVERTED leads / captured leads; None when there is no lead",
+            },
         }
 
     async def get_pipeline_by_stage(self, currency: str = "MAD") -> List[Dict[str, Any]]:

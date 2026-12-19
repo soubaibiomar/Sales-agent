@@ -1,0 +1,64 @@
+{
+ "measured": [
+  {
+   "model": "qwen3.5:4b",
+   "ttft_ms": 23815,
+   "total_ms": 23936,
+   "load_ms": 23060,
+   "eval_tokens": 9,
+   "tok_per_s": 42.8,
+   "text_chars": 31
+  },
+  {
+   "model": "qwen3.5:9b-q4_K_M",
+   "ttft_ms": 26613,
+   "total_ms": 92334,
+   "load_ms": 22924,
+   "eval_tokens": 33,
+   "tok_per_s": 0.5,
+   "text_chars": 180
+  },
+  {
+   "model": "qwen3.5:4b",
+   "ttft_ms": 13378,
+   "total_ms": 13697,
+   "load_ms": 13048,
+   "eval_tokens": 12,
+   "tok_per_s": 35.5,
+   "text_chars": 50
+  }
+ ],
+ "phases": [
+  {
+   "phase": "baseline (nothing resident)",
+   "loaded": [],
+   "vram_used_mib": 3749
+  },
+  {
+   "phase": "after 4B generation",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 7814
+  },
+  {
+   "phase": "4B evicted",
+   "loaded": [],
+   "vram_used_mib": 2085
+  },
+  {
+   "phase": "after 9B generation (keep_alive 0)",
+   "loaded": [],
+   "vram_used_mib": 1637
+  },
+  {
+   "phase": "4B restored",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 7366
+  }
+ ],
+ "violations": [],
+ "note": "Measured on this host for this run (RTX 4060 Laptop 8 GB); not SLO targets."
+}

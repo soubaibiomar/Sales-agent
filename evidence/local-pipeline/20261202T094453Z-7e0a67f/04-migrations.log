@@ -1,0 +1,55 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\migrations.py
+# started 2026-12-02T09:45:23Z timeout=300s
+22 versioned migrations in src/backend/migrations
+application role sales_app_user: created
+applied 000_extensions.sql
+applied 001_initial_schema.sql
+applied 002_omnichannel_schema.sql
+applied 003_crm_catalog_quotes_schema.sql
+applied 004_orders_inventory_payments_invoicing.sql
+applied 005_procurement_logistics_support.sql
+applied 006_voice_sessions_and_audio.sql
+applied 007_workflows_notifications_automations.sql
+applied 008_rag_knowledge_model_gateway.sql
+applied 009_agent_ecosystem_and_copilot.sql
+applied 010_analytics_observability_saas.sql
+applied 011_rls_compatible_preauth_lookups.sql
+applied 012_same_tenant_fks_and_commerce_invariants.sql
+applied 013_permission_catalog_completion.sql
+applied 014_least_privilege_and_audit_chain.sql
+applied 015_durable_voice_security_state.sql
+applied 016_encrypted_integration_secrets.sql
+applied 017_rag_embedding_model.sql
+applied 018_init_db_parity.sql
+applied 019_financial_permission_split.sql
+applied 020_totp_replay_protection.sql
+applied 021_channel_integrations_rls.sql
+migrations complete: 22 applied, 0 already present
+application role sales_app_user: rotated
+migrations complete: 0 applied, 22 already present
+applied 000_extensions.sql
+applied 001_initial_schema.sql
+applied 002_omnichannel_schema.sql
+applied 003_crm_catalog_quotes_schema.sql
+applied 004_orders_inventory_payments_invoicing.sql
+applied 005_procurement_logistics_support.sql
+applied 006_voice_sessions_and_audio.sql
+applied 007_workflows_notifications_automations.sql
+applied 008_rag_knowledge_model_gateway.sql
+applied 009_agent_ecosystem_and_copilot.sql
+applied 010_analytics_observability_saas.sql
+applied 011_rls_compatible_preauth_lookups.sql
+applied 012_same_tenant_fks_and_commerce_invariants.sql
+applied 013_permission_catalog_completion.sql
+applied 014_least_privilege_and_audit_chain.sql
+applied 015_durable_voice_security_state.sql
+applied 016_encrypted_integration_secrets.sql
+applied 017_rag_embedding_model.sql
+applied 018_init_db_parity.sql
+applied 019_financial_permission_split.sql
+applied 020_totp_replay_protection.sql
+applied 021_channel_integrations_rls.sql
+schema_migrations rows: 22
+Migrations PASS: built from empty, idempotent, all recorded, app role unprivileged, FORCE RLS on tenant tables
+
+# finished 2026-12-02T09:45:32Z exit=0 timed_out=False

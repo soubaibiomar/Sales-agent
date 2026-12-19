@@ -1,0 +1,234 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\run_pytest.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T092114Z-896fbb8\regression-junit.xml
+# started 2026-12-02T09:22:58Z timeout=3600s
+PostgreSQL target: 127.0.0.1:55432/sales_ai_test (isolated TEST stack)
+........................................................................ [  7%]
+........................................................................ [ 15%]
+..................................................................F..... [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 37%]
+........................................................................ [ 45%]
+........................................................................ [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+........................................................................ [ 90%]
+........................................................................ [ 98%]
+..............                                                           [100%]
+================================== FAILURES ===================================
+________________ test_streaming_holds_active_generation_lease _________________
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+.venv\Lib\site-packages\httpx\_transports\default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx\_transports\default.py:394: in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_async\connection_pool.py:256: in handle_async_request
+    raise exc from None
+.venv\Lib\site-packages\httpcore\_async\connection_pool.py:236: in handle_async_request
+    response = await connection.handle_async_request(
+.venv\Lib\site-packages\httpcore\_async\connection.py:103: in handle_async_request
+    return await self._connection.handle_async_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_async\http11.py:136: in handle_async_request
+    raise exc
+.venv\Lib\site-packages\httpcore\_async\http11.py:106: in handle_async_request
+    ) = await self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_async\http11.py:177: in _receive_response_headers
+    event = await self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_async\http11.py:217: in _receive_event
+    data = await self._network_stream.read(
+.venv\Lib\site-packages\httpcore\_backends\anyio.py:32: in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\contextlib.py:162: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ReadTimeout'>, <class 'anyio.BrokenResourceError'>: <class 'httpcore.ReadErr... 'anyio.ClosedResourceError'>: <class 'httpcore.ReadError'>, <class 'anyio.EndOfStream'>: <class 'httpcore.ReadError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ReadTimeout
+
+.venv\Lib\site-packages\httpcore\_exceptions.py:14: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+self = <src.ai.providers.ollama_provider.OllamaProvider object at 0x000001CD39E96190>
+prompt = 'Stream prompt', system_prompt = None, model = 'qwen3.5:4b'
+max_tokens = 1024, temperature = 0.2, channel = None, timeout = None
+
+    async def stream(
+        self,
+        prompt: str,
+        system_prompt: Optional[str] = None,
+        model: Optional[str] = None,
+        max_tokens: int = 1024,
+        temperature: float = 0.2,
+        channel: Optional[str] = None,
+        timeout: Optional[float] = None
+    ) -> AsyncIterator[str]:
+        """Streams real response tokens from Ollama while holding a generation lease."""
+        target_model = model or ai_config.primary_llm
+        actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
+        num_ctx = effective_context_length(actual_model, None)
+        limit = float(timeout) if timeout else DEFAULT_GENERATION_TIMEOUT_S
+        produced = False
+        with lifecycle_manager.generation_lease(actual_model):
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
+>                   async with client.stream(
+                        "POST", f"{self.base_url}/api/generate",
+                        json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, True),
+                    ) as resp:
+
+src\ai\providers\ollama_provider.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\contextlib.py:214: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1583: in stream
+    response = await self.send(
+.venv\Lib\site-packages\httpx\_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_transports\default.py:393: in handle_async_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\contextlib.py:162: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ReadTimeout
+
+.venv\Lib\site-packages\httpx\_transports\default.py:118: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.mark.asyncio
+    async def test_streaming_holds_active_generation_lease():
+        """
+        Finding AI-01 Remediation:
+        Verifies that OllamaProvider.stream holds a generation lease during token consumption,
+        preventing eviction mid-stream.
+        """
+        provider = OllamaProvider()
+        stream_gen = provider.stream("Stream prompt", model="qwen3.5:4b")
+    
+        # Fetch first chunk from generator
+        # Real token from the local model (the provider no longer emits canned text)
+>       first_chunk = await stream_gen.__anext__()
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\security\test_ai_model_governance.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.ai.providers.ollama_provider.OllamaProvider object at 0x000001CD39E96190>
+prompt = 'Stream prompt', system_prompt = None, model = 'qwen3.5:4b'
+max_tokens = 1024, temperature = 0.2, channel = None, timeout = None
+
+    async def stream(
+        self,
+        prompt: str,
+        system_prompt: Optional[str] = None,
+        model: Optional[str] = None,
+        max_tokens: int = 1024,
+        temperature: float = 0.2,
+        channel: Optional[str] = None,
+        timeout: Optional[float] = None
+    ) -> AsyncIterator[str]:
+        """Streams real response tokens from Ollama while holding a generation lease."""
+        target_model = model or ai_config.primary_llm
+        actual_model = lifecycle_manager.prepare_for_inference(target_model, channel=channel)
+        num_ctx = effective_context_length(actual_model, None)
+        limit = float(timeout) if timeout else DEFAULT_GENERATION_TIMEOUT_S
+        produced = False
+        with lifecycle_manager.generation_lease(actual_model):
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(limit, connect=5.0)) as client:
+                    async with client.stream(
+                        "POST", f"{self.base_url}/api/generate",
+                        json=self._payload(actual_model, prompt, system_prompt, max_tokens, temperature, num_ctx, True),
+                    ) as resp:
+                        resp.raise_for_status()
+                        async for line in resp.aiter_lines():
+                            if not line:
+                                continue
+                            chunk = json.loads(line)
+                            token = chunk.get("response") or ""
+                            if token:
+                                produced = True
+                                yield token
+                            if chunk.get("done"):
+                                break
+            except Exception as exc:  # noqa: BLE001
+>               raise ModelUnavailableError(f"Ollama stream failed for {actual_model}: {exc}") from exc
+E               src.ai.providers.ollama_provider.ModelUnavailableError: Ollama stream failed for qwen3.5:4b:
+
+src\ai\providers\ollama_provider.py:197: ModelUnavailableError
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\omar\Documents\Sales agent\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500
+  C:\Users\omar\Documents\Sales agent\tests\security\test_selia_ui.py:175: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    fk = await integrity_error_handler(None, IntegrityError("INSERT", {}, _OrigFk("violates foreign key fk_secret")))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/security/test_ai_model_governance.py::test_streaming_holds_active_generation_lease
+1 failed, 949 passed, 2 warnings in 665.29s (0:11:05)
+Regression suite FAIL (pytest exit 1)
+
+# finished 2026-12-02T09:34:14Z exit=1 timed_out=False

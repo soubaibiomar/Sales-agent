@@ -142,6 +142,21 @@ class AuditEvent(Base):
 
 AuditLog = AuditEvent
 
+
+class IdentitySigningKey(Base):
+    """RS256 token signing keys (migration 023, src/backend/core/signing_keys.py)."""
+    __tablename__ = "identity_signing_keys"
+
+    kid = Column(String(64), primary_key=True)
+    algorithm = Column(String(16), default="RS256", nullable=False)
+    state = Column(String(16), nullable=False)
+    public_key_pem = Column(Text, nullable=False)
+    private_key_encrypted = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    activated_at = Column(DateTime(timezone=True), nullable=True)
+    retired_at = Column(DateTime(timezone=True), nullable=True)
+    verify_until = Column(DateTime(timezone=True), nullable=True)
+
 class FeatureFlag(Base):
     __tablename__ = "feature_flags"
 
@@ -1374,8 +1389,27 @@ class VoiceRecording(Base):
     encryption_algorithm = Column(String(32), default="AES-256-GCM", nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # Migration 022: legal hold and retried, verified object deletion.
+    legal_hold = Column(Boolean, default=False, nullable=False)
+    legal_hold_reason = Column(Text, nullable=True)
+    legal_hold_set_by = Column(String(36), nullable=True)
+    legal_hold_set_at = Column(DateTime(timezone=True), nullable=True)
+    deletion_attempts = Column(Integer, default=0, nullable=False)
+    last_deletion_error = Column(Text, nullable=True)
+    next_deletion_attempt_at = Column(DateTime(timezone=True), nullable=True)
 
     session = relationship("VoiceSession", back_populates="recordings")
+
+
+class TenantRetentionPolicy(Base):
+    """Per-tenant retention, only ever shorter than the platform maxima (migration 022)."""
+    __tablename__ = "tenant_retention_policies"
+
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    audio_days = Column(Integer, nullable=False)
+    transcript_days = Column(Integer, nullable=False)
+    updated_by = Column(String(36), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
 # ============================================================================
@@ -1846,3 +1880,115 @@ class TelephonyReplayNonce(Base):
     nonce = Column(String(255), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     __table_args__ = (UniqueConstraint("tenant_id", "nonce", name="uq_telephony_nonce_tenant"),)
+
+
+class TenantTelephonyConfig(Base):
+    """Persistent multi-tenant telephony routing and policy configuration (Phase C07)."""
+    __tablename__ = "tenant_telephony_configs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint_name = Column(String(64), nullable=False)
+    inbound_destination = Column(String(32), nullable=False, unique=True)
+    assigned_agent_role = Column(String(64), nullable=False, default="customer_voice_agent")
+    is_enabled = Column(Boolean, nullable=False, default=True)
+    supported_languages = Column(JSON().with_variant(JSONB, "postgresql"), default=lambda: ["fr-FR", "en-US", "ar-MA"], nullable=False)
+    business_hours_start_hour = Column(Integer, nullable=False, default=8)
+    business_hours_end_hour = Column(Integer, nullable=False, default=19)
+    timezone = Column(String(64), nullable=False, default="Africa/Casablanca")
+    max_concurrent_calls = Column(Integer, nullable=False, default=5)
+    human_escalation_ext = Column(String(32), nullable=False, default="2000")
+    allow_outbound_calls = Column(Boolean, nullable=False, default=False)
+    recording_enabled = Column(Boolean, nullable=False, default=False)
+    recording_retention_days = Column(Integer, nullable=False, default=90)
+    config_version = Column(Integer, nullable=False, default=1)
+    # Migration 026: opt-in DTMF language IVR (src/backend/voice/language_ivr.py). NULL map = platform default.
+    ivr_enabled = Column(Boolean, nullable=False, default=False)
+    ivr_language_map = Column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    ivr_default_language = Column(String(16), nullable=False, default="fr-FR")
+    ivr_timeout_ms = Column(Integer, nullable=False, default=5000)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TenantSalesPlaybook(Base):
+    """SSI-04: one row per tenant playbook key; points at the active immutable version."""
+    __tablename__ = "tenant_sales_playbooks"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    playbook_key = Column(String(40), nullable=False)
+    active_version = Column(Integer, nullable=False, default=1)
+    is_default = Column(Boolean, nullable=False, default=False)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    __table_args__ = (UniqueConstraint("tenant_id", "playbook_key", name="uq_sales_playbook_tenant_key"),)
+
+
+class TenantSalesPlaybookVersion(Base):
+    """SSI-04: append-only version history of a tenant playbook configuration."""
+    __tablename__ = "tenant_sales_playbook_versions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    playbook_key = Column(String(40), nullable=False)
+    version = Column(Integer, nullable=False)
+    config_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False)
+    config_sha256 = Column(String(64), nullable=False)
+    change_note = Column(String(300), nullable=True)
+    created_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    __table_args__ = (UniqueConstraint("tenant_id", "playbook_key", "version", name="uq_sales_playbook_version"),)
+
+
+class TenantMlGovernance(Base):
+    """C12 (migration 027): per-tenant commercial ML opt-in and eligibility floors. Fails closed: training is
+    off until an authorised admin records consent; thresholds can be raised above the platform floors, never lowered."""
+    __tablename__ = "tenant_ml_governance"
+
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    ml_training_authorized = Column(Boolean, nullable=False, default=False)
+    authorized_by = Column(String(36), nullable=True)
+    authorized_at = Column(DateTime(timezone=True), nullable=True)
+    consent_version = Column(String(40), nullable=True)
+    min_lead_closed = Column(Integer, nullable=False, default=30)
+    min_lead_class_count = Column(Integer, nullable=False, default=5)
+    min_churn_accounts = Column(Integer, nullable=False, default=25)
+    min_churn_observed_days = Column(Integer, nullable=False, default=60)
+    min_churn_class_count = Column(Integer, nullable=False, default=5)
+    min_forecast_sales_days = Column(Integer, nullable=False, default=14)
+    min_roc_auc = Column(Numeric(4, 3), nullable=False, default=0.600)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class CommercialMlRun(Base):
+    """C12 (migration 027): append-only training / promotion / rollback log. Lifecycle events are new rows that
+    point at the trained run through `parent_run_id`; the application role has no UPDATE/DELETE grant."""
+    __tablename__ = "commercial_ml_runs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    model_family = Column(String(32), nullable=False)          # lead_scoring | churn | forecast_backtest
+    data_source = Column(String(32), nullable=False)           # tenant_historical | synthetic_bootstrap
+    parent_run_id = Column(String(36), nullable=True)
+    dataset_sha256 = Column(String(64), nullable=True)
+    feature_schema_sha256 = Column(String(64), nullable=True)
+    row_count = Column(Integer, nullable=True)
+    window_start = Column(DateTime(timezone=True), nullable=True)
+    window_end = Column(DateTime(timezone=True), nullable=True)
+    split_strategy = Column(String(16), nullable=False, default="temporal")
+    metrics_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict)
+    baseline_metrics_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict)
+    gate_passed = Column(Boolean, nullable=False, default=False)
+    gate_reasons = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list)
+    mlflow_run_id = Column(String(64), nullable=True)
+    mlflow_model_name = Column(String(200), nullable=True)
+    mlflow_model_version = Column(String(16), nullable=True)
+    status = Column(String(16), nullable=False)                # trained | rejected_gate | promoted | rolled_back
+    reason = Column(String(256), nullable=True)
+    triggered_by = Column(String(36), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

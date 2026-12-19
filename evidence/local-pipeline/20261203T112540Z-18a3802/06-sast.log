@@ -1,0 +1,4 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe -m bandit -q -r src -ll
+# started 2026-12-03T11:26:08Z timeout=600s
+
+# finished 2026-12-03T11:26:10Z exit=0 timed_out=False

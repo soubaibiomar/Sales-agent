@@ -2,7 +2,7 @@
 Backend System Configuration & Security Environment Settings.
 """
 from typing import List
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -39,7 +39,12 @@ class Settings(BaseSettings):
         default="dev_jwt_secret_key_minimum_32_characters_random_change_in_prod",
         min_length=32
     )
-    jwt_algorithm: str = "HS256"
+    # Tokens are RS256 with rotating keys (core/signing_keys.py, ADR-011). jwt_secret_key now
+    # only derives the key that encrypts private signing keys at rest.
+    jwt_algorithm: str = "RS256"
+    jwt_issuer: str = "sales-ai-platform"
+    jwt_audience: str = "sales-ai-api"
+    jwt_key_rotation_days: int = Field(default=30, ge=1, le=365)
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     enforce_mfa_for_managers: bool = True
@@ -88,8 +93,34 @@ class Settings(BaseSettings):
     # Local speech engines (F-15): faster-whisper on CPU and Piper voices stored outside the repo.
     stt_model_size: str = "small"
     stt_compute_type: str = "int8"
+    # CTranslate2 intra-op threads for CPU ASR; 0 = library default (4). 8 measured ~4 % faster on the i7-13620H
+    # (ssi_asr_config_benchmark.json) but competes with the LLM host process, so it stays opt-in.
+    stt_cpu_threads: int = Field(default=0, ge=0, le=32)
     piper_voices_dir: str = Field(default_factory=lambda: __import__("os").path.join(
         __import__("os").environ.get("LOCALAPPDATA", __import__("os").path.expanduser("~/.local/share")), "sales-ai", "piper-voices"))
+
+    # Commercial speech synthesis (Priority A). ElevenLabs is an external provider: the key is
+    # server-side only (SecretStr, never logged). Piper stays the local fallback.
+    tts_provider: str = "piper"  # piper | elevenlabs
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    elevenlabs_model_id: str = "eleven_v4_turbo"
+    elevenlabs_voice_id: str = ""
+    elevenlabs_voice_map_json: str = ""  # optional {"b2b_sales": "<voice id>", ...}
+    elevenlabs_base_url: str = "https://api.elevenlabs.io"
+    elevenlabs_output_format: str = "pcm_16000"
+    elevenlabs_timeout_seconds: float = Field(default=8.0, gt=0)
+    elevenlabs_max_retries: int = Field(default=1, ge=0, le=3)
+    elevenlabs_max_concurrency: int = Field(default=2, ge=1)
+    elevenlabs_breaker_threshold: int = Field(default=3, ge=1)
+    elevenlabs_breaker_cooldown_seconds: float = Field(default=30.0, gt=0)
+    # Daily (UTC) character quotas; 0 disables the check. Estimated, not provider billing.
+    elevenlabs_tenant_char_quota: int = Field(default=20000, ge=0)
+    elevenlabs_global_char_quota: int = Field(default=100000, ge=0)
+    # redis = shared across workers/restarts, fail-closed if Redis is down (default); memory = single process only.
+    elevenlabs_quota_backend: str = "redis"
+    # Fail-closed: real customer text is only sent to ElevenLabs after the owner has verified the
+    # provider's data-processing, retention and commercial-licence terms and sets this to true.
+    elevenlabs_customer_data_approved: bool = False
 
     # Signs public quote acceptance/rejection links (F-14).
     quote_link_secret: str = Field(default="dev_quote_link_signing_secret_change_in_prod_32b", min_length=32)
@@ -103,8 +134,54 @@ class Settings(BaseSettings):
     # development; in development /metrics is open on the loopback interface.
     metrics_token: str = ""
 
+    # F-29: what the shared rate limiter does when Redis is unreachable (see
+    # core/rate_limit.py and docs/security/RATE_LIMIT_POLICY.md).
+    #   fail_closed  - sensitive operations (authentication, call admission) are refused
+    #                  with 503 / busy until Redis is back. Default outside development.
+    #   local_strict - per-process counters, each process enforcing limit / processes, so
+    #                  the total across all processes never exceeds the configured limit.
+    # Empty = derived from the environment (development/test: local_strict).
+    rate_limit_redis_failure_policy: str = ""
+    # Number of API processes sharing the limits (all replicas x workers); used by local_strict.
+    rate_limit_local_processes: int = Field(default=1, ge=1)
+    # General per-tenant API rate limit (F-29 completion, Phase C02).
+    api_rate_limit_per_tenant_per_minute: int = Field(default=600, ge=1)
+    api_rate_limit_window_seconds: int = Field(default=60, ge=1)
+
+    @property
+    def effective_rate_limit_policy(self) -> str:
+        policy = (self.rate_limit_redis_failure_policy or "").strip().lower()
+        if policy in ("fail_closed", "local_strict"):
+            return policy
+        return "local_strict" if self.is_development else "fail_closed"
+
     # Peripheral n8n outbound signing secret.
     n8n_webhook_secret: str = "dev_n8n_webhook_secret_change_in_prod"
+
+    # Commercial-to-Academic MLOps integration bridge (Phase C01).
+    # Empty by default -> fail closed (503) until explicitly configured.
+    # mlops_tenant_keys format: "selia_tenant_id=academic_api_key,other_tenant=other_key"
+    mlops_service_url: str = ""
+    mlops_tenant_keys: str = ""
+    mlops_admin_api_key: str = ""
+    mlops_request_timeout_seconds: float = Field(default=15.0, ge=1.0, le=60.0)
+    # C12: per-tenant keys for the commercial /commercial/* routes are HMAC-derived from this secret
+    # (shared only with the isolated commercial stack). Empty -> tenant-scoped ML fails closed (503).
+    commercial_ml_tenant_key_secret: str = ""
+    commercial_ml_train_timeout_seconds: float = Field(default=180.0, ge=10.0, le=900.0)
+    # SSI-06: periodic post-call recovery for calls whose end event never arrived (0 disables)
+    post_call_recovery_interval_seconds: float = Field(default=120.0, ge=0.0, le=3600.0)
+    # Task 02: prevent commercial deployments from accidentally mutating the frozen
+    # academic demonstration service on port 8090 unless explicitly permitted in dev.
+    mlops_allow_academic_demo_port: bool = False
+
+    # Phase C05: Local Asterisk AudioSocket TCP media bridge (disabled by default in tests).
+    audiosocket_enabled: bool = False
+    audiosocket_host: str = "127.0.0.1"
+    audiosocket_port: int = 9092
+    audiosocket_default_tenant_id: str = ""
+    # DTMF language IVR (C05 extension): off unless enabled here AND on the tenant's telephony row (migration 026).
+    audiosocket_language_ivr: bool = False
 
     @property
     def cors_origins_list(self) -> List[str]:

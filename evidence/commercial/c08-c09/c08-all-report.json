@@ -1,0 +1,2209 @@
+{
+  "base": "http://127.0.0.1:8766/app/c08/",
+  "generatedAt": "2026-12-17T10:54:17.271Z",
+  "browser": "Chrome/159.0.8154.58",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "layout": {
+    "desktop/index": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/executive": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/voice-studio": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/live-call": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/crm": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/intelligence": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/index": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/executive": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/voice-studio": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/live-call": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/crm": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/intelligence": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/index": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/executive": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/voice-studio": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/live-call": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/crm": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/intelligence": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "mobile/index": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/executive": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/voice-studio": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/live-call": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/crm": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/intelligence": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    }
+  },
+  "a11y": {
+    "desktop/index": {
+      "textNodesChecked": 54,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 3,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        },
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "01Direction commercialeChiffre, pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "02Studio vocal IASphère organique, agent",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "03Appel en directTranscription, signaux,",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "04Clients & pipelineAnnuaire dense, fich",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "05Intelligence prédictivePrévision, scor",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Prêt",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "En écoute",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transcription",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/executive": {
+      "textNodesChecked": 114,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 1,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Voir les explications",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Poste d’appel",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/voice-studio": {
+      "textNodesChecked": 42,
+      "contrastFails": [
+        {
+          "text": "Agent vocal client",
+          "ratio": 1.02,
+          "size": 13,
+          "cls": ""
+        }
+      ],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Agent vocal client",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Sortie audio active",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Interrompre la réponse",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Démarrer l’écoute (simulée)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transférer vers un conseiller",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Terminer la session",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Prêt",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "En écoute",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/live-call": {
+      "textNodesChecked": 80,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Muet",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Attente",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Reprendre l’appel",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Raccrocher",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transcription de l’appel",
+          "tag": "ol",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Préparer un devis",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transférer",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/crm": {
+      "textNodesChecked": 115,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Annuaire",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Filtrer les prospects",
+          "tag": "input",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Tous",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Boulangerie Atlas (fictif)Karim B. · Fès",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clinique Horizon (fictif)Sophie L. · Rab",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transports Ziz (fictif)Youssef A. · Erra",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio Kenza (fictif)Leïla M. · Casablan",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Coopérative Argane (fictif)Hassan T. · A",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Hôtel Médina (fictif)Nadia R. · Marrakec",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "BTP Rif (fictif)Mehdi K. · TangerCHAUD79",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "École Nour (fictif)Salma E. · MeknèsFROI",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Préparer un devis",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir l’appel",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/intelligence": {
+      "textNodesChecked": 80,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 2,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier Nord (synthétique)Organisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "mobile/index": {
+      "textNodesChecked": 54,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 3,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        },
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/executive": {
+      "textNodesChecked": 114,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 1,
+      "lang": "fr"
+    },
+    "mobile/voice-studio": {
+      "textNodesChecked": 42,
+      "contrastFails": [
+        {
+          "text": "Agent vocal client",
+          "ratio": 1.02,
+          "size": 13,
+          "cls": ""
+        }
+      ],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/live-call": {
+      "textNodesChecked": 80,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/crm": {
+      "textNodesChecked": 84,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/intelligence": {
+      "textNodesChecked": 80,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 2,
+      "lang": "fr"
+    },
+    "dialogs": {
+      "paletteFocusRole": "combobox",
+      "focusReturnedTo": "search-trigger",
+      "ctrlKOpens": true
+    }
+  },
+  "media": {
+    "default": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 9,
+        "activeTweens": 1,
+        "reducedMotionMatches": false
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 45,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 118,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "crm": {
+        "toolbarBackdrop": "blur(22px) saturate(1.8)",
+        "toolbarBg": "rgba(245, 246, 242, 0.66)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      }
+    },
+    "reducedMotion": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": false,
+        "orbDrawn": 3,
+        "activeTweens": 0,
+        "reducedMotionMatches": true
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": false,
+        "orbDrawn": 3,
+        "activeTweens": 0,
+        "reducedMotionMatches": true
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": false,
+        "orbDrawn": 4,
+        "activeTweens": 0,
+        "reducedMotionMatches": true
+      },
+      "crm": {
+        "toolbarBackdrop": "blur(22px) saturate(1.8)",
+        "toolbarBg": "rgba(245, 246, 242, 0.66)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": true
+      }
+    },
+    "reducedTransparency": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(22, 23, 21)",
+        "orbRunning": true,
+        "orbDrawn": 9,
+        "activeTweens": 1,
+        "reducedMotionMatches": false
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(22, 23, 21)",
+        "orbRunning": true,
+        "orbDrawn": 45,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(22, 23, 21)",
+        "orbRunning": true,
+        "orbDrawn": 118,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "crm": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(247, 248, 244)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      }
+    },
+    "contrastMore": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 9,
+        "activeTweens": 1,
+        "reducedMotionMatches": false
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 45,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 118,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "crm": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(255, 255, 255)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      }
+    },
+    "forcedColors": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 9,
+        "activeTweens": 1,
+        "reducedMotionMatches": false
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 45,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": true,
+        "orbDrawn": 118,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "crm": {
+        "toolbarBackdrop": "none",
+        "toolbarBg": "rgb(0, 0, 0)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      }
+    },
+    "dark": {
+      "voiceAt600ms": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 9,
+        "activeTweens": 1,
+        "reducedMotionMatches": false
+      },
+      "voiceAt3s": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 46,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "voiceSpeaking": {
+        "toolbarBackdrop": "blur(22px) saturate(1.4)",
+        "toolbarBg": "rgba(16, 17, 15, 0.62)",
+        "orbRunning": true,
+        "orbDrawn": 119,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      },
+      "crm": {
+        "toolbarBackdrop": "blur(22px) saturate(1.8)",
+        "toolbarBg": "rgba(245, 246, 242, 0.66)",
+        "orbRunning": null,
+        "orbDrawn": null,
+        "activeTweens": 0,
+        "reducedMotionMatches": false
+      }
+    }
+  },
+  "perf": {
+    "index": {
+      "rafFrames": {
+        "n": 179,
+        "median": 7,
+        "p95": 13.7,
+        "max": 14.2
+      },
+      "jsHeapUsedMB": 5.1,
+      "nodes": 3921,
+      "layoutCount": 46,
+      "recalcStyleCount": 198,
+      "nav": {
+        "domContentLoaded": 97,
+        "load": 98.4,
+        "transferKB": 190.5,
+        "first-paint": 44,
+        "first-contentful-paint": 108,
+        "blurLayers": 12
+      },
+      "sphere": {
+        "canvas": [
+          420,
+          420
+        ],
+        "webgl": true,
+        "msPerFrameByState": {
+          "idle": 1.358,
+          "listening": 1.458,
+          "transcribing": 0.928,
+          "thinking": 0.993,
+          "executing": 0.878,
+          "speaking": 0.68,
+          "interrupted": 0.605,
+          "handoff": 0.775,
+          "error": 0.545
+        }
+      }
+    },
+    "executive": {
+      "rafFrames": {
+        "n": 179,
+        "median": 7,
+        "p95": 12.9,
+        "max": 13.8
+      },
+      "jsHeapUsedMB": 4.95,
+      "nodes": 4789,
+      "layoutCount": 40,
+      "recalcStyleCount": 166,
+      "nav": {
+        "domContentLoaded": 94.7,
+        "load": 94.9,
+        "transferKB": 191.3,
+        "first-paint": 48,
+        "first-contentful-paint": 112,
+        "blurLayers": 11
+      },
+      "sphere": null
+    },
+    "voice-studio": {
+      "rafFrames": {
+        "n": 179,
+        "median": 7,
+        "p95": 13.6,
+        "max": 14
+      },
+      "jsHeapUsedMB": 4.33,
+      "nodes": 4075,
+      "layoutCount": 21,
+      "recalcStyleCount": 166,
+      "nav": {
+        "domContentLoaded": 88,
+        "load": 88.5,
+        "transferKB": 192.8,
+        "first-paint": 52,
+        "first-contentful-paint": 100,
+        "blurLayers": 14
+      },
+      "sphere": {
+        "canvas": [
+          340,
+          340
+        ],
+        "webgl": true,
+        "msPerFrameByState": {
+          "idle": 1.042,
+          "listening": 0.955,
+          "transcribing": 0.872,
+          "thinking": 0.762,
+          "executing": 0.595,
+          "speaking": 0.628,
+          "interrupted": 0.618,
+          "handoff": 0.563,
+          "error": 0.593
+        }
+      }
+    },
+    "live-call": {
+      "rafFrames": {
+        "n": 179,
+        "median": 7,
+        "p95": 13.6,
+        "max": 13.9
+      },
+      "jsHeapUsedMB": 5.75,
+      "nodes": 4687,
+      "layoutCount": 28,
+      "recalcStyleCount": 158,
+      "nav": {
+        "domContentLoaded": 100,
+        "load": 100.3,
+        "transferKB": 191.8,
+        "first-paint": 60,
+        "first-contentful-paint": 116,
+        "blurLayers": 9
+      },
+      "sphere": null
+    },
+    "crm": {
+      "rafFrames": {
+        "n": 179,
+        "median": 6.9,
+        "p95": 7.1,
+        "max": 13.7
+      },
+      "jsHeapUsedMB": 4.09,
+      "nodes": 4205,
+      "layoutCount": 22,
+      "recalcStyleCount": 148,
+      "nav": {
+        "domContentLoaded": 98.1,
+        "load": 98.5,
+        "transferKB": 175.1,
+        "first-paint": 48,
+        "first-contentful-paint": 116,
+        "blurLayers": 11
+      },
+      "sphere": null
+    },
+    "intelligence": {
+      "rafFrames": {
+        "n": 179,
+        "median": 7,
+        "p95": 13.6,
+        "max": 28.1
+      },
+      "jsHeapUsedMB": 4.78,
+      "nodes": 4954,
+      "layoutCount": 36,
+      "recalcStyleCount": 171,
+      "nav": {
+        "domContentLoaded": 83.8,
+        "load": 84.1,
+        "transferKB": 173.9,
+        "first-paint": 60,
+        "first-contentful-paint": 104,
+        "blurLayers": 9
+      },
+      "sphere": null
+    },
+    "sphereScheduling": {
+      "idleFps": 14.3,
+      "offscreenFramesIn2s": 0,
+      "runningOffscreen": false,
+      "speakingFps": 46.5
+    },
+    "navigationLeakCheck": {
+      "heapMBStart": 3.68,
+      "heapMBAfter12Navigations": 3.6,
+      "liveContextsOnPage": [
+        true
+      ]
+    },
+    "destroy": {
+      "running": false
+    }
+  },
+  "recordings": {
+    "01-page-transitions": {
+      "frames": 510,
+      "seconds": 16,
+      "viewport": "1440x900"
+    },
+    "02-glass-interactions": {
+      "frames": 90,
+      "seconds": 10,
+      "viewport": "1440x900"
+    },
+    "03-mobile-navigation": {
+      "frames": 317,
+      "seconds": 13.5,
+      "viewport": "390x844"
+    },
+    "04-sphere-states": {
+      "frames": 681,
+      "seconds": 16.9,
+      "viewport": "1280x800"
+    },
+    "05-voice-workspace": {
+      "frames": 798,
+      "seconds": 15.9,
+      "viewport": "1440x900"
+    }
+  },
+  "console": []
+}

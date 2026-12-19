@@ -1,0 +1,10 @@
+{
+  "academic_key_on_commercial_401": true,
+  "commercial_key_on_academic_401": true,
+  "promoted_v2_predicted_version": "2",
+  "rolled_back_v1_predicted_version": "1",
+  "persisted_predictions_after_restart": 2,
+  "academic_predictions_before": 41,
+  "academic_predictions_after": 41,
+  "academic_champion_unchanged": true
+}

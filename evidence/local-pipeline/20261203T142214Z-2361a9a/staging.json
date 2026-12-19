@@ -1,0 +1,265 @@
+{
+ "image": "selia/sales-ai-platform:2361a9a",
+ "checks": [
+  {
+   "check": "migrations completed (migrate exited 0)",
+   "ok": true,
+   "detail": "Exited (0) 9 seconds ago"
+  },
+  {
+   "check": "API container healthy",
+   "ok": true,
+   "detail": "Up 9 seconds (healthy)"
+  },
+  {
+   "check": "postgres publishes no host port",
+   "ok": true,
+   "detail": "5432/tcp"
+  },
+  {
+   "check": "redis publishes no host port",
+   "ok": true,
+   "detail": "6379/tcp"
+  },
+  {
+   "check": "minio publishes no host port",
+   "ok": true,
+   "detail": "9000/tcp"
+  },
+  {
+   "check": "api publishes no host port",
+   "ok": true,
+   "detail": "8000/tcp"
+  },
+  {
+   "check": "proxy bound to 127.0.0.1 only",
+   "ok": true,
+   "detail": "127.0.0.1:18443->443/tcp"
+  },
+  {
+   "check": "TLS certificate verifiable against the stack's local CA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "proxy routes to the API within 90 s",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "/health 200",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "/ready 200",
+   "ok": true,
+   "detail": "READY"
+  },
+  {
+   "check": "database UP with RLS enforced (least-privileged role)",
+   "ok": true,
+   "detail": "{\"status\": \"UP\", \"latency_ms\": 7.1, \"rls_enforced\": true, \"required\": true}"
+  },
+  {
+   "check": "shared local Ollama reachable from the stack",
+   "ok": true,
+   "detail": "{\"status\": \"UP\", \"latency_ms\": 28.0, \"required\": false}"
+  },
+  {
+   "check": "Selia login page served",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "strict CSP header (no unsafe-inline scripts)",
+   "ok": true,
+   "detail": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; media-src"
+  },
+  {
+   "check": "HSTS header",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "authenticated API refuses anonymous calls",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "check": "/metrics not exposed through the proxy",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "check": "/api/docs not exposed through the proxy",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "check": "in-container Piper TTS + faster-whisper ASR (offline, read-only models)",
+   "ok": true,
+   "detail": "\u001b[0;93m2026-12-03 14:31:56.712538948 [W:onnxruntime:Default, telemetry_1ds.cc:600 operator()] Failed to persist telemetry device ID; using an in-memory identifi"
+  },
+  {
+   "check": "disposable staging identity seeded (2 tenants, TOTP)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "wrong password refused",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "check": "login requires MFA for the privileged role",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "TOTP verification issues an access token",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "replayed TOTP code refused",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "check": "authenticated tenant is A",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "access token is RS256 with a kid published in /.well-known/jwks.json and verifies independently",
+   "ok": true,
+   "detail": "alg=RS256 kid=20261203-73e392738224 keys=1 "
+  },
+  {
+   "check": "algorithm confusion (HS256 keyed with the public key) and alg=none refused",
+   "ok": true,
+   "detail": "[401, 401]"
+  },
+  {
+   "check": "MFA-pending token (password only) cannot call the API",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "check": "switch to a non-member tenant refused",
+   "ok": true,
+   "detail": "403"
+  },
+  {
+   "check": "switch to member tenant B",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "RAG document ingested (tenant A)",
+   "ok": true,
+   "detail": "200 "
+  },
+  {
+   "check": "RAG retrieval finds the document in tenant A",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "RAG retrieval in tenant B cannot see tenant A's document",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "real AI generation (local Ollama, 4B)",
+   "ok": true,
+   "detail": "200 ollama/qwen3.5:4b 64.0s "
+  },
+  {
+   "check": "voice session created with a signed token",
+   "ok": true,
+   "detail": "201"
+  },
+  {
+   "check": "voice WebSocket upgrade + SESSION_INITIALIZED through the proxy",
+   "ok": true,
+   "detail": "SESSION_INITIALIZED"
+  },
+  {
+   "check": "voice WebSocket with a forged token refused",
+   "ok": true,
+   "detail": "HTTP 403 (refused before accept)"
+  },
+  {
+   "check": "speech model volume is read-only inside the API",
+   "ok": true,
+   "detail": "touch: cannot touch '/models/current/x': Read-only file system\nrc=1"
+  },
+  {
+   "check": "speech model volume matches the pinned SHA-256 manifest",
+   "ok": true,
+   "detail": "selia-staging-models: release 3ee340ede85ee505 verified (11 files, SHA-256)"
+  },
+  {
+   "check": "database unresponsive: API /ready answers 503 within its deadline (no hang)",
+   "ok": true,
+   "detail": "503 in 3.4s"
+  },
+  {
+   "check": "database unresponsive: API /health liveness stays 200 (process not restarted)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "database unresponsive: proxy takes the API out of rotation (controlled 503, no hang)",
+   "ok": true,
+   "detail": "503; HSTS on 503: False"
+  },
+  {
+   "check": "database responsive again: proxy routes and /ready recovers to 200",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "API restart: ready again through the proxy",
+   "ok": true,
+   "detail": "200 after 13s"
+  },
+  {
+   "check": "proxy restart: routes again with security headers",
+   "ok": true,
+   "detail": "200 after 11s"
+  },
+  {
+   "check": "data persists across API/proxy restarts and the database outage (login + RAG document)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "check": "failed-login cap per client+account through the proxy (429 + Retry-After), spoofed forwarding headers ignored",
+   "ok": true,
+   "detail": "codes=[401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 429] retry-after=300"
+  },
+  {
+   "check": "another account from the same client IP is not locked out (shared-NAT safety)",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "check": "counters live in Redis, visible to an independent process, hashed identifiers, 0 < TTL <= 300 s",
+   "ok": true,
+   "detail": "5 keys, subject counts [10, 1, 1, 1], ttls [171, 298, 299, 171]"
+  },
+  {
+   "check": "Redis down: authentication refused with 503 + Retry-After (fail_closed, no silent local fallback)",
+   "ok": true,
+   "detail": "503"
+  },
+  {
+   "check": "Redis restarted: authentication recovers automatically",
+   "ok": true,
+   "detail": "200 after 0s"
+  }
+ ]
+}

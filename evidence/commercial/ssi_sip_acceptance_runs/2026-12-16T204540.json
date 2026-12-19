@@ -1,0 +1,134 @@
+{
+  "suite": "SSI genuine telephone acceptance",
+  "generated_at": "2026-12-16T20:45:40.028380+00:00",
+  "transport": "SIP over TCP (PJSIP transport-tcp, digest auth) + RTP G.711u over UDP -> Asterisk selia-asterisk-pbx -> AudioSocket :9092 -> CustomerVoiceAgent",
+  "speech": {
+    "customer_voice": "Piper (synthetic caller)",
+    "asr": "faster-whisper",
+    "agent_voice": "Piper",
+    "external_tts": "not used (ElevenLabs owner gate untouched)"
+  },
+  "database": "fresh in-memory SQLite per scenario (PostgreSQL persistence covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 1,
+    "passed": 0
+  },
+  "limitations": [
+    "Synthetic caller voice (Piper), not human speakers; French only on the telephone path.",
+    "Audible output is verified by re-transcription (ASR), not by a human listener.",
+    "Human transfer verifies the agent's handoff decision; no live human agent answered."
+  ],
+  "scenarios": [
+    {
+      "id": "b2b-procurement",
+      "pass": false,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "segment",
+          "pass": false
+        }
+      ],
+      "error": null,
+      "duration_s": 62.5,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 7549.1,
+            "rx_packets": 246,
+            "voiced_packets": 203,
+            "hung_up_mid_reply": false,
+            "customer": "Bonjour, je suis responsable des achats de notre entreprise, nous cherchons des onduleurs pour nos sites.",
+            "received_audio_s": 4.92,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t1.wav",
+            "agent_audible_transcript": "Je comprends, vous surfez à remplacer vos ondules actuelles sur plusieurs sites."
+          },
+          {
+            "first_audio_ms_after_speech_end": 4082.1,
+            "rx_packets": 501,
+            "voiced_packets": 461,
+            "hung_up_mid_reply": false,
+            "customer": "Il nous faudrait un devis pour dix onduleurs, la décision passe par notre direction.",
+            "received_audio_s": 10.02,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour dit, unités d'ondulores hybrides 5 kW au montant total TTC de 78 000 d'Iram. Souhaitez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "sip_setup_ms": 5.3,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_2629bb57-91ea-41",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "DISCOVERY",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [],
+          "objections": [
+            "PRICE"
+          ],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_2629bb57-91ea-41",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ]
+}

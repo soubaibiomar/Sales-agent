@@ -4,6 +4,9 @@
 fastapi==0.141.1
 starlette==1.6.0
 uvicorn==0.53.0
+# Without a WebSocket implementation uvicorn answers voice WebSocket upgrades as plain HTTP
+# ("No supported WebSocket library detected"): the voice stream never worked in the image.
+websockets==17.4
 pydantic==2.13.4
 pydantic-settings==2.15.0
 email-validator==2.3.0
@@ -13,6 +16,8 @@ greenlet==3.5.5
 psycopg==3.3.6
 psycopg-binary==3.3.6
 httpx==0.28.1
+# Shared rate-limit counters (F-29). Redis stays ephemeral: losing it only resets counters.
+redis==8.2.0
 prometheus-client==0.26.0
 PyJWT==2.15.0
 cryptography==50.0.1
@@ -24,3 +29,6 @@ ctranslate2==4.9.1
 piper-tts==1.8.0
 onnxruntime==1.31.0
 numpy==2.5.2
+# Voice recording object storage and retention (MinIO / S3 API)
+boto3==1.43.100
+botocore==1.43.100

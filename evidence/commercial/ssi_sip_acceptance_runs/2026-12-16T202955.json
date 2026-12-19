@@ -1,0 +1,134 @@
+{
+  "suite": "SSI genuine telephone acceptance",
+  "generated_at": "2026-12-16T20:29:55.489791+00:00",
+  "transport": "SIP over TCP (PJSIP transport-tcp, digest auth) + RTP G.711u over UDP -> Asterisk selia-asterisk-pbx -> AudioSocket :9092 -> CustomerVoiceAgent",
+  "speech": {
+    "customer_voice": "Piper (synthetic caller)",
+    "asr": "faster-whisper",
+    "agent_voice": "Piper",
+    "external_tts": "not used (ElevenLabs owner gate untouched)"
+  },
+  "database": "fresh in-memory SQLite per scenario (PostgreSQL persistence covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 1,
+    "passed": 0
+  },
+  "limitations": [
+    "Synthetic caller voice (Piper), not human speakers; French only on the telephone path.",
+    "Audible output is verified by re-transcription (ASR), not by a human listener.",
+    "Human transfer verifies the agent's handoff decision; no live human agent answered."
+  ],
+  "scenarios": [
+    {
+      "id": "price-objection",
+      "pass": false,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "objection",
+          "pass": false
+        }
+      ],
+      "error": null,
+      "duration_s": 164.0,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 7342.5,
+            "rx_packets": 703,
+            "voiced_packets": 646,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche le panneau solaire 400 watts.",
+            "received_audio_s": 14.06,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Suitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": null,
+            "rx_packets": 24,
+            "voiced_packets": 0,
+            "hung_up_mid_reply": false,
+            "customer": "C'est trop cher pour moi.",
+            "received_audio_s": 0.48,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t2.wav",
+            "agent_audible_transcript": ""
+          }
+        ],
+        "sip_setup_ms": 371.6,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.0,
+        "sip_bye_status": 481
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_bcd9367a-3c2a-46",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 1,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400w"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_bcd9367a-3c2a-46",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ]
+}

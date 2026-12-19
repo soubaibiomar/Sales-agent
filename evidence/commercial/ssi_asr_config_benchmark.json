@@ -1,0 +1,35 @@
+{
+  "n_utterances": 20,
+  "audio_s_p50": 2.4835624999999997,
+  "model": "small int8 cpu",
+  "configs": [
+    {
+      "config": "baseline (threads=4 default, vad, timestamps)",
+      "latency_ms_p50": 2759.8,
+      "latency_ms_p90": 3038.2,
+      "mean_wer": 0.1089,
+      "exact_match": "11/20"
+    },
+    {
+      "config": "threads=8",
+      "latency_ms_p50": 2647.8,
+      "latency_ms_p90": 2834.8,
+      "mean_wer": 0.1089,
+      "exact_match": "11/20"
+    },
+    {
+      "config": "threads=8 + without_timestamps",
+      "latency_ms_p50": 2551.3,
+      "latency_ms_p90": 2791.0,
+      "mean_wer": 0.1089,
+      "exact_match": "11/20"
+    },
+    {
+      "config": "threads=8 + without_timestamps + no vad",
+      "latency_ms_p50": 2574.6,
+      "latency_ms_p90": 2779.2,
+      "mean_wer": 0.1089,
+      "exact_match": "11/20"
+    }
+  ]
+}

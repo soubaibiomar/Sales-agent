@@ -1,0 +1,51 @@
+{
+ "volume": "selia-selftest-models-3a710870",
+ "manifest_id": "3ee340ede85ee505",
+ "checks": [
+  {
+   "check": "1 fresh sync copies, verifies (SHA-256) and switches",
+   "ok": true,
+   "detail": "selia-selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically) [18s]"
+  },
+  {
+   "check": "2 re-sync is idempotent (verify only)",
+   "ok": true,
+   "detail": "selia-selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (already current, nothing copied) [2s]"
+  },
+  {
+   "check": "3 same-size corruption detected by SHA-256 verification",
+   "ok": true,
+   "detail": "apshots/536b0662742c02347bc0e980a01041f333bce120/model.bin: FAILED\nsha256sum: WARNING: 1 computed checksum did NOT match"
+  },
+  {
+   "check": "4 corrupted volume of a running stack: change refused, volume untouched",
+   "ok": true,
+   "detail": "REFUSED: the model volume of a running stack would change; stop that stack first. selia-selftest-models-3a710870: verifi"
+  },
+  {
+   "check": "5 corrupted volume repaired by a verified re-copy and atomic switch",
+   "ok": true,
+   "detail": "-selftest-models-3a710870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)"
+  },
+  {
+   "check": "6a interrupted copy leaves the current release intact and served",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6b leftover partial copy discarded, fresh verified release switched in",
+   "ok": true,
+   "detail": "10870: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)"
+  },
+  {
+   "check": "7 missing model sources refused before touching the volume",
+   "ok": true,
+   "detail": "model sources missing: C:\\Users\\omar\\selia-no-such-dir / C:\\Users\\omar\\selia-no-such-dir\\models--Systran--faster-whisper"
+  },
+  {
+   "check": "8 read-only mount: writes refused",
+   "ok": true,
+   "detail": "cannot touch '/models/current/x': Read-only file system\nrc=1"
+  }
+ ]
+}

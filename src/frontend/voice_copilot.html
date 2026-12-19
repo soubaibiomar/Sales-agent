@@ -4,35 +4,69 @@
   <script src="js/api_client.js"></script>
   <script src="js/data_views.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Selia — Copilote vocal</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_flagship.css">
+  <link rel="stylesheet" href="css/ai_sphere.css">
   <link rel="stylesheet" href="css/pages/voice_copilot.css">
 </head>
-<body>
+<body class="fx-studio">
   <div class="app-container">
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
-        <div class="page-header"><div class="page-title-group"><h1>Copilote vocal</h1><p>Posez vos questions de pilotage ; les actions sensibles exigent une confirmation MFA.</p></div><div class="page-actions"></div></div>
-        <div class="voice-layout">
-          <section class="card voice-main" aria-label="Conversation avec le copilote">
-            <div class="feed-box" id="copilotFeed" aria-live="polite"><div class="msg system">Les réponses s'appuient sur les données de votre organisation. Aucune action sensible n'est exécutée sans confirmation.</div></div>
-            <div class="composer-row"><label class="visually-hidden" for="commandInput">Votre question</label>
-              <input type="text" class="form-control" id="commandInput" placeholder="Ex. : quel est le chiffre d'affaires de la semaine ?">
-              <button type="button" class="btn btn-primary" id="sendBtn" data-icon="arrow">Envoyer</button></div>
-          </section>
-          <aside class="card voice-side" aria-label="Questions rapides">
-            <h2 class="card-title">Questions rapides</h2>
-            <div class="quick-queries">
-              <button type="button" class="btn btn-outline" data-query="Quel est le chiffre d'affaires de cette semaine ?">Ventes et chiffre d'affaires</button>
-              <button type="button" class="btn btn-outline" data-query="Quels devis attendent une approbation ?">Devis en attente d'approbation</button>
-              <button type="button" class="btn btn-outline" data-query="Quels articles sont en rupture ou en stock bas ?">Alertes de stock</button>
-              <button type="button" class="btn btn-outline" data-query="Quels tickets de support sont urgents ?">Tickets de support urgents</button>
-            </div>
-          </aside>
+      <main class="content-wrapper fx on-dark" id="main">
+        <div class="page-head" data-reveal>
+          <div>
+            <p class="eyebrow">Studio vocal IA · manager</p>
+            <h1 class="h-display">Copilote <em>manager</em></h1>
+            <p class="lede">Réponses calculées sur les données autorisées de votre organisation. Une action sensible affiche un aperçu et n'est exécutée qu'après votre code MFA.</p>
+          </div>
         </div>
+        <nav class="mode-row" aria-label="Mode vocal" data-reveal>
+          <a class="mode-link" href="voice_agent.html">Agent vocal client</a>
+          <a class="mode-link" href="voice_copilot.html" aria-current="page">Copilote manager</a>
+        </nav>
+
+        <div class="studio-grid">
+          <section class="ctx-panel mat-smoke is-thick" aria-labelledby="quickTitle" data-reveal>
+            <h2 class="h-2" id="quickTitle">Questions rapides</h2>
+            <hr class="rule">
+            <div class="chips" id="quickQueries">
+              <button type="button" data-query="Quel est le chiffre d'affaires de cette semaine ?">Chiffre d'affaires de la semaine</button>
+              <button type="button" data-query="Quels devis attendent une approbation ?">Devis à approuver</button>
+              <button type="button" data-query="Quels prospects sont les plus qualifiés ?">Prospects les plus qualifiés</button>
+              <button type="button" data-query="Quelles objections reviennent le plus souvent ?">Objections fréquentes</button>
+              <button type="button" data-query="Quels articles sont en rupture ou en stock bas ?">Alertes de stock</button>
+              <button type="button" data-query="Quels tickets de support sont urgents ?">Tickets urgents</button>
+            </div>
+            <hr class="rule">
+            <dl>
+              <div><dt>Autorisation</dt><dd>Rôle vérifié côté serveur à chaque requête</dd></div>
+              <div><dt>Actions sensibles</dt><dd>Aperçu puis code MFA ; jamais sur la seule voix</dd></div>
+              <div><dt>Dernière réponse</dt><dd id="ctxLast">—</dd></div>
+            </dl>
+          </section>
+
+          <section class="studio-stage" aria-label="État du copilote" data-reveal>
+            <div class="studio-orb" id="copilotSphere" data-state="idle"></div>
+            <p class="state-chip mat-smoke" id="sphereLabel" data-state="idle">Prêt</p>
+            <form class="composer" id="commandForm">
+              <label class="visually-hidden" for="commandInput">Votre question</label>
+              <input type="text" class="dark-input" id="commandInput" placeholder="Ex. : quels prospects sont les plus qualifiés ?" autocomplete="off">
+              <button type="submit" class="btn-dark btn-lime" id="sendBtn" data-icon="arrow">Envoyer</button>
+            </form>
+          </section>
+
+          <section class="ctx-panel mat-smoke is-thick transcript-panel" aria-labelledby="convTitle" data-reveal>
+            <div class="panel-head"><h2 class="h-2" id="convTitle">Conversation</h2></div>
+            <ol class="transcript" id="copilotFeed" aria-live="polite" aria-label="Conversation avec le copilote">
+              <li class="system"><div class="bubble">Les réponses s'appuient sur les données de votre organisation. Aucune action sensible n'est exécutée sans confirmation.</div></li>
+            </ol>
+          </section>
+        </div>
+
         <div class="modal-backdrop" id="mfaModal" hidden>
           <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mfaTitle">
             <h2 id="mfaTitle">Confirmer l'action sensible</h2>
@@ -45,6 +79,10 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/sphere_renderer.js"></script>
+  <script src="js/ai_sphere.js"></script>
   <script src="js/pages/voice_copilot.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>

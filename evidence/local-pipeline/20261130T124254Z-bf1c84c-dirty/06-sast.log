@@ -1,0 +1,4 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe -m bandit -q -r src -ll
+# started 2026-11-30T12:43:14Z timeout=600s
+
+# finished 2026-11-30T12:43:16Z exit=0 timed_out=False

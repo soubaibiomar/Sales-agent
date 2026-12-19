@@ -1,0 +1,76 @@
+# Isolated Commercial Predictive ML Serving Stack (Task 02 — Phase C01/C12)
+# Completely separated from the frozen academic demonstration stack (mlops/docker-compose.yml):
+# - Dedicated Compose project name: selia-commercial-mlops
+# - Dedicated loopback ports: MLflow :5055, Predictive API :8092 (academic uses :5050 / :8090)
+# - Dedicated Docker volumes: selia-comm-mlruns, selia-comm-mlops-state, selia-comm-mlops-feast
+# - Dedicated mandatory credentials (no shared keys with academic demo)
+#
+# C12: the API runs selia-commercial-mlops-api:1.1.0, built FROM the academic image (never rebuilt or retagged):
+#   docker build -t selia-commercial-mlops-api:1.1.0 services/commercial-mlops
+# Start only when commercial predictive serving is needed (secrets from a git-ignored env file):
+#   docker compose -p selia-commercial-mlops --env-file .env.commercial-mlops -f infra/docker-compose.commercial-mlops.yml up -d
+name: selia-commercial-mlops
+
+services:
+  commercial-mlflow:
+    image: selia-mlops-api:1.0.0
+    container_name: selia-comm-mlflow
+    user: "0:0"
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5055
+      --backend-store-uri sqlite:////mlruns/comm_mlflow.db
+      --default-artifact-root mlflow-artifacts:/
+      --serve-artifacts
+      --artifacts-destination /mlruns/comm_artifacts
+    volumes:
+      - selia-comm-mlruns:/mlruns
+    ports:
+      - "127.0.0.1:5055:5055"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5055/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - selia-comm-mlops-net
+    restart: unless-stopped
+
+  commercial-mlops-api:
+    image: selia-commercial-mlops-api:1.1.0
+    container_name: selia-comm-mlops-api
+    user: "0:0"
+    environment:
+      MLOPS_API_KEY: ${COMM_MLOPS_API_KEY:?Set COMM_MLOPS_API_KEY for isolated commercial serving}
+      MLOPS_TENANT_API_KEYS: ${COMM_MLOPS_TENANT_API_KEYS:?Set COMM_MLOPS_TENANT_API_KEYS JSON map}
+      MLOPS_ADMIN_API_KEY: ${COMM_MLOPS_ADMIN_API_KEY:?Set COMM_MLOPS_ADMIN_API_KEY for isolated commercial admin}
+      # C12: per-tenant keys for /commercial/* are HMAC-derived from this secret (shared with the Selia backend only)
+      COMM_ML_TENANT_KEY_SECRET: ${COMM_ML_TENANT_KEY_SECRET:?Set COMM_ML_TENANT_KEY_SECRET for tenant-scoped commercial ML}
+      MLFLOW_TRACKING_URI: http://commercial-mlflow:5055
+      MLOPS_PREDICTIONS_DB: /app/mlops/state/commercial_predictions.db
+    volumes:
+      - selia-comm-mlops-state:/app/mlops/state
+      - selia-comm-mlops-feast:/app/mlops/feature_repo/data
+    ports:
+      - "127.0.0.1:8092:8090"
+    depends_on:
+      commercial-mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - selia-comm-mlops-net
+    restart: unless-stopped
+
+volumes:
+  selia-comm-mlruns:
+  selia-comm-mlops-state:
+  selia-comm-mlops-feast:
+
+networks:
+  selia-comm-mlops-net:
+    driver: bridge

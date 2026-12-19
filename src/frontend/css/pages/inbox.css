@@ -9,7 +9,7 @@
 .conv { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; width: 100%; text-align: left; font-family: inherit; color: var(--s-text);
   padding: 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; cursor: pointer; }
 .conv:hover { background: var(--s-surface-2); }
-.conv[aria-current="true"] { background: var(--s-terra-50); border-color: #F2CDB7; }
+.conv[aria-current="true"] { background: var(--s-terra-50); border-color: var(--s-border-strong); }
 .conv .name { font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv .time { font-size: 0.74rem; color: var(--s-text-2); }
 .conv .chan { display: inline-flex; margin-top: 4px; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--s-surface-2); color: var(--s-text-2); font-weight: 600; }

@@ -1,0 +1,768 @@
+{
+  "generated_at": "2026-12-18T10:04:04.579779+00:00",
+  "tenant": "disposable (deleted)",
+  "asterisk": "selia-asterisk-pbx (Asterisk 24, PJSIP TCP, PCMU + telephone-event/8000)",
+  "prompt_synthesis_ms": {
+    "en-US:For English, press 1.": 8191.2,
+    "fr-FR:Pour le français, tapez ": 1056.5,
+    "ar-MA:للعربية، اضغط على ثلاثة.": 10172.3,
+    "fr-FR:Pour parler à un conseil": 2668.4,
+    "en-US:To speak with an advisor": 1479.3,
+    "fr-FR:Choix non valide.": 992.3,
+    "en-US:Invalid choice.": 854.2,
+    "fr-FR:Cet appel est enregistré": 3286.0,
+    "en-US:This call is recorded fo": 3321.4,
+    "ar-MA:هذه المكالمة مسجلة لضمان": 5605.6
+  },
+  "cases": [
+    {
+      "id": "key1",
+      "keys": [
+        "1"
+      ],
+      "sip_setup_ms": 38.9,
+      "menu_audio_before_key_s": 0.88,
+      "dtmf_sent": [
+        "1"
+      ],
+      "disclosure_heard": {
+        "text": "This call is recorded for quality assurance and uses an artificial intelligence assistant. You may speak in English, French, Arabic or Dharija.",
+        "detected": "en-US",
+        "seconds": 8.74
+      },
+      "reply_first_audio_ms": 4602.6,
+      "reply_heard": {
+        "text": "For solar panel for my house, I'd suggest panosolare 400 watts at 1800 Moroccan dirhams. Would you like to check availability or get a quote?",
+        "detected": "en-US",
+        "seconds": 9.46
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "f2991c03-2e5f-4e0a-bf41-27faa22af4d4",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "en-US",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "1"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "1"
+          ],
+          [
+            "lock",
+            "en-US:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "dtmf_to_lock_ms": 103.2,
+      "asr_calls": [
+        {
+          "hint": "en-US",
+          "whisper_language": "en",
+          "text": "Hello, I am looking for a solar panel for my house."
+        }
+      ],
+      "transfers": []
+    },
+    {
+      "id": "key2",
+      "keys": [
+        "2"
+      ],
+      "sip_setup_ms": 5.5,
+      "menu_audio_before_key_s": 0.9,
+      "dtmf_sent": [
+        "2"
+      ],
+      "disclosure_heard": {
+        "text": "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou d'arija.",
+        "detected": "fr-FR",
+        "seconds": 9.08
+      },
+      "reply_first_audio_ms": 5503.2,
+      "reply_heard": {
+        "text": "Voici les produits disponibles dans notre catalogue. On du leur, hybrid 5,6,5 kW, panneau solaire 400 W, 800 W. Souettez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
+        "detected": "fr-FR",
+        "seconds": 12.9
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "aa58281b-0017-44e3-bd68-6405224a2e9f",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "fr-FR",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "2"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "2"
+          ],
+          [
+            "lock",
+            "fr-FR:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "dtmf_to_lock_ms": 105.2,
+      "asr_calls": [
+        {
+          "hint": "fr-FR",
+          "whisper_language": "fr",
+          "text": "Bonjour, je sers un panneau solaire pour ma maison."
+        }
+      ],
+      "transfers": []
+    },
+    {
+      "id": "key3",
+      "keys": [
+        "3"
+      ],
+      "sip_setup_ms": 7.6,
+      "menu_audio_before_key_s": 0.86,
+      "dtmf_sent": [
+        "3"
+      ],
+      "disclosure_heard": {
+        "text": "هذه المكالمة مسجلة لضمان الجودة وتستخدم مساعذ ذكاء استناعي يمكنك التحدث بالعربية الدارجة أو الفرنسية",
+        "detected": "ar-MA",
+        "seconds": 12.96
+      },
+      "reply_first_audio_ms": 52610.8,
+      "reply_heard": {
+        "text": "أهلا بك هل تبحث عن لوحة شمسية جديدة لتولي بطاقة منزلية",
+        "detected": "ar-MA",
+        "seconds": 10.38
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "3e7c7695-d575-421e-b182-a6abf4b9e107",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "ar-MA",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "3"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "3"
+          ],
+          [
+            "lock",
+            "ar-MA:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "dtmf_to_lock_ms": 105.7,
+      "asr_calls": [
+        {
+          "hint": "ar-MA",
+          "whisper_language": "ar",
+          "text": "مرحبا أبحث عن لوح شمسي لمنزلي"
+        }
+      ],
+      "transfers": []
+    },
+    {
+      "id": "key9-then-2",
+      "keys": [
+        "9",
+        "2"
+      ],
+      "sip_setup_ms": 20.8,
+      "menu_audio_before_key_s": 0.82,
+      "dtmf_sent": [
+        "9",
+        "2"
+      ],
+      "after_invalid_heard": {
+        "text": "Sua nuvelhida, Invalid Choice.",
+        "detected": "fr-FR",
+        "seconds": 2.74
+      },
+      "disclosure_heard": {
+        "text": "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou d'arija.",
+        "detected": "fr-FR",
+        "seconds": 9.08
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "a6d34f45-5a02-45d9-a709-d8e4ad64a585",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "fr-FR",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "9",
+          "2"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "9"
+          ],
+          [
+            "digit",
+            "2"
+          ],
+          [
+            "lock",
+            "fr-FR:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "dtmf_to_lock_ms": 103.8,
+      "asr_calls": [],
+      "transfers": []
+    },
+    {
+      "id": "timeout",
+      "keys": [],
+      "sip_setup_ms": 8.8,
+      "menu_audio_before_key_s": 0.86,
+      "dtmf_sent": [],
+      "no_key_heard_s": 28.42,
+      "disclosure_heard": {
+        "text": "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou d'arija.",
+        "detected": "fr-FR",
+        "seconds": 9.14
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "fbd8b117-32a1-4cb6-b356-5540d9df56b4",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "fr-FR",
+        "source": "default_timeout",
+        "dtmf_digits": [],
+        "ivr_events": [
+          [
+            "timeout",
+            "1"
+          ],
+          [
+            "timeout",
+            "2"
+          ],
+          [
+            "lock",
+            "fr-FR:default_timeout"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "asr_calls": [],
+      "transfers": []
+    },
+    {
+      "id": "key0-in-ivr",
+      "keys": [
+        "0"
+      ],
+      "sip_setup_ms": 5.5,
+      "menu_audio_before_key_s": 0.88,
+      "dtmf_sent": [
+        "0"
+      ],
+      "caller_heard_after_transfer": {
+        "voiced_packets": 161,
+        "text": "Bonjour, je suis votre conseiller humain et je prends le relais.",
+        "detected": "fr-FR",
+        "seconds": 4.4
+      },
+      "bye": 200,
+      "human_agent_1002": {
+        "register_status": 200,
+        "answered_200_ok": true,
+        "received_ack": true,
+        "rx_packets": 23,
+        "rx_audio_seconds": 0.46
+      },
+      "server": {
+        "call_uuid": "ec137571-1aa4-4a6e-88fe-b8c881cc2705",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "TRANSFERRED",
+        "selected_language": null,
+        "source": "unspecified",
+        "dtmf_digits": [
+          "0"
+        ],
+        "ivr_events": [
+          [
+            "transfer",
+            "0"
+          ]
+        ],
+        "human_transfer_requested": true,
+        "transfer_result": {
+          "transferred": true,
+          "human_exten": "2000"
+        }
+      },
+      "asr_calls": [],
+      "transfers": [
+        {
+          "call_uuid": "ec137571-1aa4-4a6e-88fe-b8c881cc2705",
+          "ivr_phase": "TRANSFERRED",
+          "transferred": true,
+          "human_exten": "2000"
+        }
+      ],
+      "dtmf0_to_transfer_ms": 104.8
+    },
+    {
+      "id": "key0-mid-call",
+      "keys": [
+        "1"
+      ],
+      "sip_setup_ms": 4.6,
+      "menu_audio_before_key_s": 0.9,
+      "dtmf_sent": [
+        "1"
+      ],
+      "disclosure_heard": {
+        "text": "This call is recorded for quality assurance and uses an artificial intelligence assistant. You may speak in English, French, Arabic or Dorega.",
+        "detected": "en-US",
+        "seconds": 8.72
+      },
+      "reply_first_audio_ms": 4603.2,
+      "reply_heard": {
+        "text": "For a solar panel for my house, I'd suggest panosolar 400 watts at 1800 of rock and dirhams Would you like to check availability or get a quote?",
+        "detected": "en-US",
+        "seconds": 9.42
+      },
+      "caller_heard_after_transfer": {
+        "voiced_packets": 165,
+        "text": "Bonjour, je suis votre conseiller humain et je prends le relais.",
+        "detected": "fr-FR",
+        "seconds": 4.38
+      },
+      "bye": 200,
+      "human_agent_1002": {
+        "register_status": 200,
+        "answered_200_ok": true,
+        "received_ack": true,
+        "rx_packets": 24,
+        "rx_audio_seconds": 0.48
+      },
+      "server": {
+        "call_uuid": "eb5db92f-4bda-4568-b252-b378d2fd723e",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "en-US",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "1",
+          "0"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "1"
+          ],
+          [
+            "lock",
+            "en-US:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": true,
+        "transfer_result": {
+          "transferred": true,
+          "human_exten": "2000"
+        }
+      },
+      "dtmf_to_lock_ms": 102.6,
+      "asr_calls": [
+        {
+          "hint": "en-US",
+          "whisper_language": "en",
+          "text": "Hello, I am looking for a solar panel for my house."
+        }
+      ],
+      "transfers": [
+        {
+          "call_uuid": "eb5db92f-4bda-4568-b252-b378d2fd723e",
+          "ivr_phase": "CONVERSATION",
+          "transferred": true,
+          "human_exten": "2000"
+        }
+      ],
+      "dtmf0_to_transfer_ms": 123.5
+    },
+    {
+      "id": "redaction",
+      "keys": [
+        "2"
+      ],
+      "sip_setup_ms": 4.8,
+      "menu_audio_before_key_s": 0.9,
+      "dtmf_sent": [
+        "2"
+      ],
+      "disclosure_heard": {
+        "text": "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou d'arija.",
+        "detected": "fr-FR",
+        "seconds": 9.08
+      },
+      "reply_first_audio_ms": 42849.3,
+      "reply_heard": {
+        "text": "Je comprends, mais avant de parler paiement, pourriez-vous me dire quel est votre besoin principal ?",
+        "detected": "fr-FR",
+        "seconds": 6.88
+      },
+      "bye": 200,
+      "server": {
+        "call_uuid": "70247737-1ca6-4a0a-8008-4dca4f624692",
+        "tenant_id": "t-ivrsip-e21ac692",
+        "ivr_phase": "CONVERSATION",
+        "selected_language": "fr-FR",
+        "source": "dtmf_ivr",
+        "dtmf_digits": [
+          "2"
+        ],
+        "ivr_events": [
+          [
+            "digit",
+            "2"
+          ],
+          [
+            "lock",
+            "fr-FR:dtmf_ivr"
+          ]
+        ],
+        "human_transfer_requested": false,
+        "transfer_result": null
+      },
+      "dtmf_to_lock_ms": 104.2,
+      "asr_calls": [
+        {
+          "hint": "fr-FR",
+          "whisper_language": "fr",
+          "text": "Mon numéro de carte bancaire est 4 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11"
+        }
+      ],
+      "transfers": []
+    }
+  ],
+  "db": {
+    "sessions": [
+      {
+        "session_id": "sip_f2991c03-2e5f-4e",
+        "language": "en-US",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "1",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "en-US",
+          "locked_after_ms": 1487.1,
+          "asr_language_locked": true
+        },
+        "turns_count": 1
+      },
+      {
+        "session_id": "sip_aa58281b-0017-44",
+        "language": "fr-FR",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR",
+          "locked_after_ms": 1571.8,
+          "asr_language_locked": true
+        },
+        "turns_count": 1
+      },
+      {
+        "session_id": "sip_3e7c7695-d575-42",
+        "language": "ar-MA",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "3",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "ar-MA",
+          "locked_after_ms": 1589.8,
+          "asr_language_locked": true
+        },
+        "turns_count": 1
+      },
+      {
+        "session_id": "sip_a6d34f45-5a02-45",
+        "language": "fr-FR",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 1,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR",
+          "locked_after_ms": 4249.8,
+          "asr_language_locked": true
+        },
+        "turns_count": 0
+      },
+      {
+        "session_id": "sip_fbd8b117-32a1-4c",
+        "language": "fr-FR",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": null,
+          "source": "default_timeout",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 2
+          },
+          "language": "fr-FR",
+          "locked_after_ms": 39839.1,
+          "asr_language_locked": true
+        },
+        "turns_count": 0
+      },
+      {
+        "session_id": "sip_eb5db92f-4bda-45",
+        "language": "en-US",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "1",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "en-US",
+          "locked_after_ms": 1585.0,
+          "asr_language_locked": true
+        },
+        "turns_count": 1
+      },
+      {
+        "session_id": "sip_70247737-1ca6-4a",
+        "language": "fr-FR",
+        "channel_type": "SIP",
+        "sel": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "channel": "SIP/AudioSocket DTMF (RFC 4733 -> 0x03)",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR",
+          "locked_after_ms": 1586.4,
+          "asr_language_locked": true
+        },
+        "turns_count": 1
+      }
+    ],
+    "audits": [
+      {
+        "resource_id": "sip_f2991c03-2e5f-4e",
+        "payload": {
+          "digit": "1",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "en-US"
+        }
+      },
+      {
+        "resource_id": "sip_aa58281b-0017-44",
+        "payload": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR"
+        }
+      },
+      {
+        "resource_id": "sip_3e7c7695-d575-42",
+        "payload": {
+          "digit": "3",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "ar-MA"
+        }
+      },
+      {
+        "resource_id": "sip_a6d34f45-5a02-45",
+        "payload": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 1,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR"
+        }
+      },
+      {
+        "resource_id": "sip_fbd8b117-32a1-4c",
+        "payload": {
+          "digit": null,
+          "source": "default_timeout",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 2
+          },
+          "language": "fr-FR"
+        }
+      },
+      {
+        "resource_id": "sip_eb5db92f-4bda-45",
+        "payload": {
+          "digit": "1",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "en-US"
+        }
+      },
+      {
+        "resource_id": "sip_70247737-1ca6-4a",
+        "payload": {
+          "digit": "2",
+          "source": "dtmf_ivr",
+          "attempts": {
+            "invalid": 0,
+            "replays": 0,
+            "timeouts": 0
+          },
+          "language": "fr-FR"
+        }
+      }
+    ],
+    "transcripts": [
+      {
+        "session_id": "sip_f2991c03-2e5f-4e",
+        "turn_index": 1,
+        "speaker_type": "USER",
+        "language": "en-US",
+        "redacted_text": "Hello, I am looking for a solar panel for my house."
+      },
+      {
+        "session_id": "sip_f2991c03-2e5f-4e",
+        "turn_index": 1,
+        "speaker_type": "AGENT",
+        "language": "en-US",
+        "redacted_text": "For a solar panel for my house, I'd suggest Panneau Solaire 400W at 1800.00 MAD. Would you like to check availability or get a quote?"
+      },
+      {
+        "session_id": "sip_aa58281b-0017-44",
+        "turn_index": 1,
+        "speaker_type": "USER",
+        "language": "fr-FR",
+        "redacted_text": "Bonjour, je sers un panneau solaire pour ma maison."
+      },
+      {
+        "session_id": "sip_aa58281b-0017-44",
+        "turn_index": 1,
+        "speaker_type": "AGENT",
+        "language": "fr-FR",
+        "redacted_text": "Voici les produits disponibles dans notre catalogue : Onduleur Hybride 5kW (6500.00 MAD), Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+      },
+      {
+        "session_id": "sip_3e7c7695-d575-42",
+        "turn_index": 1,
+        "speaker_type": "USER",
+        "language": "ar-MA",
+        "redacted_text": "مرحبا أبحث عن لوح شمسي لمنزلي"
+      },
+      {
+        "session_id": "sip_3e7c7695-d575-42",
+        "turn_index": 1,
+        "speaker_type": "AGENT",
+        "language": "ar-MA",
+        "redacted_text": "أهلاً بك، هل تبحث عن لوحة شمسية جديدة لتوليد طاقة منزلية؟"
+      },
+      {
+        "session_id": "sip_eb5db92f-4bda-45",
+        "turn_index": 1,
+        "speaker_type": "USER",
+        "language": "en-US",
+        "redacted_text": "Hello, I am looking for a solar panel for my house."
+      },
+      {
+        "session_id": "sip_eb5db92f-4bda-45",
+        "turn_index": 1,
+        "speaker_type": "AGENT",
+        "language": "en-US",
+        "redacted_text": "For a solar panel for my house, I'd suggest Panneau Solaire 400W at 1800.00 MAD. Would you like to check availability or get a quote?"
+      },
+      {
+        "session_id": "sip_70247737-1ca6-4a",
+        "turn_index": 1,
+        "speaker_type": "USER",
+        "language": "fr-FR",
+        "redacted_text": "Mon numéro de carte bancaire est [REDACTED_CREDIT_CARD] [REDACTED_CREDIT_CARD] [REDACTED_CREDIT_CARD] 11 11 11"
+      },
+      {
+        "session_id": "sip_70247737-1ca6-4a",
+        "turn_index": 1,
+        "speaker_type": "AGENT",
+        "language": "fr-FR",
+        "redacted_text": "Je comprends, mais avant de parler paiement, pourriez-vous me dire quel est votre besoin principal ?"
+      }
+    ]
+  },
+  "leftover_rows_after_cleanup": 0,
+  "wall_s": 535.7
+}

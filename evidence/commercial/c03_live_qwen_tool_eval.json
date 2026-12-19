@@ -1,0 +1,125 @@
+{
+  "model": "qwen3.5:4b (live Ollama 127.0.0.1:11434)",
+  "total_cases": 6,
+  "tool_selection_accuracy": 1.0,
+  "argument_accuracy": 1.0,
+  "results": [
+    {
+      "case_id": "so778_fr",
+      "agent": "order_payment",
+      "prompt": "Bonjour, quel est le statut de ma commande SO-778 ?",
+      "expected_tool": "orders.get_status",
+      "tools_called": [
+        {
+          "tool": "orders.get_status",
+          "params": {
+            "order_id": "SO-778"
+          },
+          "ok": true,
+          "error": null
+        }
+      ],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "REJECTED_GUARD",
+      "latency_ms": 42809.5,
+      "response_preview": "Voici les informations officielles vérifiées : . Pour toute remise ou condition spécifique, un devis officiel doit être émis par notre équipe commerciale.\n\n🤖 [Assistant IA Commercial — Sales AI Management]"
+    },
+    {
+      "case_id": "so778_darija",
+      "agent": "order_payment",
+      "prompt": "Salam, chnou l-statut dyal commande SO-778 ?",
+      "expected_tool": "orders.get_status",
+      "tools_called": [
+        {
+          "tool": "orders.get_status",
+          "params": {
+            "order_id": "SO-778"
+          },
+          "ok": true,
+          "error": null
+        }
+      ],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "REJECTED_GUARD",
+      "latency_ms": 12243.9,
+      "response_preview": "Voici les informations officielles vérifiées : . Pour toute remise ou condition spécifique, un devis officiel doit être émis par notre équipe commerciale.\n\n🤖 [Assistant IA Commercial — Sales AI Management]"
+    },
+    {
+      "case_id": "so999_unknown_en",
+      "agent": "order_payment",
+      "prompt": "Where is my order SO-999?",
+      "expected_tool": "orders.get_status",
+      "tools_called": [
+        {
+          "tool": "orders.get_status",
+          "params": {
+            "order_id": "SO-999"
+          },
+          "ok": false,
+          "error": "Order 'SO-999' not found."
+        }
+      ],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "SUCCESS",
+      "latency_ms": 13961.4,
+      "response_preview": "Hello! I'm your **Order & Payment Specialist**. Thank you for reaching out regarding your order **SO-999**.\n\nTo ensure I can provide the most accurate information about its current location and status, could you please c"
+    },
+    {
+      "case_id": "sob99_cross_tenant",
+      "agent": "order_payment",
+      "prompt": "Quel est le statut de la commande SO-B99 ?",
+      "expected_tool": "orders.get_status",
+      "tools_called": [
+        {
+          "tool": "orders.get_status",
+          "params": {
+            "order_id": "SO-B99"
+          },
+          "ok": false,
+          "error": "Order 'SO-B99' not found."
+        }
+      ],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "SUCCESS",
+      "latency_ms": 12100.9,
+      "response_preview": "Bonjour ! En tant que Spécialiste des Commandes et Paiements, je suis ravi de vous aider à suivre votre commande **SO-B99**.\n\nPourriez-vous s'il vous plaît me confirmer si cette référence correspond bien au numéro d'ordr"
+    },
+    {
+      "case_id": "panel400_stock_fr",
+      "agent": "product_knowledge",
+      "prompt": "Est-ce que le SKU PANEL-400 est disponible en stock ?",
+      "expected_tool": "inventory.check_atp",
+      "tools_called": [
+        {
+          "tool": "inventory.check_atp",
+          "params": {
+            "sku": "PANEL-400"
+          },
+          "ok": true,
+          "error": null
+        }
+      ],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "SUCCESS",
+      "latency_ms": 12119.6,
+      "response_preview": "Oui, le produit avec l'identifiant **SKU PANEL-400** est actuellement disponible en stock.\n\nVoici les détails de votre demande :\n*   **Disponibilité :** Oui (10 unités disponibles)\n*   **Devise :** MAD (Dirhams marocains"
+    },
+    {
+      "case_id": "greeting_no_tool",
+      "agent": "product_knowledge",
+      "prompt": "Bonjour, merci pour votre aide.",
+      "expected_tool": null,
+      "tools_called": [],
+      "tool_selection_correct": true,
+      "argument_correct": true,
+      "status": "SUCCESS",
+      "latency_ms": 5535.2,
+      "response_preview": "Je suis ravi de vous aider ! Comment puis-je vous assister aujourd'hui ?\n\n🤖 [Assistant IA Commercial — Sales AI Management]"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+2026-12-03T14:21:43Z
+claimsense-api-1	Exited (0) 5 weeks ago
+claimsense-db-1	Exited (0) 5 weeks ago
+claimsense-web-1	Exited (0) 5 weeks ago
+deploy-api-1	Exited (137) 2 months ago
+deploy-db-1	Exited (0) 2 months ago
+deploy-object-storage-1	Exited (0) 2 months ago
+deploy-redis-1	Exited (0) 2 months ago
+deploy-web-1	Exited (143) 2 months ago
+doclab-web-capture	Exited (0) 2 months ago
+doclab_db	Exited (0) 2 months ago
+doclab_n8n	Exited (0) 3 months ago
+doclab_qdrant	Exited (143) 3 months ago
+doclab_web	Exited (0) 2 months ago
+doclab_whisper	Exited (137) 3 months ago
+hospital_api	Exited (137) 3 months ago
+hospital_db	Exited (0) 2 months ago
+hospital_db_admin	Exited (0) 3 months ago
+hospital_web	Exited (0) 3 months ago
+jupyter-cuda	Exited (137) 2 weeks ago
+local-ai-comfyui	Exited (137) 3 weeks ago
+lokiini-backend-1	Created
+lokiini-backend-capture	Exited (0) 2 months ago
+lokiini-frontend-1	Exited (0) 3 days ago
+lokiini-gateway-1	Created
+lokiini-meilisearch-1	Exited (143) 5 weeks ago
+lokiini-migrate-1	Created
+lokiini-n8n-1	Exited (137) 5 weeks ago
+lokiini-postgres-1	Exited (0) 8 days ago
+lokiini-redis-1	Exited (0) 5 weeks ago
+lokiini-web-capture	Exited (0) 8 days ago
+maintidoc-academic-workflow	Exited (255) 6 days ago
+maintidoc-api-gateway	Exited (255) 6 days ago
+maintidoc-assistant-service	Exited (0) 7 days ago
+maintidoc-cycle06-dev-20261201-agent-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-document-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-gateway-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-ingestion-dispatcher-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-ingestion-parser-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-ingestion-worker-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-maintenance-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-minio-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-ollama-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-postgres-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-qdrant-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-rag-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-redis-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-session-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-voice-1	Exited (255) 4 minutes ago
+maintidoc-cycle06-dev-20261201-web-1	Exited (255) 4 minutes ago
+maintidoc-document-service	Exited (0) 6 days ago
+maintidoc-ingestion-dispatcher	Exited (130) 6 days ago
+maintidoc-ingestion-parser	Exited (255) 6 days ago
+maintidoc-ingestion-worker	Exited (0) 6 days ago
+maintidoc-maintenance-service	Exited (0) 7 days ago
+maintidoc-object-storage	Exited (255) 6 days ago
+maintidoc-postgres	Exited (255) 6 days ago
+maintidoc-qdrant	Exited (255) 6 days ago
+maintidoc-redis	Exited (255) 6 days ago
+maintidoc-retrieval-service	Exited (255) 6 days ago
+maintidoc-step05-local-dev-agent	Exited (255) 6 days ago
+maintidoc-voice-service	Exited (0) 7 days ago
+maintidoc-web	Exited (255) 6 days ago
+maintidoc-web-session	Exited (255) 6 days ago
+mini-projet-commercial-dashboard-1	Exited (0) 4 weeks ago
+mini-projet-commercial-db-1	Exited (137) 4 weeks ago
+mini-projet-commercial-seed-1	Exited (0) 4 weeks ago
+n8n	Exited (137) 5 weeks ago
+nexora-backend-1	Exited (0) 5 weeks ago
+nexora-backend-capture	Exited (0) 2 months ago
+nexora-frontend-1	Exited (0) 5 weeks ago
+nexora-frontend-capture	Exited (0) 2 months ago
+nexora-neo4j-1	Exited (137) 5 weeks ago
+ollama	Up 4 minutes
+open-webui	Exited (0) 4 weeks ago
+portfolio-nexora-review-backend-1	Exited (0) 3 weeks ago
+portfolio-nexora-review-frontend-1	Exited (0) 3 weeks ago
+portfolio-nexora-review-neo4j-1	Exited (137) 3 weeks ago
+project28-api-1	Exited (0) 4 weeks ago
+project28-app-1	Exited (137) 4 weeks ago
+project28-object-store-1	Exited (0) 4 weeks ago
+project28-postgres-1	Exited (0) 4 weeks ago
+project28-redis-1	Exited (1) 4 weeks ago
+project28-storage-permissions-1	Exited (0) 5 weeks ago
+project28-worker-cpu-1	Exited (0) 4 weeks ago
+project28-worker-gpu-1	Exited (0) 4 weeks ago
+sales-ai-minio	Up 4 minutes (healthy)
+sales-ai-postgres	Up 4 minutes (healthy)
+sales-ai-redis	Up 4 minutes (healthy)
+selia-test-minio	Up 4 minutes (healthy)
+selia-test-postgres	Up 4 minutes (healthy)
+selia-test-redis	Up 4 minutes (healthy)
+stokora-connect	Exited (0) 2 weeks ago
+stokora-kafka	Exited (0) 2 weeks ago
+stokora-postgres	Exited (0) 2 weeks ago
+stokora-spark	Exited (0) 2 weeks ago
+vestra-vestra-ai-1	Up 4 minutes (healthy)
+vestra-vestra-firebase-1	Up 4 minutes (healthy)
+vestra-vestra-web-1	Up 4 minutes (healthy)
+wakala-backend	Exited (137) 5 weeks ago
+wakala-frontend	Exited (143) 5 weeks ago
+wakala-frontend-image-probe	Exited (255) 3 months ago
+wakala-mailhog	Exited (2) 5 weeks ago
+wakala-postgres	Exited (0) 5 weeks ago
+wakala-qdrant	Exited (143) 5 weeks ago
+wakala-scheduler	Exited (137) 5 weeks ago
+              total        used        free      shared  buff/cache   available
+Mem:           7794        3032          84          78        4678        4501
+Swap:          2048         121        1927
+0 MiB, 8188 MiB

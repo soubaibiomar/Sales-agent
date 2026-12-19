@@ -51,6 +51,10 @@ async def _resolve_payment_webhook_secret(db: AsyncSession, tenant_id: str, prov
     (channel_type 'PAYMENT_<PROVIDER>'). The shared configured secret is a
     development-only fallback and is refused in any other environment.
     """
+    # Under FORCE RLS (migration 021) the integration is only visible inside its tenant's
+    # context. Binding the claimed tenant only selects whose secret to verify against: the
+    # signature check that follows is what authenticates the request.
+    await bind_tenant_context(db, tenant_id)
     integration = (await db.execute(select(TenantChannelIntegration).where(and_(
         TenantChannelIntegration.channel_type == f"PAYMENT_{provider.upper()}",
         TenantChannelIntegration.tenant_id == tenant_id,

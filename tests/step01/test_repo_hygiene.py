@@ -50,7 +50,9 @@ def test_agents_instructions_completeness():
     assert "Conversation Supervisor" in content
     
     # UI tokens
-    assert "#0A3A2A" in content  # Deep Forest Green
+    # Owner-approved December 16 Selia palette (Carbon, Lime, Soft Lime, Off-white, Graphite)
+    for token in ("#0B0B0B", "#C5F536", "#DFFF9A", "#F5F6F2", "#292929"):
+        assert token in content, f"AGENTS.md missing Dec 16 palette token {token}"
     assert "WCAG AAA" in content
 
 def test_no_hardcoded_private_keys_in_repo():

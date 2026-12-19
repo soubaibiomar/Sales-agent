@@ -27,6 +27,7 @@ from src.backend.core.security import SecurityService
 from src.backend.models.entities import (
     Base, Tenant, User, VoiceSession, VoiceTranscript, VoiceOtpChallenge, TenantChannelIntegration
 )
+from tests.pg_target import PG_TARGET
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,9 +35,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def _pg_url(role: str) -> str:
     if role == "app":
         pw = re.search(r"sales_app_user WITH LOGIN PASSWORD '([^']+)'", (ROOT / "infra/init-db.sql").read_text(encoding="utf-8")).group(1)
-        return f"postgresql+psycopg://sales_app_user:{pw}@127.0.0.1:5432/sales_ai_db"
+        return f"postgresql+psycopg://sales_app_user:{pw}@{PG_TARGET}"
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", (ROOT / "infra/docker-compose.yml").read_text(encoding="utf-8")).group(1)
-    return f"postgresql+psycopg://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql+psycopg://postgres:{pw}@{PG_TARGET}"
 
 
 @asynccontextmanager

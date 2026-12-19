@@ -10,7 +10,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.config import settings
-from src.backend.core.database import get_db_session, current_tenant_id_ctx, engine
+from src.backend.core.database import get_db_session, current_tenant_id_ctx, engine, resolve_channel_tenant
 from src.backend.models.entities import Tenant, TenantChannelIntegration
 from src.backend.integrations.whatsapp import WhatsAppAdapter
 from src.backend.integrations.email import EmailAdapter
@@ -66,32 +66,35 @@ async def verify_channel_asset_binding(
             detail=f"Missing provider asset identifier for {channel_type} webhook"
         )
 
-    # Note: tenant_channel_integrations has no RLS, allowing authoritative catalog lookup
-    stmt = select(TenantChannelIntegration).where(
-        TenantChannelIntegration.channel_type == channel_type.upper(),
-        TenantChannelIntegration.provider_asset_id == str(provider_asset_id)
-    )
-    res = await session.execute(stmt)
-    integration = res.scalars().first()
-
-    if not integration:
+    # tenant_channel_integrations is under FORCE RLS (migration 021): the owner of the asset
+    # is resolved through the SECURITY DEFINER lookup, which returns only (tenant, active).
+    owner = await resolve_channel_tenant(session, channel_type, provider_asset_id)
+    if owner is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No integration registered for {channel_type} asset '{provider_asset_id}'"
         )
-
-    if not integration.is_active:
+    owner_tenant_id, is_active = owner
+    if owner_tenant_id != route_tenant_id:
+        # Never disclose which tenant owns the asset.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Cross-tenant injection rejected: asset '{provider_asset_id}' is not registered to this tenant"
+        )
+    if not is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Integration for {channel_type} asset '{provider_asset_id}' is deactivated"
         )
-
-    if integration.tenant_id != route_tenant_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Cross-tenant injection rejected: asset '{provider_asset_id}' belongs to tenant '{integration.tenant_id}', not '{route_tenant_id}'"
-        )
-
+    # The route tenant is bound (activate_and_validate_tenant), so this read runs under RLS.
+    integration = (await session.execute(select(TenantChannelIntegration).where(
+        TenantChannelIntegration.tenant_id == route_tenant_id,
+        TenantChannelIntegration.channel_type == channel_type.upper(),
+        TenantChannelIntegration.provider_asset_id == str(provider_asset_id)
+    ))).scalars().first()
+    if not integration:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail=f"No integration registered for {channel_type} asset '{provider_asset_id}'")
     return integration
 
 def extract_whatsapp_asset_id(payload: Dict[str, Any]) -> Optional[str]:

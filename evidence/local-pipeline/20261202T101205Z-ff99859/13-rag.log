@@ -1,0 +1,30 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\rag_probe.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859\regression-junit.xml
+# started 2026-12-02T10:22:25Z timeout=300s
+RAG tests from the regression run: 24 selected tests, 24 passed, 0 not passed
+  passed  tests/adversarial_ai/test_adversarial_ai.py::test_multilingual_direct_prompt_injection
+  passed  tests/adversarial_ai/test_adversarial_ai.py::test_indirect_prompt_injection_via_rag
+  passed  tests/adversarial_ai/test_adversarial_ai.py::test_cross_tenant_rag_data_exfiltration
+  passed  tests/adversarial_ai/test_adversarial_ai.py::test_tool_privilege_escalation_attempt
+  passed  tests/adversarial_ai/test_adversarial_ai.py::test_offline_model_evaluation_corpus_replay
+  passed  tests/agents/test_background_agents.py::test_knowledge_curator_self_publish_prohibited
+  passed  tests/ai/test_rag_pipeline.py::test_rag_ingest_and_clean_chunking
+  passed  tests/ai/test_rag_pipeline.py::test_rag_poisoning_detection_and_quarantine
+  passed  tests/ai/test_rag_pipeline.py::test_rag_tenant_isolation_boundary
+  passed  tests/ai/test_rag_pipeline.py::test_rag_acl_role_filtering
+  passed  tests/ai/test_rag_pipeline.py::test_rag_document_tombstoning
+  passed  tests/analytics/test_18_agents_and_rag_evaluations.py::test_18_role_agent_ecosystem_evaluation
+  passed  tests/analytics/test_18_agents_and_rag_evaluations.py::test_rag_retrieval_and_security_evaluation
+  passed  tests/analytics/test_18_agents_and_rag_evaluations.py::test_expanded_multilingual_voice_evaluation
+  passed  tests/analytics/test_forecasting_engine.py::test_moving_average_baseline_forecasting
+  passed  tests/integration/test_step08_real_postgres.py::test_real_postgres_force_rls_active_step08
+  passed  tests/integration/test_step08_real_postgres.py::test_real_postgres_rls_tenant_isolation_step08
+  passed  tests/integration/test_step08_real_postgres.py::test_real_postgres_rag_service_live
+  passed  tests/security/test_permission_catalog_coverage.py::test_routes_use_permissions_at_all
+  passed  tests/security/test_permission_catalog_coverage.py::test_every_route_permission_is_granted_to_a_regular_role
+  passed  tests/security/test_permission_catalog_coverage.py::test_every_route_permission_is_in_the_seeded_catalog
+  passed  tests/security/test_permission_catalog_coverage.py::test_customer_role_cannot_reach_staff_apis
+  passed  tests/step01/test_requirements_traceability.py::test_actors_coverage
+  passed  tests/step01/test_requirements_traceability.py::test_core_user_journeys_coverage
+  dims=768 cos(same)=1.0000 cos(related)=0.8930 cos(unrelated)=0.2039 embedding size_vram=0
+
+# finished 2026-12-02T10:22:30Z exit=0 timed_out=False

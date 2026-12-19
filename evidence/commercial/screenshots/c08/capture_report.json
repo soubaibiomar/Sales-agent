@@ -1,0 +1,72 @@
+[
+  {
+    "title": "Selia Studio \u2014 C08/C09 Isolated Design Preview (3 Directions + GSAP)",
+    "path": "/preview_c08_selia_studio.html",
+    "gsapLoaded": true,
+    "gsapVersion": "3.12.7",
+    "direction": "direction-c",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "file": "preview_desktop_1440x900.png",
+    "viewport": "1440x900",
+    "state": "speaking",
+    "bytes": 137520
+  },
+  {
+    "title": "Selia Studio \u2014 C08/C09 Isolated Design Preview (3 Directions + GSAP)",
+    "path": "/preview_c08_selia_studio.html",
+    "gsapLoaded": true,
+    "gsapVersion": "3.12.7",
+    "direction": "direction-c",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "file": "preview_direction_b_ai_1440x900.png",
+    "viewport": "1440x900",
+    "state": "listening",
+    "bytes": 136842
+  },
+  {
+    "title": "Selia Studio \u2014 C08/C09 Isolated Design Preview (3 Directions + GSAP)",
+    "path": "/preview_c08_selia_studio.html",
+    "gsapLoaded": true,
+    "gsapVersion": "3.12.7",
+    "direction": "direction-c",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflowX": false,
+    "file": "preview_laptop_1280x800.png",
+    "viewport": "1280x800",
+    "state": "thinking",
+    "bytes": 127700
+  },
+  {
+    "title": "Selia Studio \u2014 C08/C09 Isolated Design Preview (3 Directions + GSAP)",
+    "path": "/preview_c08_selia_studio.html",
+    "gsapLoaded": true,
+    "gsapVersion": "3.12.7",
+    "direction": "direction-c",
+    "scrollWidth": 834,
+    "innerWidth": 834,
+    "overflowX": false,
+    "file": "preview_tablet_834x1194.png",
+    "viewport": "834x1194",
+    "state": "idle",
+    "bytes": 106742
+  },
+  {
+    "title": "Selia Studio \u2014 C08/C09 Isolated Design Preview (3 Directions + GSAP)",
+    "path": "/preview_c08_selia_studio.html",
+    "gsapLoaded": true,
+    "gsapVersion": "3.12.7",
+    "direction": "direction-c",
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "file": "preview_mobile_390x844.png",
+    "viewport": "390x844",
+    "state": "speaking",
+    "bytes": 45612
+  }
+]

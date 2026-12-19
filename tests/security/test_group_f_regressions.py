@@ -205,6 +205,19 @@ def test_runner_rejects_changed_migration(tmp_path):
     assert files[0][0] == "000" and len(files[0][2]) == 64
 
 
+def test_migration_checksum_ignores_checkout_line_endings_but_not_content(tmp_path):
+    """A Windows (CRLF) and a Linux (LF) checkout of the same migration must not be reported as
+    'changed after it was applied'; a real edit still must."""
+    from src.backend.migrations import runner
+    (tmp_path / "lf").mkdir(); (tmp_path / "crlf").mkdir(); (tmp_path / "edit").mkdir()
+    lf_bytes, crlf_bytes = bytes([10]), bytes([13, 10])
+    (tmp_path / "lf" / "000_a.sql").write_bytes(b"CREATE TABLE t (id int);" + lf_bytes + b"SELECT 1;" + lf_bytes)
+    (tmp_path / "crlf" / "000_a.sql").write_bytes(b"CREATE TABLE t (id int);" + crlf_bytes + b"SELECT 1;" + crlf_bytes)
+    (tmp_path / "edit" / "000_a.sql").write_bytes(b"CREATE TABLE t (id bigint);" + lf_bytes + b"SELECT 1;" + lf_bytes)
+    lf, crlf, edit = (runner.discover(tmp_path / d)[0][2] for d in ("lf", "crlf", "edit"))
+    assert lf == crlf and lf != edit
+
+
 # ---------------------------------------------------------------- container / proxy / CI
 def test_dockerfile_is_non_root_and_excludes_secrets():
     df = read("Dockerfile")
