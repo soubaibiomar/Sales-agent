@@ -3,6 +3,7 @@ Omnichannel Gateway Webhook & Ingestion Endpoints.
 Handles WhatsApp, Email, Voice/SIP, and Web Chat inbound traffic with signature verification.
 (Baseline Controls 16, 20, 21, 22, 23, 28, 59; SAI-11)
 """
+import hmac
 import json
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, Request, Header, HTTPException, status, Depends, Query, Response
@@ -17,6 +18,9 @@ from src.backend.integrations.email import EmailAdapter
 from src.backend.integrations.webchat import WebChatAdapter
 from src.backend.integrations.voice_sip import VoiceSIPAdapter
 from src.backend.domains.conversations.service import ConversationService
+from src.backend.integrations.providers.webhook_auth import body_digest, verify_twilio_signature
+from src.backend.notifications import lifecycle
+from src.backend.notifications.callbacks import apply_status_updates, epoch_to_dt
 
 router = APIRouter(prefix="/channels", tags=["Omnichannel Gateway"])
 
@@ -139,7 +143,9 @@ async def whatsapp_webhook_challenge(
     """
     Meta WhatsApp Cloud API webhook challenge verification.
     """
-    if hub_mode == "subscribe" and hub_verify_token == settings.whatsapp_verify_token:
+    expected = settings.whatsapp_verify_token or ""
+    if (hub_mode == "subscribe" and expected and hub_verify_token
+            and hmac.compare_digest(hub_verify_token.encode("utf-8"), expected.encode("utf-8"))):
         try:
             return int(hub_challenge)
         except (ValueError, TypeError):
@@ -190,17 +196,28 @@ async def whatsapp_webhook_ingest(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Malformed JSON: {e}")
 
-    # 2. Extract provider event ID (WAMID)
+    # 2. Extract provider event ID (WAMID). Status-only callbacks carry no message id: their key is
+    #    the SHA-256 of the raw body - identical in every process and after restarts (C13; the old
+    #    fallback used Python's per-process salted hash(), so duplicates slipped through).
     entries = payload.get("entry", [])
     provider_event_id = None
+    status_updates = []
     for entry in entries:
         for change in entry.get("changes", []):
-            messages = change.get("value", {}).get("messages", [])
-            if messages:
+            value = change.get("value", {})
+            messages = value.get("messages", [])
+            if messages and not provider_event_id:
                 provider_event_id = messages[0].get("id")
-                break
+            for st in value.get("statuses", []) or []:
+                errors = st.get("errors") or []
+                status_updates.append({
+                    "provider_message_id": st.get("id"),
+                    "status": lifecycle.map_provider_status(st.get("status")),
+                    "at": epoch_to_dt(st.get("timestamp")),
+                    "reason": (f"whatsapp_error_{errors[0].get('code')}" if errors else None),
+                })
     if not provider_event_id:
-        provider_event_id = f"wa_status_{hash(raw_body)}"
+        provider_event_id = f"wa_body_{body_digest(raw_body)}"
 
     # 3. Durable Ingestion Before Processing (Control 59)
     raw_event = await ConversationService.ingest_raw_event(
@@ -214,7 +231,10 @@ async def whatsapp_webhook_ingest(
     if raw_event.processing_status == "DUPLICATE":
         return {"status": "duplicate_ignored", "provider_event_id": provider_event_id}
 
-    # 4. Normalize and Process Messages
+    # 4. Delivery status callbacks (sent / delivered / read / failed) -> monotonic lifecycle (C13)
+    status_counts = await apply_status_updates(db, tenant_id, status_updates) if status_updates else None
+
+    # 5. Normalize and Process Messages
     normalized_events = whatsapp_adapter.parse_inbound_event(
         headers=headers_dict,
         payload=payload,
@@ -229,7 +249,10 @@ async def whatsapp_webhook_ingest(
     raw_event.processing_status = "PROCESSED"
     await db.commit()
 
-    return {"status": "success", "processed_count": len(processed_messages), "message_ids": processed_messages}
+    result = {"status": "success", "processed_count": len(processed_messages), "message_ids": processed_messages}
+    if status_counts is not None:
+        result["status_updates"] = status_counts
+    return result
 
 # -----------------------------------------------------------------------------
 # 2. EMAIL / GMAIL WEBHOOKS
@@ -265,12 +288,21 @@ async def email_webhook_ingest(
     is_valid = email_adapter.verify_webhook_signature(
         headers=headers_dict,
         raw_body=raw_body,
-        secret=secret
+        secret=secret,
+        tolerance_seconds=settings.webhook_relay_tolerance_seconds
     )
     if not is_valid:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email webhook authentication token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email webhook signature")
 
-    provider_event_id = payload.get("message_id") or payload.get("id") or f"em_{hash(raw_body)}"
+    # 4. Sender authentication fails closed (C13): SPF and DKIM must both be an explicit pass.
+    sender_auth = email_adapter.sender_authentication(payload)
+    if not sender_auth["authenticated"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Sender authentication failed (spf={sender_auth['spf']}, dkim={sender_auth['dkim']})"
+        )
+
+    provider_event_id = payload.get("message_id") or payload.get("id") or f"em_{body_digest(raw_body)}"
 
     raw_event = await ConversationService.ingest_raw_event(
         session=db,
@@ -339,7 +371,7 @@ async def voice_sip_webhook_ingest(
     if not is_valid:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid telephony webhook signature")
 
-    call_id = payload.get("call_id") or f"call_{hash(raw_body)}"
+    call_id = payload.get("call_id") or f"call_{body_digest(raw_body)}"
     event_name = payload.get("event") or "SIGNAL"
     provider_event_id = f"{call_id}_{event_name}"
 
@@ -430,3 +462,105 @@ async def webchat_send_message(
         "conversation_id": msg.conversation_id,
         "version": msg.conversation_version
     }
+
+
+# -----------------------------------------------------------------------------
+# 3. EMAIL DELIVERY EVENTS (C13): delivered / bounced / complained / dropped
+# -----------------------------------------------------------------------------
+
+@router.post("/webhooks/email-events/{tenant_id}")
+async def email_delivery_events(
+    tenant_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db_session)
+):
+    """
+    Signed delivery-event relay for transactional email. Same HMAC + timestamp scheme as the
+    inbound email relay. Bounces/drops mark the notification FAILED/BOUNCED; complaints and hard
+    bounces also suppress MARKETING to that address (security and transactional mail unaffected).
+    """
+    raw_body = await request.body()
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed JSON")
+    await activate_and_validate_tenant(db, tenant_id)
+    asset_id = str(payload.get("sender") or payload.get("asset") or "").strip().lower() or None
+    integration = await verify_channel_asset_binding(db, "EMAIL", asset_id, tenant_id)
+    secret = integration.webhook_secret or settings.email_webhook_secret
+    if not email_adapter.verify_webhook_signature(dict(request.headers), raw_body, secret,
+                                                  tolerance_seconds=settings.webhook_relay_tolerance_seconds):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email event signature")
+
+    raw_event = await ConversationService.ingest_raw_event(
+        session=db, tenant_id=tenant_id, channel_type="EMAIL_EVENT",
+        provider_event_id=f"em_evt_{body_digest(raw_body)}", payload_dict=payload, signature_verified=True)
+    if raw_event.processing_status == "DUPLICATE":
+        return {"status": "duplicate_ignored"}
+
+    from src.backend.notifications.orchestrator import MultiScriptOptOutManager
+    events = email_adapter.parse_delivery_events(payload)
+    updates, suppressed = [], 0
+    for ev in events:
+        mapped = lifecycle.map_provider_status(ev["event"])
+        if ev["event"] == "bounced" and ev["bounce_type"] == "soft":
+            mapped = None  # transient: the provider retries; not a terminal state
+        updates.append({"provider_message_id": ev["message_id"], "status": mapped,
+                        "reason": f"email_{ev['event']}" + (f"_{ev['bounce_type']}" if ev["bounce_type"] else "")})
+        if ev["recipient"] and (ev["event"] == "complained" or (ev["event"] == "bounced" and ev["bounce_type"] == "hard")):
+            if await MultiScriptOptOutManager.record_opt_out(
+                    db, tenant_id, ev["recipient"], "EMAIL", keyword=ev["event"],
+                    reason="COMPLAINT" if ev["event"] == "complained" else "HARD_BOUNCE"):
+                suppressed += 1
+    counts = await apply_status_updates(db, tenant_id, updates)
+    raw_event.processing_status = "PROCESSED"
+    await db.commit()
+    return {"status": "success", "events": len(events), "status_updates": counts, "suppressed": suppressed}
+
+
+# -----------------------------------------------------------------------------
+# 4. SMS STATUS CALLBACKS (C13): Twilio-shaped, X-Twilio-Signature
+# -----------------------------------------------------------------------------
+
+def _public_url(request: Request) -> str:
+    """URL the provider signed: the configured public base (behind a proxy) or the request URL."""
+    base = (settings.public_webhook_base_url or "").rstrip("/")
+    if base:
+        url = base + request.url.path
+        return url + (("?" + request.url.query) if request.url.query else "")
+    return str(request.url)
+
+
+@router.post("/webhooks/sms/{tenant_id}")
+async def sms_status_callback(
+    tenant_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db_session)
+):
+    """
+    SMS delivery-status callback (queued/sent/delivered/undelivered/failed). Authenticated with the
+    provider's signature (HMAC-SHA1 over URL + sorted form fields, constant-time compare). The
+    scheme has no timestamp: replays are absorbed by the deterministic dedup key
+    (MessageSid + MessageStatus) and by monotonic transitions.
+    """
+    form = await request.form()
+    params = {k: str(v) for k, v in form.items()}
+    await activate_and_validate_tenant(db, tenant_id)
+    integration = await verify_channel_asset_binding(db, "SMS", params.get("From"), tenant_id)
+    token = integration.webhook_secret or settings.twilio_auth_token.get_secret_value()
+    if not verify_twilio_signature(dict(request.headers), _public_url(request), params, token):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid SMS callback signature")
+    sid, raw_status = params.get("MessageSid") or params.get("SmsSid"), params.get("MessageStatus", "")
+    if not sid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing MessageSid")
+    raw_event = await ConversationService.ingest_raw_event(
+        session=db, tenant_id=tenant_id, channel_type="SMS_STATUS",
+        provider_event_id=f"sms_{sid}_{raw_status.lower()}", payload_dict=params, signature_verified=True)
+    if raw_event.processing_status == "DUPLICATE":
+        return {"status": "duplicate_ignored"}
+    reason = f"sms_error_{params['ErrorCode']}" if params.get("ErrorCode") else None
+    counts = await apply_status_updates(db, tenant_id, [{
+        "provider_message_id": sid, "status": lifecycle.map_provider_status(raw_status), "reason": reason}])
+    raw_event.processing_status = "PROCESSED"
+    await db.commit()
+    return {"status": "success", "status_updates": counts}

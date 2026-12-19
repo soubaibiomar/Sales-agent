@@ -15,7 +15,7 @@ from src.backend.core.auth_middleware import get_security_context, SecurityConte
 from src.backend.domains.payments.service import (
     PaymentService, PaymentError, InvalidWebhookSignatureError,
     DuplicateWebhookEventError, PaymentFailedError, RefundExceedsPaidAmountError,
-    UnauthorizedRefundError
+    UnauthorizedRefundError, PaymentProviderError
 )
 from src.backend.schemas.payments import (
     PaymentIntentCreateRequest, PaymentIntentResponse,
@@ -83,6 +83,9 @@ async def create_payment_intent(
             metadata=req.metadata
         )
         return intent
+    except PaymentProviderError as e:
+        # C13: provider unavailable/ambiguous -> 503 (retry with the same idempotency key); refused -> 502.
+        raise HTTPException(status_code=503 if e.retryable else 502, detail=f"Payment provider: {e}")
     except PaymentError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
@@ -203,6 +206,9 @@ async def approve_refund(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except RefundExceedsPaidAmountError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    except PaymentProviderError as e:
+        # C13: provider unavailable/ambiguous -> 503 (retry with the same idempotency key); refused -> 502.
+        raise HTTPException(status_code=503 if e.retryable else 502, detail=f"Payment provider: {e}")
     except PaymentError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 

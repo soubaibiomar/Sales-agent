@@ -1,7 +1,7 @@
 {
   "task": "TASK_06_MANAGER_VOICE_COPILOT_SPOKEN_E2E",
   "status": "PASS",
-  "spoken_sales_asr": "Quel est le chiffre d'affaires et l'état des commandes ?",
+  "spoken_sales_asr": "Quelle est le chiffre d'affaires et l'état des commandes ?",
   "spoken_stock_asr": "Quel est l'état du stock et de l'inventaire ?",
   "spoken_mfa_asr": "Approve une remise de 35% sur la commande.",
   "mfa_action_type": "APPLY_OVERRIDE_DISCOUNT",

@@ -326,6 +326,9 @@ class OutboxEvent(Base):
     claim_expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     processed_at = Column(DateTime(timezone=True), nullable=True)
+    # C13 (migration 028): what the provider accepted for this event (receipt, not delivery).
+    provider_name = Column(String(40), nullable=True)
+    provider_message_id = Column(String(255), nullable=True, index=True)
 
 
 class TenantChannelIntegration(Base):
@@ -1518,14 +1521,45 @@ class NotificationLog(Base):
     message_class = Column(String(30), default="TRANSACTIONAL", nullable=False)
     subject = Column(String(255), nullable=True)
     content = Column(Text, nullable=False)
-    status = Column(String(30), default="PENDING", nullable=False, index=True)  # PENDING, SENT, DELIVERED, FAILED, CANCELLED
+    # C13 lifecycle (notifications/lifecycle.py): QUEUED, PROCESSING, SENT, DELIVERED, READ, FAILED,
+    # BOUNCED, SIMULATED, CANCELLED. DELIVERED/READ/BOUNCED only ever come from a verified provider callback.
+    status = Column(String(30), default="QUEUED", nullable=False, index=True)
     error_reason = Column(Text, nullable=True)
     retry_count = Column(Integer, default=0, nullable=False)
     metadata_json = Column(JSON().with_variant(JSONB, "postgresql"), default=dict, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     sent_at = Column(DateTime(timezone=True), nullable=True)
+    # C13 (migration 028): provider receipt and callback-driven timestamps.
+    outbox_event_id = Column(String(36), nullable=True, index=True)
+    provider_name = Column(String(40), nullable=True)
+    provider_message_id = Column(String(255), nullable=True, index=True)
+    provider_status = Column(String(40), nullable=True)
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+    failed_at = Column(DateTime(timezone=True), nullable=True)
 
     template = relationship("NotificationTemplate", back_populates="logs")
+
+
+class NotificationOptOut(Base):
+    """
+    C13 (migration 028): durable, tenant-scoped (RLS) suppression shared by every process.
+    scope MARKETING: STOP directives and email complaints - never blocks SECURITY/TRANSACTIONAL.
+    Independent of contacts, so an unknown sender's STOP is never attached to someone else.
+    """
+    __tablename__ = "notification_opt_outs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel_type = Column(String(30), nullable=False)
+    recipient_identifier = Column(String(255), nullable=False)
+    scope = Column(String(20), nullable=False, default="MARKETING")
+    reason = Column(String(40), nullable=False, default="STOP")  # STOP, COMPLAINT, HARD_BOUNCE, ADMIN
+    keyword = Column(String(40), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    __table_args__ = (UniqueConstraint("tenant_id", "channel_type", "recipient_identifier", "scope",
+                                       name="uq_notification_opt_out"),)
 
 
 class AutomationRule(Base):

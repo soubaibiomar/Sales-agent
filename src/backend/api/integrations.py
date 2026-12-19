@@ -142,26 +142,32 @@ async def retry_dead_letter_event(
 @router.post("/n8n/dispatch", response_model=Dict[str, Any])
 async def dispatch_n8n_event(
     event_type: str,
-    webhook_url: str,
     payload: Dict[str, Any],
+    webhook_url: Optional[str] = None,
     idempotency_key: Optional[str] = None,
     ctx: SecurityContext = Depends(require_permission("integrations:manage"))
 ):
     """
-    Dispatches an event to an external peripheral n8n webhook with cryptographic HMAC signature.
-    The signing secret comes from server configuration, never from the caller (F-10/F-33).
+    Dispatches an event to the configured peripheral n8n webhook with an HMAC signature (C13).
+    The signing secret and the destination come from server configuration, never from the
+    caller (F-10/F-33, SSRF); a caller-supplied webhook_url must equal the configured one.
     """
     import uuid
+    from fastapi import HTTPException
     from src.backend.core.config import settings
+    from src.backend.integrations.providers.base import ProviderError
     idemp = idempotency_key or str(uuid.uuid4())
-    result = await N8NIntegrationGateway.dispatch_event_to_n8n(
-        webhook_url=webhook_url,
-        secret_key=settings.n8n_webhook_secret,
-        event_type=event_type,
-        payload=payload,
-        idempotency_key=idemp
-    )
-    return result
+    try:
+        return await N8NIntegrationGateway.dispatch_event_to_n8n(
+            webhook_url=webhook_url,
+            secret_key=settings.n8n_webhook_secret,
+            event_type=event_type,
+            payload=payload,
+            idempotency_key=idemp
+        )
+    except ProviderError as exc:
+        code = 400 if exc.terminal else 503
+        raise HTTPException(status_code=code, detail=f"n8n dispatch not completed: {exc.reason}")
 
 
 from pydantic import BaseModel

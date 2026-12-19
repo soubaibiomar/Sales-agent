@@ -9,7 +9,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
+        # C13: a refused configuration must never echo raw values (credentials) into startup logs.
+        hide_input_in_errors=True,
     )
 
     # Server & Environment
@@ -158,6 +160,55 @@ class Settings(BaseSettings):
     # Peripheral n8n outbound signing secret.
     n8n_webhook_secret: str = "dev_n8n_webhook_secret_change_in_prod"
 
+    # ------------------------------------------------------------------ C13 external providers
+    # One mode per channel (see src/backend/integrations/providers/base.py, ProviderMode):
+    #   disabled  - nothing is sent; outbox events fail closed and dead-letter
+    #   simulator - in-process fake, development only; recorded as SIMULATED, never SENT
+    #   adapter   - the real HTTP/SMTP client against a configured endpoint (local wire lab), development only
+    #   sandbox   - the provider's own test environment: owner credentials + <channel>_owner_activated
+    #   live      - the production provider: owner credentials + <channel>_owner_activated
+    # Outside development only sandbox/live (or disabled) are accepted. Credentials are SecretStr:
+    # never logged, never serialized.
+    payment_provider_mode: str = "simulator"  # the historical behaviour: simulated sandbox intents
+    payment_api_base_url: str = "https://api.stripe.com"
+    payment_api_key: SecretStr = SecretStr("")
+    payment_owner_activated: bool = False
+    whatsapp_provider_mode: str = "disabled"
+    whatsapp_api_base_url: str = "https://graph.facebook.com"
+    whatsapp_api_version: str = "v21.0"
+    whatsapp_api_token: SecretStr = SecretStr("")
+    whatsapp_phone_number_id: str = ""
+    whatsapp_owner_activated: bool = False
+    sms_provider_mode: str = "disabled"
+    sms_api_base_url: str = "https://api.twilio.com"
+    twilio_account_sid: str = ""
+    twilio_auth_token: SecretStr = SecretStr("")
+    sms_from_number: str = ""
+    sms_owner_activated: bool = False
+    email_provider_mode: str = "disabled"
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_security: str = "starttls"  # starttls | ssl | none (none: local wire lab only)
+    smtp_from_address: str = ""
+    email_owner_activated: bool = False
+    n8n_provider_mode: str = "disabled"
+    n8n_webhook_url: str = ""
+    n8n_api_key: SecretStr = SecretStr("")
+    n8n_owner_activated: bool = False
+    # Shared outbound resilience policy (per provider client).
+    provider_connect_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    provider_read_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
+    provider_max_retries: int = Field(default=2, ge=0, le=5)
+    provider_retry_after_cap_seconds: float = Field(default=60.0, gt=0, le=3600)
+    provider_breaker_threshold: int = Field(default=3, ge=1)
+    provider_breaker_cooldown_seconds: float = Field(default=30.0, gt=0)
+    # Signed relay webhooks (email inbound / email delivery events): timestamp tolerance.
+    webhook_relay_tolerance_seconds: int = Field(default=300, ge=30, le=900)
+    # Public base URL the providers call back on (signature URLs behind a proxy, Twilio StatusCallback).
+    public_webhook_base_url: str = ""
+
     # Commercial-to-Academic MLOps integration bridge (Phase C01).
     # Empty by default -> fail closed (503) until explicitly configured.
     # mlops_tenant_keys format: "selia_tenant_id=academic_api_key,other_tenant=other_key"
@@ -198,6 +249,13 @@ class Settings(BaseSettings):
         Fails startup when any secret still equals its committed default, or when the
         database is SQLite (no Row-Level Security).
         """
+        invalid_modes = [
+            f"{ch}_provider_mode={getattr(self, f'{ch}_provider_mode')!r}"
+            for ch in PROVIDER_CHANNELS
+            if getattr(self, f"{ch}_provider_mode") not in PROVIDER_MODES
+        ]
+        if invalid_modes:
+            raise ValueError(f"Unknown provider mode: {', '.join(invalid_modes)} (expected one of {PROVIDER_MODES})")
         if self.is_development:
             return self
         problems = [
@@ -208,6 +266,7 @@ class Settings(BaseSettings):
             problems.append("metrics_token (set a random token of at least 24 characters)")
         if self.database_url.startswith("sqlite"):
             problems.append("database_url (SQLite has no Row-Level Security)")
+        problems.extend(provider_configuration_problems(self))
         if problems:
             raise ValueError(
                 f"Refusing to start in environment '{self.environment}': insecure default "
@@ -225,5 +284,50 @@ SECRET_FIELDS = (
     "payment_webhook_secret", "voice_session_secret", "n8n_webhook_secret", "quote_link_secret",
     "integration_secret_key", "carrier_webhook_secret",
 )
+
+# C13: provider channels and their modes (see Settings, "C13 external providers").
+PROVIDER_CHANNELS = ("payment", "whatsapp", "sms", "email", "n8n")
+PROVIDER_MODES = ("disabled", "simulator", "adapter", "sandbox", "live")
+# Credentials a channel needs in sandbox/live mode. Unlike SECRET_FIELDS these are checked only
+# when the channel is enabled, so a deployment without (say) SMS does not need Twilio secrets.
+PROVIDER_REQUIRED_FIELDS = {
+    "payment": ("payment_api_key", "payment_api_base_url"),
+    "whatsapp": ("whatsapp_api_token", "whatsapp_phone_number_id", "whatsapp_api_base_url"),
+    "sms": ("twilio_account_sid", "twilio_auth_token", "sms_from_number", "sms_api_base_url"),
+    "email": ("smtp_host", "smtp_username", "smtp_password", "smtp_from_address"),
+    "n8n": ("n8n_webhook_url", "n8n_api_key"),
+}
+_PLACEHOLDER_MARKERS = ("dev_placeholder", "change_in_prod", "<", "example.invalid")
+
+
+def _plain(value) -> str:
+    return value.get_secret_value() if isinstance(value, SecretStr) else str(value or "")
+
+
+def provider_configuration_problems(cfg: "Settings") -> List[str]:
+    """
+    C13 production guard. Outside development a channel must be disabled, or in sandbox/live
+    mode with owner activation, non-placeholder credentials and https endpoints. The simulator
+    and the local adapter wire lab are development-only. Messages name fields, never values.
+    """
+    problems: List[str] = []
+    for ch in PROVIDER_CHANNELS:
+        mode = getattr(cfg, f"{ch}_provider_mode")
+        if mode == "disabled":
+            continue
+        if mode in ("simulator", "adapter"):
+            problems.append(f"{ch}_provider_mode ({mode} is development-only; use sandbox, live or disabled)")
+            continue
+        if not getattr(cfg, f"{ch}_owner_activated"):
+            problems.append(f"{ch}_owner_activated (owner activation required for {mode} mode)")
+        for field in PROVIDER_REQUIRED_FIELDS[ch]:
+            value = _plain(getattr(cfg, field)).strip()
+            if not value or any(m in value for m in _PLACEHOLDER_MARKERS):
+                problems.append(f"{field} (missing or placeholder for {ch} {mode} mode)")
+            elif field.endswith(("_base_url", "_webhook_url")) and not value.startswith("https://"):
+                problems.append(f"{field} (https required for {ch} {mode} mode)")
+        if ch == "email" and cfg.smtp_security not in ("starttls", "ssl"):
+            problems.append("smtp_security (starttls or ssl required outside development)")
+    return problems
 
 settings = Settings()

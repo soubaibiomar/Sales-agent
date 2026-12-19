@@ -4,6 +4,12 @@ Handles Payment Intent Lifecycle, Cryptographic Webhook HMAC Signatures,
 Payment Deduplication, Independent Reconciliation, and Safe Refund Authorization.
 (Controls 31, 32, 48, 57, 58, 59; SAI-07, SAI-08)
 Step 05: Sprint 3 - Transact
+
+C13: the provider side goes through a PaymentGateway (integrations/providers/payments.py) chosen
+by settings.payment_provider_mode. In simulator mode the historical sandbox behaviour is kept
+(pi_test_ intents, tok_sandbox_* confirmation). In adapter/sandbox/live mode intents and refunds
+are created at the provider over HTTP with idempotency keys and timeout reconciliation, the
+sandbox confirm endpoint is refused, and paid state comes ONLY from the signed webhook.
 """
 import hmac
 import hashlib
@@ -42,6 +48,12 @@ class PaymentFailedError(PaymentError):
     pass
 
 
+class PaymentProviderError(PaymentError):
+    def __init__(self, reason: str, retryable: bool = False):
+        super().__init__(reason)
+        self.retryable = retryable
+
+
 class RefundExceedsPaidAmountError(PaymentError):
     pass
 
@@ -51,9 +63,25 @@ class UnauthorizedRefundError(PaymentError):
 
 
 class PaymentService:
-    def __init__(self, db: AsyncSession, order_service: Optional[OrderService] = None):
+    def __init__(self, db: AsyncSession, order_service: Optional[OrderService] = None, gateway=None):
         self.db = db
         self.order_service = order_service or OrderService(db)
+        if gateway is None:
+            from src.backend.integrations.providers.registry import get_provider_registry
+            gateway = get_provider_registry().payment
+        self.gateway = gateway
+
+    @property
+    def _networked(self) -> bool:
+        return bool(getattr(self.gateway, "networked", False))
+
+    async def _provider_call(self, coro):
+        """Provider errors surface as PaymentError with a safe reason (no secrets, no bodies)."""
+        from src.backend.integrations.providers.base import ProviderError
+        try:
+            return await coro
+        except ProviderError as exc:
+            raise PaymentProviderError(exc.reason, retryable=exc.retryable or exc.ambiguous) from None
 
     @staticmethod
     def verify_webhook_signature(
@@ -108,10 +136,28 @@ class PaymentService:
         if order.status not in ("PENDING_PAYMENT", "PAYMENT_AUTHORIZED"):
             raise PaymentError(f"Cannot create payment intent for order in status {order.status}")
 
-        provider_intent_id = f"pi_test_{uuid.uuid4().hex[:16]}"
-        client_secret = f"{provider_intent_id}_secret_{uuid.uuid4().hex[:8]}"
+        local_id = str(uuid.uuid4())
+        meta = dict(metadata or {})
+        if self._networked:
+            # Real provider call: integer minor units + ISO 4217, Idempotency-Key, and an
+            # ambiguous timeout is reconciled at the provider (lookup by selia_ref) before retry.
+            gw = await self._provider_call(self.gateway.create_intent(
+                amount_minor=int(order.grand_total_cents), currency=order.currency, selia_ref=local_id,
+                idempotency_key=f"pi-{idempotency_key or local_id}"))
+            provider_intent_id, client_secret, initial_status = gw.provider_intent_id, gw.client_secret, gw.status
+            if initial_status == "SUCCEEDED":
+                initial_status = "PROCESSING"  # paid state is only ever taken from the signed webhook
+            meta["provider"] = {"name": self.gateway.name, "mode": self.gateway.mode, "attempts": gw.attempts,
+                                "reconciled": gw.reconciled, "latency_ms": round(gw.latency_ms, 2)}
+        elif getattr(self.gateway, "mode", "simulator") == "simulator":
+            provider_intent_id = f"pi_test_{uuid.uuid4().hex[:16]}"
+            client_secret = f"{provider_intent_id}_secret_{uuid.uuid4().hex[:8]}"
+            initial_status = "REQUIRES_PAYMENT_METHOD"
+        else:
+            raise PaymentProviderError("payment provider disabled")
 
         intent = PaymentIntent(
+            id=local_id,
             tenant_id=tenant_id,
             order_id=order.id,
             provider=provider.upper(),
@@ -119,9 +165,9 @@ class PaymentService:
             client_secret=client_secret,
             amount_cents=order.grand_total_cents,
             currency=order.currency,
-            status="REQUIRES_PAYMENT_METHOD",
+            status=initial_status,
             idempotency_key=idempotency_key,
-            metadata_json=json.dumps(metadata or {})
+            metadata_json=json.dumps(meta)
         )
         self.db.add(intent)
         await self.db.flush()
@@ -135,6 +181,11 @@ class PaymentService:
         payment_method_type: str = "CARD",
         idempotency_key: Optional[str] = None
     ) -> PaymentTransaction:
+        if self._networked:
+            # With a real provider the card is confirmed client-side (provider SDK) and the
+            # paid transition comes only from the signed webhook - never from this endpoint.
+            raise PaymentError("Direct confirmation is only available with the payment simulator; "
+                               "the provider webhook confirms payment")
         # Lock intent
         stmt = select(PaymentIntent).where(
             and_(PaymentIntent.id == intent_id, PaymentIntent.tenant_id == tenant_id)
@@ -274,8 +325,11 @@ class PaymentService:
         self.db.add(raw_event)
 
         # 3. Handle Event Types
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        data_object = data.get("object") if isinstance(data.get("object"), dict) else {}
         if event_type == "payment_intent.succeeded":
-            provider_intent_id = payload.get("provider_intent_id") or payload.get("data", {}).get("id")
+            provider_intent_id = (payload.get("provider_intent_id") or data_object.get("id")
+                                  or data.get("id"))
             stmt = select(PaymentIntent).where(
                 and_(
                     PaymentIntent.tenant_id == tenant_id,
@@ -325,7 +379,8 @@ class PaymentService:
                 )
 
         elif event_type == "payment_intent.payment_failed":
-            provider_intent_id = payload.get("provider_intent_id") or payload.get("data", {}).get("id")
+            provider_intent_id = (payload.get("provider_intent_id") or data_object.get("id")
+                                  or data.get("id"))
             stmt = select(PaymentIntent).where(
                 and_(
                     PaymentIntent.tenant_id == tenant_id,
@@ -334,8 +389,29 @@ class PaymentService:
             ).with_for_update()
             res = await self.db.execute(stmt)
             intent = res.scalar_one_or_none()
-            if intent:
+            if intent and intent.status != "SUCCEEDED":
+                # A late failure never downgrades a captured payment.
                 intent.status = "FAILED"
+
+        elif event_type in ("charge.refunded", "refund.updated", "refund.succeeded"):
+            # C13: provider confirmation of a refund created by approve_and_process_refund.
+            if event_type == "charge.refunded":
+                refunds = ((data_object.get("refunds") or {}).get("data") or [])
+            else:
+                refunds = [data_object]
+            for r in refunds:
+                if str(r.get("status", "")) != "succeeded" or not r.get("id"):
+                    continue
+                refund = (await self.db.execute(select(RefundRequest).where(and_(
+                    RefundRequest.tenant_id == tenant_id,
+                    RefundRequest.provider_refund_id == str(r["id"]),
+                )).with_for_update())).scalar_one_or_none()
+                if refund is None or refund.status != "PROCESSING":
+                    continue
+                if r.get("amount") is not None and int(r["amount"]) != int(refund.amount_cents):
+                    raise PaymentError("Webhook refund amount does not match the refund request")
+                await self._finalize_refund(tenant_id, refund, refund.approved_by_user_id or "provider_webhook",
+                                            str(r["id"]), raw_response_json=raw_payload_str)
 
         await self.db.flush()
         return {"status": "processed", "event_id": event_id, "event_type": event_type}
@@ -405,7 +481,7 @@ class PaymentService:
 
     async def _committed_refund_cents(
         self, tenant_id: str, order_id: str,
-        statuses: tuple = ("REQUESTED", "APPROVED", "COMPLETED")
+        statuses: tuple = ("REQUESTED", "APPROVED", "PROCESSING", "COMPLETED")
     ) -> int:
         from sqlalchemy import func
         total = (await self.db.execute(
@@ -447,18 +523,64 @@ class PaymentService:
         order_lock = (await self.db.execute(
             select(SalesOrder).where(SalesOrder.id == refund.order_id, SalesOrder.tenant_id == tenant_id).with_for_update()
         )).scalar_one()
-        completed = await self._committed_refund_cents(tenant_id, refund.order_id, statuses=("COMPLETED",))
+        # PROCESSING refunds (provider accepted, confirmation pending) count against the ceiling too.
+        completed = await self._committed_refund_cents(tenant_id, refund.order_id, statuses=("PROCESSING", "COMPLETED"))
         if completed + refund.amount_cents > order_lock.grand_total_cents:
             raise RefundExceedsPaidAmountError(
                 f"Approving would refund {completed + refund.amount_cents} cents, "
                 f"exceeding order total {order_lock.grand_total_cents} cents"
             )
-
-        # NOTE: no payment provider is integrated; the provider refund id below is still
-        # simulated. A real provider refund call must happen before COMPLETED in production.
-        provider_refund_id = f"re_{uuid.uuid4().hex[:16]}"
-        refund.status = "COMPLETED"
         refund.approved_by_user_id = approved_by_user_id
+
+        if not self._networked:
+            if getattr(self.gateway, "mode", "simulator") != "simulator":
+                raise PaymentProviderError("payment provider disabled")
+            # Simulator: the provider refund id is generated locally (development only).
+            provider_refund_id = f"re_{uuid.uuid4().hex[:16]}"
+            return await self._finalize_refund(
+                tenant_id, refund, approved_by_user_id, provider_refund_id,
+                raw_response_json=f'{{"refund_id": "{provider_refund_id}", "status": "succeeded", "simulated": true}}')
+
+        # C13: the refund is created at the provider BEFORE anything is marked COMPLETED.
+        intent = None
+        if refund.payment_intent_id:
+            intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one_or_none()
+        if intent is None:
+            intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                PaymentIntent.order_id == refund.order_id, PaymentIntent.tenant_id == tenant_id,
+                PaymentIntent.status == "SUCCEEDED")))).scalars().first()
+        if intent is None:
+            raise PaymentError("No captured payment intent to refund at the provider")
+        refund.payment_intent_id = intent.id
+        gw = await self._provider_call(self.gateway.create_refund(
+            provider_intent_id=intent.provider_intent_id, amount_minor=int(refund.amount_cents),
+            currency=refund.currency, selia_ref=refund.id, idempotency_key=f"refund-{refund.id}"))
+        refund.provider_refund_id = gw.provider_refund_id
+        if gw.status == "succeeded":
+            return await self._finalize_refund(tenant_id, refund, approved_by_user_id, gw.provider_refund_id,
+                                               raw_response_json=json.dumps({"refund_id": gw.provider_refund_id,
+                                                                             "status": gw.status,
+                                                                             "reconciled": gw.reconciled}))
+        if gw.status in ("failed", "canceled"):
+            refund.status = "FAILED"
+            await self.db.flush()
+            raise PaymentProviderError(f"provider refund {gw.status}")
+        # pending: the signed charge.refunded / refund.updated webhook completes it.
+        refund.status = "PROCESSING"
+        self.db.add(AuditEvent(
+            id=str(uuid.uuid4()), tenant_id=tenant_id, actor_id=approved_by_user_id,
+            event_type="REFUND_SUBMITTED", resource_type="REFUND_REQUEST", resource_id=refund.id,
+            action="REFUND", status="PENDING",
+            payload_json=json.dumps({"amount_cents": refund.amount_cents, "provider_refund_id": gw.provider_refund_id})))
+        await self.db.flush()
+        return refund
+
+    async def _finalize_refund(self, tenant_id: str, refund: RefundRequest, approved_by_user_id: str,
+                               provider_refund_id: str, raw_response_json: str) -> RefundRequest:
+        """Marks a refund COMPLETED with its ledger transaction, order status and audit event."""
+        completed = await self._committed_refund_cents(tenant_id, refund.order_id, statuses=("COMPLETED",))
+        refund.status = "COMPLETED"
         refund.provider_refund_id = provider_refund_id
 
         # Record refund transaction
@@ -472,7 +594,7 @@ class PaymentService:
             provider_transaction_id=provider_refund_id,
             payment_method_type="REFUND",
             status="SUCCESS",
-            raw_response_json=f'{{"refund_id": "{provider_refund_id}", "status": "succeeded"}}'
+            raw_response_json=raw_response_json
         )
         self.db.add(tx)
 
@@ -499,7 +621,7 @@ class PaymentService:
             resource_id=refund.id,
             action="REFUND",
             status="SUCCESS",
-            payload_json=f'{{"amount_cents": {refund.amount_cents}, "provider_refund_id": "{provider_refund_id}"}}'
+            payload_json=json.dumps({"amount_cents": refund.amount_cents, "provider_refund_id": provider_refund_id})
         )
         self.db.add(audit)
         await self.db.flush()

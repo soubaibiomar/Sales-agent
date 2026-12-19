@@ -107,6 +107,14 @@ async def lifespan(_app: FastAPI):
         if not settings.is_development:
             raise RuntimeError(f"cannot load RS256 signing keys: {exc}") from exc
         logger.warning(f"signing keys not loaded from the database ({exc}); development ephemeral key in use")
+    # C13: out-of-band caller OTP over the configured SMS provider; without an enabled
+    # (non-simulator) SMS provider the fail-closed default stays registered.
+    try:
+        from src.backend.integrations.providers.registry import register_configured_otp_delivery
+        if register_configured_otp_delivery():
+            logger.info("caller OTP delivery: SMS provider registered")
+    except Exception as exc:  # noqa: BLE001 - a misconfigured provider must not take the API down
+        logger.error(f"caller OTP delivery not registered ({type(exc).__name__}); verification stays fail-closed")
     stop = _asyncio.Event()
     refresher = _asyncio.create_task(refresh_loop(stop))
     audiosocket_server = None

@@ -102,13 +102,22 @@ def test_whatsapp_parse_media_attachment():
     assert att["is_safe"] is True
 
 def test_email_signature_and_xss_sanitization():
+    # C13: the relay is authenticated with a timestamped HMAC-SHA256, not a plain Bearer token.
+    import time
+    from src.backend.integrations.providers.webhook_auth import sign_relay
     adapter = EmailAdapter()
     secret = "email_secret_token_abc"
-    headers = {"Authorization": "Bearer email_secret_token_abc"}
-    assert adapter.verify_webhook_signature(headers, b"", secret) is True
+    body = b'{"message_id": "m1"}'
+    ts = int(time.time())
+    headers = {"X-Selia-Timestamp": str(ts), "X-Selia-Signature": sign_relay(secret, body, ts)}
+    assert adapter.verify_webhook_signature(headers, body, secret) is True
 
-    # Bad token
-    assert adapter.verify_webhook_signature({"Authorization": "Bearer wrong"}, b"", secret) is False
+    # The old shared Bearer token is no longer accepted, nor a wrong secret, a tampered body or a stale timestamp
+    assert adapter.verify_webhook_signature({"Authorization": f"Bearer {secret}"}, body, secret) is False
+    assert adapter.verify_webhook_signature(headers, body, "wrong") is False
+    assert adapter.verify_webhook_signature(headers, body + b" ", secret) is False
+    stale = {"X-Selia-Timestamp": str(ts - 3600), "X-Selia-Signature": sign_relay(secret, body, ts - 3600)}
+    assert adapter.verify_webhook_signature(stale, body, secret) is False
 
     # XSS sanitization
     raw_html = "Hello <script>alert('XSS')</script><b>World</b> <style>body{color:red;}</style>"

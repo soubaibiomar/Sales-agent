@@ -10,10 +10,12 @@ periodic durable jobs, per tenant, under Row-Level Security:
   * reservation expiry - InventoryService.expire_stale_reservations (row locks);
   * data retention   - purge expired recordings/transcripts and voice security state.
 
-Channel delivery: no WhatsApp/email/SMS provider is integrated yet. The default dispatcher
-therefore reports failure, so events retry and dead-letter instead of being marked
-DELIVERED without anything being sent. Register a real dispatcher with
-`PlatformWorker(dispatcher=...)` when a provider exists.
+Channel delivery (C13): the default dispatcher is the provider registry's
+OutboxChannelDispatcher (integrations/providers/registry.py). Each channel follows its configured
+mode: a disabled channel still fails closed (events retry, then dead-letter - nothing is reported
+as sent), a simulator records SIMULATED, and adapter/sandbox/live channels send through the real
+HTTP/SMTP client and record the provider receipt. A custom dispatcher can still be injected with
+`PlatformWorker(dispatcher=...)`.
 
 Run:  python -m src.backend.worker            (loop)
       python -m src.backend.worker --once     (single cycle, e.g. cron / tests)
@@ -34,7 +36,7 @@ from src.backend.models.entities import OutboxEvent, Tenant
 
 logger = logging.getLogger("SalesAI.Worker")
 
-Dispatcher = Callable[[OutboxEvent], Awaitable[bool]]
+Dispatcher = Callable[[OutboxEvent], Awaitable[object]]  # bool (legacy) or ProviderReceipt
 
 
 async def unconfigured_channel_dispatcher(event: OutboxEvent) -> bool:
@@ -46,7 +48,10 @@ class PlatformWorker:
     def __init__(self, session_factory=None, dispatcher: Optional[Dispatcher] = None,
                  poll_interval_seconds: float = 5.0, worker_id: Optional[str] = None):
         self.session_factory = session_factory or AsyncSessionLocal
-        self.dispatcher = dispatcher or unconfigured_channel_dispatcher
+        if dispatcher is None:
+            from src.backend.integrations.providers.registry import OutboxChannelDispatcher, get_provider_registry
+            dispatcher = OutboxChannelDispatcher(get_provider_registry())
+        self.dispatcher = dispatcher
         self.poll_interval = poll_interval_seconds
         self.worker_id = worker_id or f"platform_worker_{uuid.uuid4().hex[:8]}"
         self.recording_store = None  # default S3 store, created lazily by the retention service

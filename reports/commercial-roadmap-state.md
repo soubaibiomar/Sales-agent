@@ -23,7 +23,7 @@
 | **C10** | Cross-Platform Mobile Applications (Capacitor Android/iOS) | **PARTIAL (Rebuilt Android APK `PASS`; Android Runtime `NOT TESTED`; iOS `BLOCKED`)** | Rebuilt **`app-debug.apk`** from current AudioWorklet + MFA/Voice WebSocket source in `38.1 s` (`4,150,710` bytes, SHA-256 `5438049D3A2A138EA7955C746CC96BA760847ABAE75395D09841FC2446200357`, `ma.selia.commercial`, `pcm-worklet.js` verified inside `assets/public/`). `adb devices` = 0 and no AVD installed (runtime `NOT TESTED`). |
 | **C11** | Cross-Platform Desktop Applications (Tauri Windows/macOS/Linux) | **PARTIAL (Release `.exe`, NSIS Install/Launch/Uninstall, Credential Manager & Backend Voice WS `PASS`; Interactive WebView2 GUI `PARTIAL`; macOS `BLOCKED`)** | Verified real NSIS silent install -> launch (`%LOCALAPPDATA%\Selia\selia-desktop.exe`, `NSIS_APP_ALIVE=True`) -> clean uninstall (`UNINSTALLED_CLEAN=True`), live Windows Credential Manager (`2/2 PASS`), and exact `4401` backend Voice WebSocket integration (`c11_native_voice_ws_e2e.json`). Added `apps/desktop/Dockerfile.linux-build` and unified 12-module blueprint (`reports/c08-c11-shared-product-architecture.md`). |
 | **C12** | Commercial Predictive Intelligence | **PASS (Local Lab)** / real conversion impact **NOT TESTED** | Tenant-governed, RLS-isolated training, gating, promotion and explainable serving on the isolated commercial stack; verified live on a disposable fixture (2026-12-19, uncommitted). |
-| **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PLANNED** | Distinguish simulated vs adapter vs sandbox vs live; preserve webhook auth and idempotency. |
+| **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PASS (Local Wire Lab)** / Meta WABA, SMS aggregator, Stripe/CMI, SPF/DKIM domain **BLOCKED (owner)** | Five adapters (Stripe-shaped payments, WhatsApp Cloud, Twilio-shaped SMS + voice OTP, SMTP, signed n8n) wire-verified on local sockets with dev PostgreSQL; four defects fixed (fake DELIVERED, Bearer/SPF-DKIM email auth, salted dedup hash, in-memory opt-outs); migration 028 (`c13_external_providers_wire_live.json`, 2026-12-19, uncommitted). Telephony trunk stays under C06. |
 | **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PLANNED** | Load/stress/soak, query plans, pgvector HNSW evaluation, dependency outage, backup/restore drills. |
 | **C15** | Local Production Qualification | **PLANNED** | Full local CI/CD pipeline (`21/21` stages) on combined commercial + academic candidate. |
 
@@ -134,6 +134,17 @@ container rejects; the C12 tenant path does not use them.
 
 ---
 
+## C13 — External Providers (2026-12-19, uncommitted, owner review pending)
+
+Full report: `reports/c13-external-providers.md`. Each outbound channel goes through a typed provider (mode
+`disabled | simulator | adapter | sandbox | live`, owner activation flag, production fail-closed validator) and returns a
+receipt; notifications move `QUEUED → PROCESSING → SENT/FAILED → DELIVERED/READ/BOUNCED` and only signed provider
+callbacks set the delivery states. `python -m scripts.c13.live_external_providers_wire`: **14/14 PASS** over real local
+HTTP/SMTP sockets and dev PostgreSQL (RLS), 0 rows, 0 Redis keys and 0 listening ports left. Migration 028 up → down → up:
+`cycle_ok: true`. Live provider accounts: **BLOCKED (owner)**.
+
+---
+
 ## Verification Summary (Current Candidate)
 
 - **Academic MLOps Suite (`mlops/.venv/Scripts/python.exe -m pytest tests/ -q`):** **16/16 PASSED** (`184.18 s`).
@@ -159,3 +170,4 @@ container rejects; the C12 tenant path does not use them.
 6. **Academic environment protection:** `feat/academic-mlops-devops` (`aa3d4a1`), its Docker volumes, `kind` cluster `selia-mlops-lab`, and unrelated `maintidoc-*` containers were left completely untouched.
 7. **C04/C14 reliability (open):** the AudioSocket bridge has no bounded per-turn timeout — one Arabic local-Qwen reply took 52.6 s with 0.8 GB free host RAM; a per-turn deadline with a spoken fallback is required before C14.
 8. **C12 follow-ups (open):** post-deployment outcome tracking to measure real conversion lift; the forecast backtest has no promotable model yet (Holt lost to naive persistence on the fixture); legacy bridge churn / forecast payload mismatch.
+9. **C13 follow-ups (open):** owner sandbox accounts (Meta WABA + templates, SMS aggregator + sender id, Stripe test keys / CMI merchant test, SPF/DKIM/DMARC domain) for the sandbox tier; the local production stack env must set `PAYMENT_PROVIDER_MODE=disabled` or an activated sandbox before C15; full payment lifecycle (`CREATED → … → SETTLED`) is PARTIAL.

@@ -2,12 +2,12 @@
   "task": "BACKEND_VOICE_WEBSOCKET_INTEGRATION",
   "classification": "BACKEND_INTEGRATION_ONLY (NOT native WebView2 GUI or Android device runtime)",
   "status": "PASS",
-  "session_id": "voice_bccb28e47caa4583",
+  "session_id": "voice_b0f67e481f574f44",
   "invalid_token_close_code": 4401,
   "disclosure_received": true,
-  "pcm16_bytes_sent": 80588,
+  "pcm16_bytes_sent": 82446,
   "user_transcript": "Bonjour, quel est le prix du panneau solaire ?",
   "agent_response": "Voici les produits disponibles dans notre catalogue : Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
-  "tts_wav_bytes_received": 332182,
+  "tts_wav_bytes_received": 338498,
   "barge_in_confirmed": true
 }
