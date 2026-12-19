@@ -165,6 +165,10 @@ class Settings(BaseSettings):
     mlops_tenant_keys: str = ""
     mlops_admin_api_key: str = ""
     mlops_request_timeout_seconds: float = Field(default=15.0, ge=1.0, le=60.0)
+    # C12: per-tenant keys for the commercial /commercial/* routes are HMAC-derived from this secret
+    # (shared only with the isolated commercial stack). Empty -> tenant-scoped ML fails closed (503).
+    commercial_ml_tenant_key_secret: str = ""
+    commercial_ml_train_timeout_seconds: float = Field(default=180.0, ge=10.0, le=900.0)
     # SSI-06: periodic post-call recovery for calls whose end event never arrived (0 disables)
     post_call_recovery_interval_seconds: float = Field(default=120.0, ge=0.0, le=3600.0)
     # Task 02: prevent commercial deployments from accidentally mutating the frozen

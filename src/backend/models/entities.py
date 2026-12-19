@@ -1941,3 +1941,54 @@ class TenantSalesPlaybookVersion(Base):
     created_by = Column(String(36), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     __table_args__ = (UniqueConstraint("tenant_id", "playbook_key", "version", name="uq_sales_playbook_version"),)
+
+
+class TenantMlGovernance(Base):
+    """C12 (migration 027): per-tenant commercial ML opt-in and eligibility floors. Fails closed: training is
+    off until an authorised admin records consent; thresholds can be raised above the platform floors, never lowered."""
+    __tablename__ = "tenant_ml_governance"
+
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    ml_training_authorized = Column(Boolean, nullable=False, default=False)
+    authorized_by = Column(String(36), nullable=True)
+    authorized_at = Column(DateTime(timezone=True), nullable=True)
+    consent_version = Column(String(40), nullable=True)
+    min_lead_closed = Column(Integer, nullable=False, default=30)
+    min_lead_class_count = Column(Integer, nullable=False, default=5)
+    min_churn_accounts = Column(Integer, nullable=False, default=25)
+    min_churn_observed_days = Column(Integer, nullable=False, default=60)
+    min_churn_class_count = Column(Integer, nullable=False, default=5)
+    min_forecast_sales_days = Column(Integer, nullable=False, default=14)
+    min_roc_auc = Column(Numeric(4, 3), nullable=False, default=0.600)
+    updated_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class CommercialMlRun(Base):
+    """C12 (migration 027): append-only training / promotion / rollback log. Lifecycle events are new rows that
+    point at the trained run through `parent_run_id`; the application role has no UPDATE/DELETE grant."""
+    __tablename__ = "commercial_ml_runs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    model_family = Column(String(32), nullable=False)          # lead_scoring | churn | forecast_backtest
+    data_source = Column(String(32), nullable=False)           # tenant_historical | synthetic_bootstrap
+    parent_run_id = Column(String(36), nullable=True)
+    dataset_sha256 = Column(String(64), nullable=True)
+    feature_schema_sha256 = Column(String(64), nullable=True)
+    row_count = Column(Integer, nullable=True)
+    window_start = Column(DateTime(timezone=True), nullable=True)
+    window_end = Column(DateTime(timezone=True), nullable=True)
+    split_strategy = Column(String(16), nullable=False, default="temporal")
+    metrics_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict)
+    baseline_metrics_json = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict)
+    gate_passed = Column(Boolean, nullable=False, default=False)
+    gate_reasons = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list)
+    mlflow_run_id = Column(String(64), nullable=True)
+    mlflow_model_name = Column(String(200), nullable=True)
+    mlflow_model_version = Column(String(16), nullable=True)
+    status = Column(String(16), nullable=False)                # trained | rejected_gate | promoted | rolled_back
+    reason = Column(String(256), nullable=True)
+    triggered_by = Column(String(36), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

@@ -142,6 +142,72 @@ class ForecastingEngine:
             "beats_best_baseline": model_m["rmse"] < min(naive_m["rmse"], ma_m["rmse"]),
         }
 
+    @staticmethod
+    def _error_metrics(actual: List[float], predicted: List[float]) -> Dict[str, Optional[float]]:
+        """MAE, RMSE, sMAPE (%) and WAPE (%) over pooled out-of-sample points. sMAPE skips 0/0 pairs; WAPE is
+        undefined (None) when every actual value is zero."""
+        n = len(actual)
+        if not n:
+            return {"mae": None, "rmse": None, "smape_pct": None, "wape_pct": None, "points": 0}
+        err = [a - p for a, p in zip(actual, predicted)]
+        sm = [2 * abs(a - p) / (abs(a) + abs(p)) for a, p in zip(actual, predicted) if (abs(a) + abs(p)) > 0]
+        total = sum(abs(a) for a in actual)
+        return {
+            "mae": round(sum(abs(e) for e in err) / n, 2),
+            "rmse": round(math.sqrt(sum(e * e for e in err) / n), 2),
+            "smape_pct": round(sum(sm) / len(sm) * 100.0, 2) if sm else None,
+            "wape_pct": round(sum(abs(e) for e in err) / total * 100.0, 2) if total > 0 else None,
+            "points": n,
+        }
+
+    @classmethod
+    def walk_forward_backtest(
+        cls,
+        values: List[float],
+        horizon: int = 7,
+        folds: int = 8,
+        min_train: int = 14,
+        alpha: float = 0.35,
+        beta: float = 0.15,
+    ) -> Dict[str, Any]:
+        """
+        C12 rolling-origin (walk-forward) backtest. For each origin the model is fitted ONLY on the days before the
+        origin and forecasts the next `horizon` days; origins step back by `horizon` from the end of the series.
+        Baselines fitted on the same window: naive persistence (last observed day) and seasonal naive (same weekday
+        one week earlier). Metrics are pooled over all out-of-sample points; nothing is evaluated in-sample.
+        """
+        n = len(values)
+        origins = [n - horizon * k for k in range(1, folds + 1) if n - horizon * k >= min_train]
+        origins.sort()
+        if not origins:
+            return {"status": "INSUFFICIENT_HISTORY", "series_days": n, "required_days": min_train + horizon}
+        actual, model_p, naive_p, seasonal_p, fold_rows = [], [], [], [], []
+        for o in origins:
+            train, test = values[:o], values[o:o + horizon]
+            _, fc, _, _ = cls.holt_linear_exponential_smoothing(train, alpha=alpha, beta=beta, periods_ahead=len(test))
+            naive = [train[-1]] * len(test)
+            seasonal = [train[-7 + (h % 7)] if len(train) >= 7 else train[-1] for h in range(len(test))]
+            actual += test
+            model_p += list(fc)
+            naive_p += naive
+            seasonal_p += seasonal
+            fold_rows.append({"origin_index": o, "train_days": len(train), "test_days": len(test)})
+        model_m = cls._error_metrics(actual, model_p)
+        naive_m = cls._error_metrics(actual, naive_p)
+        seasonal_m = cls._error_metrics(actual, seasonal_p)
+        best = min((m["wape_pct"] for m in (naive_m, seasonal_m) if m["wape_pct"] is not None), default=None)
+        beats = model_m["wape_pct"] is not None and best is not None and model_m["wape_pct"] < best
+        return {
+            "status": "OK",
+            "method": f"walk-forward, {len(origins)} origin(s), horizon {horizon} d, Holt(alpha={alpha}, beta={beta})",
+            "series_days": n,
+            "folds": fold_rows,
+            "model_metrics": model_m,
+            "naive_persistence_metrics": naive_m,
+            "seasonal_naive_7_metrics": seasonal_m,
+            "beats_best_baseline_wape": bool(beats),
+        }
+
     @classmethod
     def generate_advisory_revenue_forecast(
         cls,

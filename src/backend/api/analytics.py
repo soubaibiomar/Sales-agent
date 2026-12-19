@@ -112,6 +112,7 @@ async def get_advisory_forecast(
         # Too little recent history to fit a trend: say so instead of extrapolating zeros or stale sales.
         return {
             "is_advisory": True, "status": "INSUFFICIENT_HISTORY", "currency": currency,
+            "provenance": "deterministic", "model_backtest": await _latest_backtest(db, ctx.tenant_id),
             "model_name": "Holt-Linear-Trend-v1.0",
             "disclaimer": "Advisory forecast only. Not an authoritative commercial or inventory state.",
             "sample_size_days": days_with_sales, "observation_window_days": FORECAST_WINDOW_DAYS,
@@ -126,7 +127,24 @@ async def get_advisory_forecast(
         window, periods_ahead=periods_ahead, currency=currency, as_of=today
     )
     forecast["status"] = "OK"
+    # C12 additive fields: this endpoint is a deterministic Holt smoother (no trained model); the latest tenant
+    # walk-forward backtest recorded by /mlops/commercial/train (forecast_backtest) is attached when one exists.
+    forecast["provenance"] = "deterministic"
+    forecast["model_backtest"] = await _latest_backtest(db, ctx.tenant_id)
     return forecast
+
+
+async def _latest_backtest(db: AsyncSession, tenant_id: str):
+    from src.backend.ml.service import latest_run
+    try:
+        async with db.begin_nested():
+            run = await latest_run(db, tenant_id, "forecast_backtest")
+    except Exception:  # noqa: BLE001 - run log absent (database without migration 027): report nothing, not an error
+        return None
+    if run is None:
+        return None
+    return {k: run[k] for k in ("run_id", "status", "gate_passed", "gate_reasons", "metrics", "baseline_metrics",
+                                "dataset_sha256", "mlflow_run_id", "created_at")}
 
 
 FORECAST_WINDOW_DAYS = 60

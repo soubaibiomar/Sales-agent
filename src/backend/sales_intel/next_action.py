@@ -12,9 +12,10 @@ Principles
     domain services and approval flows.
   * Every recommendation carries an explanation and the evidence it is derived from.
   * Contact permission and customer preferences are hard constraints, not score inputs.
-  * MLOps scores are attached as SECONDARY, labelled signals: the champion models are trained on
-    SYNTHETIC data, so their outputs are not presented as calibrated conversion probabilities and
-    never decide on their own whether an action is recommended.
+  * MLOps scores are attached as SECONDARY, labelled signals that never decide on their own whether an action is
+    recommended. The label follows the signal's real backing source (C12 `provenance`): `tenant_historical` only for
+    a promoted model trained on this tenant's own outcomes, `synthetic_bootstrap` for the synthetic champions,
+    `heuristic` for transparent rule points; a signal without provenance is treated as synthetic.
   * Priority is an ordinal rule rank (1 = most urgent), not a probability.
 """
 from __future__ import annotations
@@ -37,7 +38,23 @@ AUTHORIZATION = {
 OPEN_QUOTE = ("DRAFT", "PRICED", "PENDING_APPROVAL", "APPROVED", "ISSUED", "SENT")
 SYNTHETIC_NOTE = ("Predictive score from the commercial MLOps champion trained on SYNTHETIC data; not calibrated on "
                   "this tenant's outcomes and not a conversion probability. Secondary signal only.")
-ENGINE_VERSION = "bna-1.0.0"
+TENANT_HISTORICAL_NOTE = ("Predictive score from this tenant's promoted model, trained on its own historical outcomes and "
+                          "evaluated on a temporal hold-out; advisory, its impact on real conversion after deployment is "
+                          "not measured. Secondary signal only.")
+HEURISTIC_NOTE = ("Transparent heuristic score (rule points 0-100, not a probability): no tenant-trained model is "
+                  "promoted. Secondary signal only.")
+PROVENANCE_NOTES = {"tenant_historical": TENANT_HISTORICAL_NOTE, "synthetic_bootstrap": SYNTHETIC_NOTE,
+                    "heuristic": HEURISTIC_NOTE}
+ENGINE_VERSION = "bna-1.1.0"
+
+
+def provenance_of(signal: Optional[Dict[str, Any]]) -> str:
+    prov = (signal or {}).get("provenance")
+    return prov if prov in PROVENANCE_NOTES else "synthetic_bootstrap"
+
+
+def note_for(signal: Optional[Dict[str, Any]]) -> str:
+    return PROVENANCE_NOTES[provenance_of(signal)]
 
 
 def _utc() -> datetime:
@@ -208,10 +225,10 @@ def recommend(ctx: Dict[str, Any], predictions: Optional[Dict[str, Any]] = None,
     # 9. retention signal (existing customers, prediction available)
     churn = (predictions or {}).get("churn")
     if churn and churn.get("risk_band") == "HIGH" and follow_up_allowed("SCHEDULE_FOLLOW_UP", "retention follow-up"):
-        recs.append(_rec("SCHEDULE_FOLLOW_UP", 3, "Model indicates elevated churn risk for this account (synthetic-trained "
-                         "model; confirm with account history before acting).",
+        recs.append(_rec("SCHEDULE_FOLLOW_UP", 3, f"Model indicates elevated churn risk for this account ({provenance_of(churn)} "
+                         "signal; confirm with account history before acting).",
                          [{"source": "mlops_churn", "risk_band": churn.get("risk_band"), "model_version": churn.get("model_version"),
-                           "note": SYNTHETIC_NOTE}], details={"reason": "RETENTION"}))
+                           "provenance": provenance_of(churn), "note": note_for(churn)}], details={"reason": "RETENTION"}))
 
     if not recs:
         recs.append(_rec("NO_ACTION", 9, "No evidence supports an action now" + (" and contact is not permitted." if dnc else "."),
@@ -230,14 +247,21 @@ def _finish(lead, recs, blocked, predictions, now) -> Dict[str, Any]:
                    "Recommendations are not executed actions; each needs an authorised user."]
     signals = {}
     if predictions:
+        notes: List[str] = []
         for k, v in predictions.items():
             if v and not v.get("unavailable"):
-                signals[k] = {**{x: v.get(x) for x in ("win_probability", "risk_band", "churn_probability_30d",
-                                                     "predicted_daily_revenue_mad", "model_version", "dataset_origin")
-                                 if v.get(x) is not None}, "note": SYNTHETIC_NOTE}
+                drivers = ((v.get("explanation") or {}).get("drivers") or [])[:3]
+                signals[k] = {**{x: v.get(x) for x in ("win_probability", "heuristic_score", "risk_band", "churn_probability_30d",
+                                                     "churn_probability", "predicted_daily_revenue_mad", "model_name",
+                                                     "model_version", "mlflow_run_id", "dataset_sha256", "dataset_origin")
+                                 if v.get(x) is not None},
+                              "provenance": provenance_of(v), "top_drivers": drivers,
+                              "is_production_conversion_validated": False, "note": note_for(v)}
+                notes.append(note_for(v))
             elif v:
                 signals[k] = {"unavailable": True, "reason": v.get("reason")}
-        disclosures.append(SYNTHETIC_NOTE)
+        for n in dict.fromkeys(notes or [SYNTHETIC_NOTE]):
+            disclosures.append(n)
     return {"lead_id": lead.id, "engine_version": ENGINE_VERSION, "generated_at": now.isoformat(),
             "recommendations": ordered, "blocked_actions": blocked, "predictive_signals": signals,
             "disclosures": disclosures}

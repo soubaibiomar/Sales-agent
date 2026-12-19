@@ -11,19 +11,31 @@ server-side tenant resolution:
 - Administrative operations (drift simulation, model promotion, model rollback)
   require `ai:manage`, step-up MFA (`ctx.mfa_verified`), and a configured
   `settings.mlops_admin_api_key` (fail-closed 503 if unset).
+
+C12 (commercial predictive intelligence) adds tenant-governed training, a tenant-scoped registry and explainable
+inference on the isolated commercial stack (:8092 only, never :8090), see src/backend/ml/service.py:
+- every prediction carries `provenance` (tenant_historical | synthetic_bootstrap | heuristic | deterministic),
+  model/version/run/dataset fingerprint, an `explanation` and `is_production_conversion_validated: false`;
+- train / promote / rollback / governance changes need `ai:manage` + step-up MFA and are audited;
+- legacy synthetic routes keep their response keys and gain the additive provenance fields.
 """
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.auth_middleware import SecurityContext, get_security_context
 from src.backend.core.config import settings
+from src.backend.core.database import get_db_session
 from src.backend.core.policy_service import PolicyService
+from src.backend.ml import client as commercial_client
+from src.backend.ml import governance as ml_governance
+from src.backend.ml import service as ml_service
 
 logger = logging.getLogger("SalesAI.MLOpsBridge")
 
@@ -226,9 +238,15 @@ class ModelVersionActionRequest(BaseModel):
 @router.get("/overview")
 async def mlops_overview(
     ctx: SecurityContext = Depends(get_security_context),
+    db: AsyncSession = Depends(get_db_session),
 ):
     _require_mlops_read_access(ctx)
-    data = await _proxy_request("GET", "/overview", ctx)
+    if commercial_client.is_configured():
+        data = await ml_service.overview(db, ctx.tenant_id)
+    else:
+        data = await _proxy_request("GET", "/overview", ctx)
+        data.setdefault("provenance", "synthetic_bootstrap")
+        data.setdefault("is_production_conversion_validated", False)
     data["selia_authenticated_user"] = ctx.user_id
     data["selia_tenant_id"] = ctx.tenant_id
     return data
@@ -241,13 +259,14 @@ async def mlops_predict_lead(
     ctx: SecurityContext = Depends(get_security_context),
 ):
     _require_mlops_read_access(ctx)
-    return await _proxy_request(
+    data = await _proxy_request(
         "POST",
         "/predict",
         ctx,
         payload=body.model_dump(),
         idempotency_key=idempotency_key,
     )
+    return await _annotate_bootstrap(ctx, "lead_scoring", body.model_dump(exclude={"lead_id"}), data)
 
 
 @router.post("/predict/lead/by-id")
@@ -255,15 +274,20 @@ async def mlops_predict_lead_by_id(
     body: LeadByIdProxyRequest,
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     ctx: SecurityContext = Depends(get_security_context),
+    db: AsyncSession = Depends(get_db_session),
 ):
     _require_mlops_read_access(ctx)
-    return await _proxy_request(
+    if commercial_client.is_configured():
+        # C12: features are rebuilt from this tenant's CRM records under RLS; tenant champion or labelled heuristic.
+        return await ml_service.predict_lead(db, ctx.tenant_id, body.lead_id)
+    data = await _proxy_request(
         "POST",
         "/predict/by-lead",
         ctx,
         payload=body.model_dump(),
         idempotency_key=idempotency_key,
     )
+    return await _annotate_bootstrap(ctx, "lead_scoring", None, data)
 
 
 @router.post("/predict/forecast")
@@ -273,13 +297,14 @@ async def mlops_predict_forecast(
     ctx: SecurityContext = Depends(get_security_context),
 ):
     _require_mlops_read_access(ctx)
-    return await _proxy_request(
+    data = await _proxy_request(
         "POST",
         "/predict/forecast",
         ctx,
         payload=body.model_dump(),
         idempotency_key=idempotency_key,
     )
+    return await _annotate_bootstrap(ctx, "forecast", body.model_dump(), data)
 
 
 @router.post("/predict/churn")
@@ -289,13 +314,14 @@ async def mlops_predict_churn(
     ctx: SecurityContext = Depends(get_security_context),
 ):
     _require_mlops_read_access(ctx)
-    return await _proxy_request(
+    data = await _proxy_request(
         "POST",
         "/predict/churn",
         ctx,
         payload=body.model_dump(),
         idempotency_key=idempotency_key,
     )
+    return await _annotate_bootstrap(ctx, "churn", body.model_dump(exclude={"account_id"}), data)
 
 
 @router.get("/predictions")
@@ -347,3 +373,118 @@ async def mlops_rollback_model(
         payload={"target_version": str(body.version), "reason": body.reason},
         admin_key=admin_key,
     )
+
+
+# =============================================================================================== C12
+async def _annotate_bootstrap(ctx: SecurityContext, family: str, features: Optional[Dict[str, Any]],
+                              data: Dict[str, Any]) -> Dict[str, Any]:
+    """Additive provenance for the legacy synthetic champions (existing response keys are untouched)."""
+    data.update({"provenance": "synthetic_bootstrap", "is_production_conversion_validated": False,
+                 "dataset_sha256": None, "trained_at": None, "mlflow_run_id": data.get("mlflow_run_id")})
+    explanation: Dict[str, Any] = {"method": "unavailable", "drivers": []}
+    if features is None:
+        explanation["reason"] = "features resolved inside the legacy feature store; not returned for explanation"
+    elif not commercial_client.is_configured():
+        explanation["reason"] = "commercial explanation service not configured"
+    else:
+        try:
+            exp = await commercial_client.call("POST", f"/commercial/bootstrap/explain/{family}", ctx.tenant_id,
+                                               payload={"features": features})
+            explanation = {"method": exp.get("method"), "drivers": exp.get("drivers", [])}
+            data["mlflow_run_id"] = exp.get("mlflow_run_id")
+        except HTTPException as exc:
+            explanation["reason"] = f"explanation unavailable (HTTP {exc.status_code})"
+    data["explanation"] = explanation
+    return data
+
+
+def _require_ml_admin_identity(ctx: SecurityContext) -> None:
+    if not PolicyService.check_permission(ctx.roles, "ai:manage"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Commercial ML administration requires ai:manage permission.")
+    if not ctx.mfa_verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Commercial ML administration requires step-up MFA verification.")
+
+
+class MlGovernanceUpdateRequest(BaseModel):
+    ml_training_authorized: bool
+    consent_version: Optional[str] = Field(default=None, max_length=40)
+    thresholds: Dict[str, float] = Field(default_factory=dict)
+
+
+class CommercialTrainRequest(BaseModel):
+    model_family: Literal["lead_scoring", "churn", "forecast_backtest"]
+    regularization_c: float = 1.0
+
+
+class CommercialLifecycleRequest(BaseModel):
+    model_family: Literal["lead_scoring", "churn"]
+    version: Optional[int] = Field(default=None, ge=1)
+    reason: str = Field(default="Commercial admin action", min_length=3, max_length=256)
+
+
+class ChurnByAccountRequest(BaseModel):
+    account_id: str = Field(..., min_length=1, max_length=64)
+
+
+@router.get("/governance")
+async def ml_governance_get(ctx: SecurityContext = Depends(get_security_context),
+                            db: AsyncSession = Depends(get_db_session)):
+    _require_mlops_read_access(ctx)
+    return await ml_governance.get_policy(db, ctx.tenant_id)
+
+
+@router.put("/governance")
+async def ml_governance_put(body: MlGovernanceUpdateRequest, ctx: SecurityContext = Depends(get_security_context),
+                            db: AsyncSession = Depends(get_db_session)):
+    _require_ml_admin_identity(ctx)
+    try:
+        return await ml_governance.set_policy(db, ctx.tenant_id, ctx.user_id,
+                                              ml_training_authorized=body.ml_training_authorized,
+                                              consent_version=body.consent_version, thresholds=body.thresholds)
+    except ml_governance.GovernanceValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+
+
+@router.post("/commercial/train")
+async def commercial_train(body: CommercialTrainRequest, ctx: SecurityContext = Depends(get_security_context),
+                           db: AsyncSession = Depends(get_db_session)):
+    _require_ml_admin_identity(ctx)
+    return await ml_service.train(db, ctx.tenant_id, ctx.user_id, body.model_family, body.regularization_c)
+
+
+@router.get("/commercial/runs")
+async def commercial_runs(model_family: Optional[str] = Query(default=None), limit: int = Query(default=50, ge=1, le=200),
+                          ctx: SecurityContext = Depends(get_security_context), db: AsyncSession = Depends(get_db_session)):
+    _require_mlops_read_access(ctx)
+    return {"tenant_id": ctx.tenant_id, "items": await ml_service.list_runs(db, ctx.tenant_id, model_family, limit)}
+
+
+@router.post("/commercial/promote")
+async def commercial_promote(body: CommercialLifecycleRequest, ctx: SecurityContext = Depends(get_security_context),
+                             db: AsyncSession = Depends(get_db_session)):
+    _require_ml_admin_identity(ctx)
+    if body.version is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "version is required for promotion")
+    return await ml_service.promote(db, ctx.tenant_id, ctx.user_id, body.model_family, str(body.version), body.reason)
+
+
+@router.post("/commercial/rollback")
+async def commercial_rollback(body: CommercialLifecycleRequest, ctx: SecurityContext = Depends(get_security_context),
+                              db: AsyncSession = Depends(get_db_session)):
+    _require_ml_admin_identity(ctx)
+    return await ml_service.rollback(db, ctx.tenant_id, ctx.user_id, body.model_family,
+                                     None if body.version is None else str(body.version), body.reason)
+
+
+@router.get("/commercial/predictions")
+async def commercial_predictions(limit: int = Query(default=50, ge=1, le=200),
+                                 ctx: SecurityContext = Depends(get_security_context)):
+    _require_mlops_read_access(ctx)
+    return await commercial_client.call("GET", "/commercial/predictions", ctx.tenant_id, params={"limit": limit})
+
+
+@router.post("/predict/churn/by-account")
+async def mlops_predict_churn_by_account(body: ChurnByAccountRequest, ctx: SecurityContext = Depends(get_security_context),
+                                         db: AsyncSession = Depends(get_db_session)):
+    _require_mlops_read_access(ctx)
+    return await ml_service.predict_churn(db, ctx.tenant_id, body.account_id)

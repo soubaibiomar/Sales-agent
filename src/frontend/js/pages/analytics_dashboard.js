@@ -24,7 +24,7 @@
     if (typeof v !== 'number' || !Number.isFinite(v)) return { text: '—', label: 'Taux de gain non disponible : aucun devis décidé', note: 'aucun devis décidé' };
     return { text: pct(v), label: 'Taux de gain ' + pct(v), note: null };
   }
-  window.SeliaAnalytics = Object.freeze({ winRateView });
+  window.SeliaAnalytics = Object.freeze({ winRateView, provenanceNote: (p) => provenanceNote(p) });
 
   function range() {
     const v = $('rangeSelect').value, now = Date.now();
@@ -175,7 +175,15 @@
       ['ROC-AUC (test réservé)', c.test_roc_auc != null ? Number(c.test_roc_auc).toFixed(3) : '—'],
       ['Dérive des données', dr.overall_drift_alert ? 'alerte active' : (dr.custom_controls ? 'stable (PSI max ' + Number(dr.custom_controls.max_psi).toFixed(2) + ')' : '—')],
       ['Vérité terrain différée', de.accuracy != null ? pct(de.accuracy * 100) + ' sur ' + (de.labeled_count || 0) + ' cas' : 'en attente']
-    ].map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])), h('p.warning-band', { text: 'Modèles entraînés sur des données synthétiques : signaux indicatifs, jamais une décision.' })));
+    ].map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])), h('p.warning-band', { text: provenanceNote(r.data.provenance) })));
+  }
+
+  // C12: the banner follows the real backing source reported by the bridge (additive `provenance` field); a response
+  // without it comes from the legacy synthetic champions.
+  function provenanceNote(p) {
+    if (p === 'tenant_historical') return 'Modèle entraîné sur l’historique de votre entreprise (test sur période réservée) : signal indicatif, jamais une décision ; effet réel sur la conversion non mesuré.';
+    if (p === 'heuristic') return 'Aucun modèle entraîné sur vos données n’est promu : score heuristique transparent, pas une probabilité.';
+    return 'Modèles entraînés sur des données synthétiques : signaux indicatifs, jamais une décision.';
   }
 
   function renderAll() { renderStats(); renderForecast(); renderFunnel(); renderMonthly(); renderReps(); renderClients(); renderMlops(); }

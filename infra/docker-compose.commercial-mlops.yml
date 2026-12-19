@@ -5,8 +5,10 @@
 # - Dedicated Docker volumes: selia-comm-mlruns, selia-comm-mlops-state, selia-comm-mlops-feast
 # - Dedicated mandatory credentials (no shared keys with academic demo)
 #
-# Start only when commercial predictive serving is needed:
-#   docker compose -p selia-commercial-mlops -f infra/docker-compose.commercial-mlops.yml up -d
+# C12: the API runs selia-commercial-mlops-api:1.1.0, built FROM the academic image (never rebuilt or retagged):
+#   docker build -t selia-commercial-mlops-api:1.1.0 services/commercial-mlops
+# Start only when commercial predictive serving is needed (secrets from a git-ignored env file):
+#   docker compose -p selia-commercial-mlops --env-file .env.commercial-mlops -f infra/docker-compose.commercial-mlops.yml up -d
 name: selia-commercial-mlops
 
 services:
@@ -36,13 +38,15 @@ services:
     restart: unless-stopped
 
   commercial-mlops-api:
-    image: selia-mlops-api:1.0.0
+    image: selia-commercial-mlops-api:1.1.0
     container_name: selia-comm-mlops-api
     user: "0:0"
     environment:
       MLOPS_API_KEY: ${COMM_MLOPS_API_KEY:?Set COMM_MLOPS_API_KEY for isolated commercial serving}
       MLOPS_TENANT_API_KEYS: ${COMM_MLOPS_TENANT_API_KEYS:?Set COMM_MLOPS_TENANT_API_KEYS JSON map}
       MLOPS_ADMIN_API_KEY: ${COMM_MLOPS_ADMIN_API_KEY:?Set COMM_MLOPS_ADMIN_API_KEY for isolated commercial admin}
+      # C12: per-tenant keys for /commercial/* are HMAC-derived from this secret (shared with the Selia backend only)
+      COMM_ML_TENANT_KEY_SECRET: ${COMM_ML_TENANT_KEY_SECRET:?Set COMM_ML_TENANT_KEY_SECRET for tenant-scoped commercial ML}
       MLFLOW_TRACKING_URI: http://commercial-mlflow:5055
       MLOPS_PREDICTIONS_DB: /app/mlops/state/commercial_predictions.db
     volumes:

@@ -27,13 +27,20 @@ def _require(ctx: SecurityContext, perm: str) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"{perm} permission required.")
 
 
-def mlops_predictor(ctx: SecurityContext):
-    """Async lead-score predictor through the authenticated MLOps bridge (tenant key resolved server-side)."""
+def mlops_predictor(ctx: SecurityContext, db: AsyncSession | None = None):
+    """Async lead-score predictor. With the C12 commercial stack configured, the score comes from this tenant's
+    promoted champion (provenance tenant_historical) or a labelled heuristic, on features rebuilt from its CRM records
+    under RLS; otherwise from the legacy synthetic bridge. Tenant/key are always resolved server-side."""
     from src.backend.api.mlops_bridge import LeadPredictionProxyRequest, _proxy_request
+    from src.backend.ml import client as commercial_client, service as ml_service
 
     async def predict(features: Dict[str, Any]) -> Dict[str, Any]:
+        if db is not None and commercial_client.is_configured():
+            return await ml_service.predict_lead(db, ctx.tenant_id, features["lead_id"])
         body = LeadPredictionProxyRequest(**features)
-        return await _proxy_request("POST", "/predict", ctx, payload=body.model_dump())
+        out = await _proxy_request("POST", "/predict", ctx, payload=body.model_dump())
+        out.setdefault("provenance", "synthetic_bootstrap")
+        return out
     return predict
 
 
@@ -41,7 +48,7 @@ def mlops_predictor(ctx: SecurityContext):
 async def next_actions(lead_id: str, include_predictions: bool = Query(default=True),
                        ctx: SecurityContext = Depends(get_security_context), db: AsyncSession = Depends(get_db_session)):
     _require(ctx, "crm:read")
-    out = await BNA.generate(db, ctx.tenant_id, lead_id, predictor=mlops_predictor(ctx) if include_predictions else None)
+    out = await BNA.generate(db, ctx.tenant_id, lead_id, predictor=mlops_predictor(ctx, db) if include_predictions else None)
     if out is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found.")
     await db.commit()

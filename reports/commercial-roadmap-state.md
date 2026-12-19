@@ -22,7 +22,7 @@
 | **C09** | GSAP & Interactive AI Experience (Organic AI Sphere + Curved Mobile Tab Bar) | **PARTIAL (production sphere wired to real events; live mic and several states NOT TESTED in a browser)** | Production renderer `src/frontend/js/sphere_renderer.js` (C08 GLSL; WebGL2 → WebGL1 → Canvas 2D) behind `js/ai_sphere.js`, 11 states (offline, connecting + the 9 approved states). Driven only by real events: `POST /voice/sessions` (connecting), `SESSION_INITIALIZED` (idle with **"Micro indisponible : saisie texte"** when the mic is blocked, listening when granted), `VAD_SPEECH_START`/`STOP` (listening/transcribing), text turn and Copilot command (thinking), Copilot `confirm-action` after MFA (executing), reply audio `playing` (speaking), `BARGE_IN_*` (interrupted), handoff request success (handoff), socket error/close/`ERROR` frame (error); mic level only from an `AnalyserNode` on a granted microphone — no simulated source or timers (test-enforced). Calm states stop the render loop; hidden tab / offscreen pause it; `pagehide` releases the WebGL context (live: 1 created, 1 lost). **Live WebSocket run (PASS):** connecting → idle (mic blocked) → thinking → idle (real `TURN_COMPLETED`, 27.5 s on `qwen3.5:4b`) → offline; Copilot thinking → idle. **NOT TESTED:** live microphone audio (`listening` + VU meter), browser end-to-end `speaking` / `interrupted` / `handoff`. `executing` is unused on the customer page (the stream sends no tool events). |
 | **C10** | Cross-Platform Mobile Applications (Capacitor Android/iOS) | **PARTIAL (Rebuilt Android APK `PASS`; Android Runtime `NOT TESTED`; iOS `BLOCKED`)** | Rebuilt **`app-debug.apk`** from current AudioWorklet + MFA/Voice WebSocket source in `38.1 s` (`4,150,710` bytes, SHA-256 `5438049D3A2A138EA7955C746CC96BA760847ABAE75395D09841FC2446200357`, `ma.selia.commercial`, `pcm-worklet.js` verified inside `assets/public/`). `adb devices` = 0 and no AVD installed (runtime `NOT TESTED`). |
 | **C11** | Cross-Platform Desktop Applications (Tauri Windows/macOS/Linux) | **PARTIAL (Release `.exe`, NSIS Install/Launch/Uninstall, Credential Manager & Backend Voice WS `PASS`; Interactive WebView2 GUI `PARTIAL`; macOS `BLOCKED`)** | Verified real NSIS silent install -> launch (`%LOCALAPPDATA%\Selia\selia-desktop.exe`, `NSIS_APP_ALIVE=True`) -> clean uninstall (`UNINSTALLED_CLEAN=True`), live Windows Credential Manager (`2/2 PASS`), and exact `4401` backend Voice WebSocket integration (`c11_native_voice_ws_e2e.json`). Added `apps/desktop/Dockerfile.linux-build` and unified 12-module blueprint (`reports/c08-c11-shared-product-architecture.md`). |
-| **C12** | Commercial Predictive Intelligence | **PLANNED** | Controlled transition from synthetic academic models to authorized tenant historical data when available. |
+| **C12** | Commercial Predictive Intelligence | **PASS (Local Lab)** / real conversion impact **NOT TESTED** | Tenant-governed, RLS-isolated training, gating, promotion and explainable serving on the isolated commercial stack; verified live on a disposable fixture (2026-12-19, uncommitted). |
 | **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PLANNED** | Distinguish simulated vs adapter vs sandbox vs live; preserve webhook auth and idempotency. |
 | **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PLANNED** | Load/stress/soak, query plans, pgvector HNSW evaluation, dependency outage, backup/restore drills. |
 | **C15** | Local Production Qualification | **PLANNED** | Full local CI/CD pipeline (`21/21` stages) on combined commercial + academic candidate. |
@@ -103,6 +103,37 @@ with a fixed 60 ms lead. The SIP turn handler now binds the tenant RLS context b
 
 ---
 
+## C12 — Commercial Predictive Intelligence (2026-12-19, uncommitted, owner review pending)
+
+Training is off for every tenant until a `tenant_admin` with step-up MFA opts in (migration 027 `tenant_ml_governance`,
+FORCE RLS, consent version required, floors that can only be raised). Selia extracts the tenant's own leads / accounts /
+orders under RLS (the RLS GUC is verified before each extraction), builds point-in-time features with a temporal split,
+and sends only feature rows plus a SHA-256 fingerprint to the commercial API (`:8092`, image
+`selia-commercial-mlops-api:1.1.0` layered on the unchanged academic `1.0.0`). Models are registered per tenant in
+commercial MLflow (`:5055`) as `selia_tenant_<id>_<family>`; every run, rejection, promotion and rollback is an
+append-only `commercial_ml_runs` row plus an audit event. Tenant keys are HMAC-derived server-side, so no static key map.
+
+| Live check (`scripts/c12/live_commercial_ml.py`, `evidence/commercial/c12_commercial_predictive_intelligence_live.json`) | Result |
+|---|---|
+| Consent gate `403 TRAINING_NOT_AUTHORIZED`; `422 INSUFFICIENT_HISTORY` with observed vs required (3 families) | **PASS** |
+| Lead scoring v1 / v2 from PostgreSQL under RLS (temporal split, leaky columns excluded) | **PASS (Local Lab, fixture)** — test ROC-AUC 0.736 / 0.732 vs constant-prior baseline |
+| Quality-gate rejection recorded (run + MLflow version) and its promotion refused `409` | **PASS** |
+| Promote v2 → predict v2 → rollback → predict v1 → API container restart → champion v1 + history persisted | **PASS** |
+| Churn v1 (label windows end before the test snapshot) promoted and served | **PASS (Local Lab, fixture)** — ROC-AUC 0.922, recall@top-20 % 0.52 |
+| Forecast walk-forward backtest (8 origins × 7 d) vs naive / seasonal-naive | **Recorded, gate REJECTED** — Holt WAPE 70.9 % vs naive 63.6 % on the fixture; `/analytics/forecast` stays the deterministic smoother, labelled `deterministic` |
+| Provenance + exact coefficient explanations on lead / churn / overview / Best Next Action | **PASS** — `tenant_historical` only with a promoted tenant champion, else `heuristic` |
+| Cross-tenant: runs, promote, rollback, lead / account scoring, foreign key on the commercial API | **PASS** — 404 / 401 |
+| Commercial ↔ academic credentials | **PASS** — 401 both directions |
+| Academic `:8090` predictions (41 / 0) + champions before vs after | **PASS** — zero diff |
+| Commercial API stopped → `/mlops/overview` and predictions `503` (no substitution) | **PASS** |
+| Real customer conversion impact (post-deployment outcome tracking) | **NOT TESTED** — `is_production_conversion_validated: false` everywhere |
+
+Pre-existing, not changed: the legacy bridge `ForecastProxyRequest` / `ChurnProxyRequest` fields do not match the
+container's payloads, and the legacy Best Next Action feature dict sends `segment` "b2b"/"b2c", which the legacy
+container rejects; the C12 tenant path does not use them.
+
+---
+
 ## Verification Summary (Current Candidate)
 
 - **Academic MLOps Suite (`mlops/.venv/Scripts/python.exe -m pytest tests/ -q`):** **16/16 PASSED** (`184.18 s`).
@@ -127,3 +158,4 @@ with a fixed 60 ms lead. The SIP turn handler now binds the tenant RLS context b
 5. **Full-history gitleaks:** 8 pre-existing fixture findings need owner review before an ignore entry is added.
 6. **Academic environment protection:** `feat/academic-mlops-devops` (`aa3d4a1`), its Docker volumes, `kind` cluster `selia-mlops-lab`, and unrelated `maintidoc-*` containers were left completely untouched.
 7. **C04/C14 reliability (open):** the AudioSocket bridge has no bounded per-turn timeout — one Arabic local-Qwen reply took 52.6 s with 0.8 GB free host RAM; a per-turn deadline with a spoken fallback is required before C14.
+8. **C12 follow-ups (open):** post-deployment outcome tracking to measure real conversion lift; the forecast backtest has no promotable model yet (Holt lost to naive persistence on the fixture); legacy bridge churn / forecast payload mismatch.
