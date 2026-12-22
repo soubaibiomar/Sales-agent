@@ -37,15 +37,17 @@ from src.backend.voice.audiosocket_bridge import (
 from src.backend.voice.manager_copilot import ManagerVoiceCopilot
 from src.backend.voice.tenant_telephony import DistributedCallAdmission, TenantTelephonyProfile
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+# The pipeline's isolated TEST Redis when it provides one, else the local development Redis.
+REDIS_URL = os.getenv("REDIS_URL") or f"redis://127.0.0.1:{os.getenv('SELIA_TEST_REDIS_PORT', '6379')}/0"
+REDIS_PASSWORD = os.getenv("SELIA_TEST_REDIS_PASSWORD") or "redis_dev_password"
 
 
 @pytest.mark.asyncio
 async def test_task01_audiosocket_graceful_shutdown_cancels_inference_and_releases_redis_lease():
-    redis_client = aioredis.Redis.from_url(REDIS_URL, password="redis_dev_password", socket_timeout=2)
+    redis_client = aioredis.Redis.from_url(REDIS_URL, password=REDIS_PASSWORD, socket_timeout=2)
     limiter = RateLimiter(
         redis_url=REDIS_URL,
-        password="redis_dev_password",
+        password=REDIS_PASSWORD,
         environment=f"t01-rel-{uuid.uuid4().hex[:8]}",
         policy=FAIL_CLOSED,
         client=redis_client,

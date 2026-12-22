@@ -102,20 +102,22 @@ async def test_ami_client_fails_closed_and_restricts_outbound_endpoints():
 @pytest.mark.asyncio
 async def test_distributed_call_admission_on_real_redis_multi_worker():
     """Task A4: Two independent workers share per-tenant call quotas on real Redis with duplicate-release protection."""
+    import os
     import uuid
     import redis.asyncio as aioredis
     from src.backend.core.rate_limit import FAIL_CLOSED, RateLimiter
     from src.backend.voice.tenant_telephony import DistributedCallAdmission
 
-    url = "redis://127.0.0.1:6379/0"
-    pw = "redis_dev_password"
+    # The pipeline's isolated TEST Redis when it provides one, else the local development Redis.
+    url = f"redis://127.0.0.1:{os.getenv('SELIA_TEST_REDIS_PORT', '6379')}/0"
+    pw = os.getenv("SELIA_TEST_REDIS_PASSWORD") or "redis_dev_password"
     env = f"c07-adm-{uuid.uuid4().hex[:8]}"
     r1 = RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
                      client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2))
     r2 = RateLimiter(redis_url=url, password=pw, environment=env, policy=FAIL_CLOSED,
                      client=aioredis.Redis.from_url(url, password=pw, socket_timeout=2))
     if not await r1.healthy():
-        pytest.skip("Real Redis not reachable on 127.0.0.1:6379")
+        pytest.skip(f"Real Redis not reachable on {url}")
 
     w1 = DistributedCallAdmission(limiter=r1, lease_ttl_s=30)
     w2 = DistributedCallAdmission(limiter=r2, lease_ttl_s=30)

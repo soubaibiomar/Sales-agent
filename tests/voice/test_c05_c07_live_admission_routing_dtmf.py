@@ -36,7 +36,9 @@ from src.backend.voice.audiosocket_bridge import (
 )
 from src.backend.voice.tenant_telephony import DistributedCallAdmission
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+# The pipeline's isolated TEST Redis when it provides one, else the local development Redis.
+REDIS_URL = os.getenv("REDIS_URL") or f"redis://127.0.0.1:{os.getenv('SELIA_TEST_REDIS_PORT', '6379')}/0"
+REDIS_PASSWORD = os.getenv("SELIA_TEST_REDIS_PASSWORD") or "redis_dev_password"
 PG_DSN = os.getenv(
     "SALES_PG_ADMIN_DSN",
     f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}",
@@ -54,15 +56,15 @@ async def test_task02_audiosocket_live_redis_call_admission_quota_and_outage():
       5. Third call is then ADMITTED cleanly.
       6. Simulated Redis outage fails closed (ADMISSION_BACKEND_UNAVAILABLE).
     """
-    redis_client = aioredis.Redis.from_url(REDIS_URL, password="redis_dev_password", socket_timeout=2)
+    redis_client = aioredis.Redis.from_url(REDIS_URL, password=REDIS_PASSWORD, socket_timeout=2)
     limiter = RateLimiter(
         redis_url=REDIS_URL,
-        password="redis_dev_password",
+        password=REDIS_PASSWORD,
         environment=f"c07-live-{uuid.uuid4().hex[:8]}",
         policy=FAIL_CLOSED,
         client=redis_client,
     )
-    assert await limiter.healthy(), "Live Redis (127.0.0.1:6379) must be reachable"
+    assert await limiter.healthy(), f"Live Redis ({REDIS_URL}) must be reachable"
     admission = DistributedCallAdmission(limiter=limiter, lease_ttl_s=30)
     tenant_id = f"t-as-adm-{uuid.uuid4().hex[:8]}"
 

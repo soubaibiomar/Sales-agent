@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import threading
 import time
 
@@ -318,7 +319,11 @@ def test_shared_quota_on_live_redis_holds_across_service_instances():
     import redis as _redis
     from src.backend.core.config import settings as real
     from src.backend.voice.tts_providers import SharedQuotaTTSUsageMeter
-    client = _redis.Redis.from_url(real.redis_url, password=real.redis_password or None, socket_timeout=1)
+    # The pipeline's isolated TEST Redis when it provides one, else the configured development Redis.
+    port = os.environ.get("SELIA_TEST_REDIS_PORT")
+    client = _redis.Redis.from_url(f"redis://127.0.0.1:{port}/0" if port else real.redis_url,
+                                   password=os.environ.get("SELIA_TEST_REDIS_PASSWORD") or real.redis_password or None,
+                                   socket_timeout=1)
     try:
         client.ping()
     except Exception:
