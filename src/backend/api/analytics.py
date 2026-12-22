@@ -3,6 +3,9 @@ Analytics API Router.
 Exposes endpoints for executive overviews, revenue timeseries, conversion funnels,
 pipeline snapshots, commerce metrics, and advisory revenue forecasting.
 (Controls 05-07, 28, 35, 42-43; Invariants 2, 3, 4)
+
+Function-level authorization (control 05): company-wide figures need analytics:read, and
+rebuilding the read models needs analytics:manage. A login alone is never enough.
 """
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -10,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
-from src.backend.core.auth_middleware import get_security_context, SecurityContext
+from src.backend.core.auth_middleware import SecurityContext, require_permission
 from src.backend.domains.analytics.sales_analytics import SalesAnalyticsService
 from src.backend.domains.analytics.commerce_analytics import CommerceAnalyticsService
 from src.backend.domains.analytics.forecasting import ForecastingEngine
@@ -22,7 +25,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
 @router.get("/overview")
 async def get_executive_overview(
     currency: str = Query("MAD", description="ISO Currency code"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns top-level executive revenue and pipeline KPIs."""
@@ -34,7 +37,7 @@ async def get_executive_overview(
 async def get_sales_analytics(
     days: int = Query(30, ge=1, le=365),
     currency: str = Query("MAD"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns revenue timeseries, conversion funnel, and sales representative leaderboard."""
@@ -56,7 +59,7 @@ async def get_sales_analytics(
 @router.get("/pipeline")
 async def get_pipeline_analytics(
     currency: str = Query("MAD"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns opportunity pipeline valuation breakdown by stage."""
@@ -71,7 +74,7 @@ async def get_pipeline_analytics(
 
 @router.get("/commerce")
 async def get_commerce_analytics(
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns commerce health, payment collections, stockout risks, fulfillment, and RMA rates."""
@@ -96,7 +99,7 @@ async def get_commerce_analytics(
 async def get_advisory_forecast(
     periods_ahead: int = Query(14, ge=1, le=90),
     currency: str = Query("MAD"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """
@@ -164,7 +167,7 @@ def daily_observation_window(rows, *, end, days: int):
 async def trigger_aggregation(
     lookback_days: int = Query(3, ge=1, le=30),
     currency: str = Query("MAD"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("analytics:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Triggers on-demand incremental aggregation and watermark reconciliation."""

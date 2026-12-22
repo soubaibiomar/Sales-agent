@@ -28,6 +28,9 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "logistics:read", "logistics:manage", "scheduling:read", "scheduling:manage",
         "support:read", "support:manage", "ai:agents", "ai:copilot", "ai:manage", "ai:rag",
         "ai:tools", "voice:copilot",
+        # Control 05: company figures, platform telemetry and alert handling (tenant:read above also
+        # covers the subscription, usage and quota pages)
+        "analytics:read", "analytics:manage", "observability:read", "observability:manage",
         # Group C: recording legal holds and shorter retention (MFA step-up, audited)
         "recordings:legal_hold", "recordings:retention"
     ],
@@ -38,7 +41,8 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "orders:read", "orders:write", "inventory:read", "copilot:access",
         "audit:read", "conversations:read", "conversations:write", "conversations:handoff",
         "crm:read", "crm:write", "orders:manage", "logistics:read", "scheduling:read",
-        "scheduling:manage", "support:read", "ai:agents", "ai:copilot", "ai:rag", "voice:copilot"
+        "scheduling:manage", "support:read", "ai:agents", "ai:copilot", "ai:rag", "voice:copilot",
+        "analytics:read"  # company revenue, forecast and team leaderboard; aggregation stays with the admin
     ],
     "sales_representative": [
         "catalog:read", "quotes:read", "quotes:create", "quotes:draft",

@@ -326,7 +326,7 @@ def matrix(info: Dict[str, Any]) -> None:
     check("GET /mlops/overview 200 with legacy keys + provenance tenant_historical", "live-Commercial-MLOps",
           r.status_code == 200 and ov.get("provenance") == "tenant_historical" and str(ov["champion"]["version"]) == str(v1)
           and "drift_summary" in ov and "delayed_evaluation" in ov, http=r.status_code)
-    r = c.get(f"{API}/analytics/forecast", headers=H(a_rep))
+    r = c.get(f"{API}/analytics/forecast", headers=H(a_admin))  # analytics:read (control 05)
     fc = r.json()
     check("GET /analytics/forecast 200, provenance deterministic, latest backtest attached", "live-PG",
           r.status_code == 200 and fc.get("provenance") == "deterministic" and (fc.get("model_backtest") or {}).get("run_id"),

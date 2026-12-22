@@ -2295,6 +2295,7 @@ ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_tenants_manage', 'tenants:manage', 'Provision and configure tenant settings', 'IAM'),
+    ('perm_tenant_read', 'tenant:read', 'View tenant settings, subscription plan, usage and quotas', 'IAM'),
     ('perm_users_manage', 'users:manage', 'Create, update and disable tenant users', 'IAM'),
     ('perm_roles_assign', 'roles:assign', 'Assign and revoke user roles', 'IAM'),
     ('perm_quotes_approve', 'quotes:approve', 'Approve quotations exceeding policy discount thresholds', 'COMMERCE'),
@@ -2333,6 +2334,7 @@ INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_analytics_read', 'analytics:read', 'View executive and operational business analytics', 'ANALYTICS'),
     ('perm_analytics_manage', 'analytics:manage', 'Manage analytics aggregation, data exports and forecasting', 'ANALYTICS'),
     ('perm_observability_read', 'observability:read', 'View system telemetry, traces, AI model metrics and alerts', 'OBSERVABILITY'),
+    ('perm_observability_manage', 'observability:manage', 'Acknowledge and resolve system alerts', 'OBSERVABILITY'),
     ('perm_saas_manage', 'saas:manage', 'Manage tenant subscription plans, quotas and usage metering', 'SAAS')
 ON CONFLICT (code) DO NOTHING;
 
