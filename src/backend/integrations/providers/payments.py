@@ -26,6 +26,10 @@ from src.backend.integrations.providers.base import (
     HttpPolicy, ProviderError, ProviderMode, ResilientHttpClient, validate_provider_endpoint,
 )
 
+# Stripe answers a declined payment with HTTP 402: one customer's card, not an outage or our own billing. It must
+# not open the breaker shared by every tenant's payments. Messaging and n8n keep 402 as an account-level failure.
+PAYMENT_DECLINE_STATUSES = frozenset({402})
+
 _ISO4217 = re.compile(r"^[A-Z]{3}$")
 # ISO 4217 minor-unit exponents that differ from 2 (subset relevant to the platform).
 _EXPONENT = {"JPY": 0, "KRW": 0, "XOF": 0, "XAF": 0, "TND": 3, "KWD": 3, "BHD": 3, "OMR": 3, "JOD": 3}
@@ -137,7 +141,7 @@ class StripeShapedPaymentGateway(PaymentGateway):
         kw = {"transport": transport}
         if sleep is not None:
             kw["sleep"] = sleep
-        self.http = ResilientHttpClient("stripe", policy, **kw)
+        self.http = ResilientHttpClient("stripe", policy, decline_statuses=PAYMENT_DECLINE_STATUSES, **kw)
 
     def _auth(self) -> Dict[str, str]:
         if not self._api_key:

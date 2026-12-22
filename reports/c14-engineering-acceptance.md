@@ -1,6 +1,6 @@
 # C14 — Engineering Acceptance, Reliability Hardening, Isolated DR & Outage Drills
 
-**Date:** 2026-12-19, re-measured on the final code 2026-12-22 · **Base:** `af42cbc` (uncommitted work on `feat/selia-commercial-production`)
+**Date:** 2026-12-19, re-measured on the final code 2026-12-22 · **Base:** `af42cbc` · **Commit:** `5ec63dd` on `feat/selia-commercial-production`
 **Verdict:** **PARTIAL (Local Lab).** The four carry-overs are fixed, and every pre-declared threshold passes on the
 final code: HTTP load, LLM, voice bridge, 30-minute soak, isolated DR and all four outage drills. All 1,184 Python and
 51 frontend tests pass. The verdict stays PARTIAL because of spoken SSI-08: PASS in English, PARTIAL in French, and

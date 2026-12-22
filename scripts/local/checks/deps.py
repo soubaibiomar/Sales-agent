@@ -11,7 +11,7 @@ from importlib import metadata
 
 from common import BLOCKED, FAIL, PASS, ROOT, out
 
-TOOL_IMAGES = ["zricethezav/gitleaks:v8.30.1", "aquasec/trivy:0.76.2"]
+TOOL_IMAGES = ["zricethezav/gitleaks:v8.30.1", "aquasec/trivy:0.77.0"]
 
 
 def pins(path):

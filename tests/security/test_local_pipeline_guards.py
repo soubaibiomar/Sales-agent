@@ -81,3 +81,23 @@ def test_gitleaks_scans_the_whole_reachable_history():
     ignore = read(".gitleaksignore")
     entries = [l for l in ignore.splitlines() if l.strip() and not l.startswith("#")]
     assert all(re.fullmatch(r"[0-9a-f]{40}:[^:]+:[a-z-]+:\d+", e) for e in entries), "only exact fingerprints"
+
+
+def test_trivy_pin_is_the_same_everywhere():
+    pins = {rel: set(re.findall(r"aquasec/trivy:([\w.]+)", read(rel))) for rel in (
+        "scripts/local/selia_local.py", "scripts/local/checks/deps.py", "scripts/local/checks/trivy_scan.py")}
+    assert len({v for found in pins.values() for v in found}) == 1 and all(pins.values()), pins
+    assert "latest" not in str(pins)
+
+
+def test_stack_passes_every_provider_mode_and_defaults_to_disabled():
+    """C15: the application default for payments is the simulator, which production refuses. A mode that compose does
+    not pass is silently ignored, so the env file alone could never disable (or enable) a channel."""
+    from src.backend.core.config import PROVIDER_CHANNELS
+    stack = read("infra/docker-compose.stack.yml")
+    app_env = stack.split("x-app-env: &app-env", 1)[1].split("\nx-hardening", 1)[0]
+    for ch in PROVIDER_CHANNELS:
+        assert f"{ch.upper()}_PROVIDER_MODE: ${{{ch.upper()}_PROVIDER_MODE:-disabled}}" in app_env, ch
+        assert f"{ch.upper()}_OWNER_ACTIVATED: ${{{ch.upper()}_OWNER_ACTIVATED:-false}}" in app_env, ch
+    for rel in ("infra/selia-prod.env.example", "infra/stack.env.example"):
+        assert re.search(r"^PAYMENT_PROVIDER_MODE=disabled$", read(rel), re.M), rel

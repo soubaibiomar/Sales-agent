@@ -12,7 +12,7 @@ from pathlib import Path
 
 from common import BLOCKED, FAIL, PASS, out
 
-IMAGE = "aquasec/trivy:0.76.2"
+IMAGE = "aquasec/trivy:0.77.0"
 
 
 def trivy(args, out_dir: Path, timeout):

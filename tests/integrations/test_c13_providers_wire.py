@@ -643,6 +643,27 @@ async def test_outbox_outage_breaker_dlq_and_redrive_without_duplicates(wire, pg
 
 
 @pytest.mark.asyncio
+async def test_c15_messaging_402_is_rescheduled_by_the_outbox_not_dead_lettered(wire, pg_tenant):
+    """Billing hiccup of our own messaging account: retried later, unlike a payment decline (terminal)."""
+    reg = ProviderRegistry(cfg_for(wire, provider_breaker_cooldown_seconds=0.1))  # fatal opens for 10x = 1 s
+    dispatcher = OutboxChannelDispatcher(reg)
+    async with pg_app() as (factory, _):
+        log = await enqueue(factory, "WHATSAPP", "+212600000402")
+        wire["p"].script["graph"].append((402, {}))
+        t0 = datetime.now(timezone.utc)
+        async with factory() as s:
+            await OutboxService.dispatch_pending_events(s, dispatcher, tenant_id=TENANT, now=t0)
+        ev = await fetch_event(factory, log.outbox_event_id)
+        assert ev.status == OutboxStatus.FAILED and ev.retry_count == 1 and ev.next_retry_at  # scheduled, not dead
+        assert reg.messaging["WHATSAPP"].http.breaker.state == "open"
+        await asyncio.sleep(1.1)
+        async with factory() as s:
+            await OutboxService.dispatch_pending_events(s, dispatcher, tenant_id=TENANT, now=t0 + timedelta(seconds=120))
+        assert (await fetch_event(factory, ev.id)).status == OutboxStatus.DELIVERED
+        assert (await fetch_log(factory, log.id)).status == "SENT"
+
+
+@pytest.mark.asyncio
 async def test_payments_wire_intent_reconcile_webhooks_and_refund_controls(wire, pg_tenant):
     from src.backend.domains.payments.service import (
         PaymentService, RefundExceedsPaidAmountError, UnauthorizedRefundError,

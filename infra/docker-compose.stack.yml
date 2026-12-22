@@ -36,6 +36,20 @@ x-app-env: &app-env
   CARRIER_WEBHOOK_SECRET: ${CARRIER_WEBHOOK_SECRET:?}
   N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?}
   METRICS_TOKEN: ${METRICS_TOKEN:?}
+  # C13 provider modes. The application default for payments is the development simulator, which production refuses
+  # at startup, so the stack passes every mode explicitly and falls back to disabled (nothing is sent). sandbox/live
+  # also need the matching *_OWNER_ACTIVATED=true and that provider's credentials, which are deliberately not wired
+  # here: without them startup fails closed and names the missing fields.
+  PAYMENT_PROVIDER_MODE: ${PAYMENT_PROVIDER_MODE:-disabled}
+  PAYMENT_OWNER_ACTIVATED: ${PAYMENT_OWNER_ACTIVATED:-false}
+  WHATSAPP_PROVIDER_MODE: ${WHATSAPP_PROVIDER_MODE:-disabled}
+  WHATSAPP_OWNER_ACTIVATED: ${WHATSAPP_OWNER_ACTIVATED:-false}
+  SMS_PROVIDER_MODE: ${SMS_PROVIDER_MODE:-disabled}
+  SMS_OWNER_ACTIVATED: ${SMS_OWNER_ACTIVATED:-false}
+  EMAIL_PROVIDER_MODE: ${EMAIL_PROVIDER_MODE:-disabled}
+  EMAIL_OWNER_ACTIVATED: ${EMAIL_OWNER_ACTIVATED:-false}
+  N8N_PROVIDER_MODE: ${N8N_PROVIDER_MODE:-disabled}
+  N8N_OWNER_ACTIVATED: ${N8N_OWNER_ACTIVATED:-false}
 
 x-hardening: &hardening
   read_only: true

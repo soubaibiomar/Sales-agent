@@ -25,7 +25,7 @@ import time
 import urllib.parse
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, FrozenSet, Optional
 
 import httpx
 
@@ -173,11 +173,17 @@ class ResilientHttpClient:
     closed/open/half-open circuit breaker, and an Idempotency-Key on every side-effecting call.
     Ambiguous outcomes (the request may have been processed) are retried only when the caller
     says the call is idempotent at the provider; otherwise they are raised for reconciliation.
+
+    401/402/403 normally mean our account or credentials are broken, so they open the breaker for long and stay
+    non-terminal (the outbox retries later). `decline_statuses` lists the codes that at this provider refuse one
+    request only (a card decline is HTTP 402): terminal for that request, and proof that the provider is healthy.
     """
 
     def __init__(self, provider: str, policy: HttpPolicy, *, transport: Optional[httpx.AsyncBaseTransport] = None,
-                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep):
+                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+                 decline_statuses: FrozenSet[int] = frozenset()):
         self.provider = provider
+        self.decline_statuses = decline_statuses
         self.policy = policy
         self.breaker = CircuitBreaker(policy.breaker_threshold, policy.breaker_cooldown)
         self._transport = transport
@@ -226,7 +232,7 @@ class ResilientHttpClient:
                             # Long back-off: hand the wait to the durable scheduler instead of blocking.
                             self.breaker.failure()
                             raise last
-                    elif code in _FATAL:
+                    elif code in _FATAL and code not in self.decline_statuses:
                         self.breaker.failure(fatal=True)
                         raise ProviderError(f"{self.provider}: http_{code}", status=code)
                     else:

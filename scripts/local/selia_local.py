@@ -54,7 +54,7 @@ PROD_COMPOSE = ["-f", "infra/docker-compose.yml", "-f", "infra/docker-compose.st
                 "-f", "infra/docker-compose.prod.yml", "--env-file", str(PROD_ENV)]
 IMAGE_REPO = "selia/sales-ai-platform"
 GITLEAKS_IMAGE = "zricethezav/gitleaks:v8.30.1"
-TRIVY_IMAGE = "aquasec/trivy:0.76.2"
+TRIVY_IMAGE = "aquasec/trivy:0.77.0"
 RELEASES = EVIDENCE / "releases.jsonl"
 
 
