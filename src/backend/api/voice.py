@@ -391,6 +391,47 @@ async def end_voice_session(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
+_MAX_MANAGER_AUDIO_BYTES = 1_000_000  # 30 s of 16 kHz mono PCM16 plus a WAV header
+
+
+def _manager_audio_pcm16(raw: bytes) -> bytes:
+    """WAV (mono 16-bit, any rate) or raw 16 kHz PCM16 -> 16 kHz PCM16."""
+    if raw[:4] == b"RIFF":
+        import io
+        import wave
+        from src.backend.voice.speech_engines import resample_pcm16
+        with wave.open(io.BytesIO(raw)) as w:
+            if w.getnchannels() != 1 or w.getsampwidth() != 2:
+                raise ValueError("WAV audio must be mono 16-bit PCM")
+            return resample_pcm16(w.readframes(w.getnframes()), w.getframerate(), 16000)
+    if len(raw) % 2:
+        raise ValueError("raw audio must be 16-bit PCM")
+    return raw
+
+
+async def _transcribe_manager_audio(audio_b64: str, language: Optional[str]):
+    import asyncio as _aio
+    import binascii
+    from src.backend.voice.speech_engines import SpeechEngineUnavailableError, SpeechToTextEngine
+    try:
+        raw = base64.b64decode(audio_b64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="audio_base64 is not valid base64")
+    if not raw or len(raw) > _MAX_MANAGER_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="audio must be between 1 byte and 30 seconds")
+    try:
+        pcm = _manager_audio_pcm16(raw)
+    except Exception:  # noqa: BLE001 - malformed container
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported audio format")
+    try:
+        heard = await _aio.to_thread(SpeechToTextEngine.transcribe, pcm, 16000, language)
+    except SpeechEngineUnavailableError:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="speech recognition unavailable")
+    if not heard.text.strip():
+        raise HTTPException(status_code=422, detail="no speech recognised in the audio")
+    return heard
+
+
 @router.post("/copilot/command", response_model=ManagerCommandResponse)
 async def execute_manager_voice_command(
     req: ManagerCommandRequest,
@@ -403,7 +444,15 @@ async def execute_manager_voice_command(
     """
     from src.backend.voice.manager_copilot import ManagerVoiceCopilot
     copilot = ManagerVoiceCopilot(db, ctx.tenant_id, ctx.user_id)
-    cmd = req.command_text or "Donne-moi le chiffre d'affaires"
+    heard = None
+    if req.command_text and req.command_text.strip():
+        cmd = req.command_text
+    elif req.audio_base64:
+        # C14: the spoken command is really transcribed (before, audio was ignored and a default question ran).
+        heard = await _transcribe_manager_audio(req.audio_base64, req.language)
+        cmd = heard.text
+    else:
+        raise HTTPException(status_code=422, detail="command_text or audio_base64 is required")
 
     try:
         res = await copilot.process_manager_command(cmd)
@@ -413,6 +462,9 @@ async def execute_manager_voice_command(
             action_preview=res.get("action_preview"),
             requires_confirmation=res["requires_confirmation"],
             sales_intelligence=res.get("sales_intelligence"),
+            transcript=heard.text if heard else None,
+            transcript_language=heard.language if heard else None,
+            transcript_confidence=heard.confidence if heard else None,
         )
     except PromptInjectionDetectedError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

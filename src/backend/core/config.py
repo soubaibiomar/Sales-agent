@@ -33,7 +33,9 @@ class Settings(BaseSettings):
     postgres_password: str = "postgres_dev_password_change_in_prod"
 
     # Redis
-    redis_url: str = "redis://localhost:6379/0"
+    # C14: 127.0.0.1, not "localhost": on Windows "localhost" tries ::1 first and Docker publishes Redis on IPv4 only,
+    # so each connect stalled ~2 s and the rate limiter's 0.5 s connect timeout never succeeded (fail_closed => 503).
+    redis_url: str = "redis://127.0.0.1:6379/0"
     redis_password: str = "redis_dev_password"
 
     # Security & Tokens
@@ -233,6 +235,9 @@ class Settings(BaseSettings):
     audiosocket_default_tenant_id: str = ""
     # DTMF language IVR (C05 extension): off unless enabled here AND on the tenant's telephony row (migration 026).
     audiosocket_language_ivr: bool = False
+    # C14: bound on one caller turn (handler call, and each streamed reply chunk). On expiry the turn is
+    # cancelled, the call stays up and the caller hears a short localized "please repeat / press 0" prompt.
+    audiosocket_turn_timeout_seconds: float = Field(default=18.0, gt=0, le=120)
 
     @property
     def cors_origins_list(self) -> List[str]:

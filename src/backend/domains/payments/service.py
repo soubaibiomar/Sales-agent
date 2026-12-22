@@ -406,7 +406,14 @@ class PaymentService:
                     RefundRequest.tenant_id == tenant_id,
                     RefundRequest.provider_refund_id == str(r["id"]),
                 )).with_for_update())).scalar_one_or_none()
-                if refund is None or refund.status != "PROCESSING":
+                ref = str(((r.get("metadata") or {}).get("selia_ref")) or "")
+                if refund is None and ref:
+                    # C14: the webhook can overtake phase 3 of approve_and_process_refund (provider id not
+                    # stored yet): match the refund by the Selia reference sent with the provider call.
+                    refund = (await self.db.execute(select(RefundRequest).where(and_(
+                        RefundRequest.tenant_id == tenant_id, RefundRequest.id == ref,
+                    )).with_for_update())).scalar_one_or_none()
+                if refund is None or refund.status not in ("SUBMITTING", "PROCESSING"):
                     continue
                 if r.get("amount") is not None and int(r["amount"]) != int(refund.amount_cents):
                     raise PaymentError("Webhook refund amount does not match the refund request")
@@ -481,7 +488,7 @@ class PaymentService:
 
     async def _committed_refund_cents(
         self, tenant_id: str, order_id: str,
-        statuses: tuple = ("REQUESTED", "APPROVED", "PROCESSING", "COMPLETED")
+        statuses: tuple = ("REQUESTED", "APPROVED", "SUBMITTING", "PROCESSING", "COMPLETED")
     ) -> int:
         from sqlalchemy import func
         total = (await self.db.execute(
@@ -500,71 +507,133 @@ class PaymentService:
         approved_by_user_id: str,
         step_up_mfa_verified: bool = False
     ) -> RefundRequest:
+        """
+        C14: three phases so no PostgreSQL row lock is held across provider network I/O.
+          1. short transaction: lock refund + order, enforce MFA / four-eyes / ceiling, mark SUBMITTING
+             (counted against the ceiling, so a concurrent approval cannot double-refund), COMMIT;
+          2. provider refund call with the deterministic idempotency key, no transaction open;
+          3. short transaction: re-lock the refund and record the outcome (COMPLETED / PROCESSING / FAILED).
+        A SUBMITTING refund whose outcome is unknown (timeout, crash) stays counted against the ceiling and is
+        resumed by approving it again: the same idempotency key plus the gateway's lookup-by-reference means the
+        provider never refunds twice.
+        """
         # Step-up MFA authorization enforcement (Control 15, SAI-08)
         if not step_up_mfa_verified:
             raise UnauthorizedRefundError("Step-up MFA verification required to approve financial refunds")
 
         stmt = select(RefundRequest).where(
             and_(RefundRequest.id == refund_id, RefundRequest.tenant_id == tenant_id)
-        ).with_for_update()
+        ).with_for_update().execution_options(populate_existing=True)
         res = await self.db.execute(stmt)
         refund = res.scalar_one_or_none()
         if not refund:
             raise PaymentError("Refund request not found")
 
-        if refund.status != "REQUESTED":
+        resuming = refund.status == "SUBMITTING" and self._networked
+        if refund.status != "REQUESTED" and not resuming:
             return refund
 
         # Four-eyes principle: the requester can never approve their own refund (F-03).
         if refund.requested_by_user_id and refund.requested_by_user_id == approved_by_user_id:
             raise UnauthorizedRefundError("Segregation of duties: a refund cannot be approved by its requester")
 
-        # Defence in depth: re-check the cumulative ceiling at approval time.
-        order_lock = (await self.db.execute(
-            select(SalesOrder).where(SalesOrder.id == refund.order_id, SalesOrder.tenant_id == tenant_id).with_for_update()
-        )).scalar_one()
-        # PROCESSING refunds (provider accepted, confirmation pending) count against the ceiling too.
-        completed = await self._committed_refund_cents(tenant_id, refund.order_id, statuses=("PROCESSING", "COMPLETED"))
-        if completed + refund.amount_cents > order_lock.grand_total_cents:
-            raise RefundExceedsPaidAmountError(
-                f"Approving would refund {completed + refund.amount_cents} cents, "
-                f"exceeding order total {order_lock.grand_total_cents} cents"
-            )
-        refund.approved_by_user_id = approved_by_user_id
+        if not resuming:
+            # Defence in depth: re-check the cumulative ceiling at approval time.
+            order_lock = (await self.db.execute(
+                select(SalesOrder).where(SalesOrder.id == refund.order_id, SalesOrder.tenant_id == tenant_id).with_for_update()
+            )).scalar_one()
+            # SUBMITTING / PROCESSING refunds (provider call in flight or confirmation pending) count too.
+            completed = await self._committed_refund_cents(
+                tenant_id, refund.order_id, statuses=("SUBMITTING", "PROCESSING", "COMPLETED"))
+            if completed + refund.amount_cents > order_lock.grand_total_cents:
+                raise RefundExceedsPaidAmountError(
+                    f"Approving would refund {completed + refund.amount_cents} cents, "
+                    f"exceeding order total {order_lock.grand_total_cents} cents"
+                )
+            refund.approved_by_user_id = approved_by_user_id
 
         if not self._networked:
             if getattr(self.gateway, "mode", "simulator") != "simulator":
                 raise PaymentProviderError("payment provider disabled")
-            # Simulator: the provider refund id is generated locally (development only).
+            # Simulator: no network I/O, so it completes inside the locked transaction (development only).
             provider_refund_id = f"re_{uuid.uuid4().hex[:16]}"
             return await self._finalize_refund(
                 tenant_id, refund, approved_by_user_id, provider_refund_id,
                 raw_response_json=f'{{"refund_id": "{provider_refund_id}", "status": "succeeded", "simulated": true}}')
 
-        # C13: the refund is created at the provider BEFORE anything is marked COMPLETED.
-        intent = None
-        if refund.payment_intent_id:
-            intent = (await self.db.execute(select(PaymentIntent).where(and_(
-                PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one_or_none()
-        if intent is None:
-            intent = (await self.db.execute(select(PaymentIntent).where(and_(
-                PaymentIntent.order_id == refund.order_id, PaymentIntent.tenant_id == tenant_id,
-                PaymentIntent.status == "SUCCEEDED")))).scalars().first()
-        if intent is None:
-            raise PaymentError("No captured payment intent to refund at the provider")
-        refund.payment_intent_id = intent.id
-        gw = await self._provider_call(self.gateway.create_refund(
-            provider_intent_id=intent.provider_intent_id, amount_minor=int(refund.amount_cents),
-            currency=refund.currency, selia_ref=refund.id, idempotency_key=f"refund-{refund.id}"))
+        # ---- phase 1: reserve the amount (SUBMITTING) and release every lock before any network I/O
+        if not resuming:
+            intent = None
+            if refund.payment_intent_id:
+                intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                    PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one_or_none()
+            if intent is None:
+                intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                    PaymentIntent.order_id == refund.order_id, PaymentIntent.tenant_id == tenant_id,
+                    PaymentIntent.status == "SUCCEEDED")))).scalars().first()
+            if intent is None:
+                raise PaymentError("No captured payment intent to refund at the provider")
+            refund.payment_intent_id = intent.id
+            refund.status = "SUBMITTING"
+            self.db.add(AuditEvent(
+                id=str(uuid.uuid4()), tenant_id=tenant_id, actor_id=approved_by_user_id,
+                event_type="REFUND_APPROVED", resource_type="REFUND_REQUEST", resource_id=refund.id,
+                action="REFUND", status="PENDING",
+                payload_json=json.dumps({"amount_cents": refund.amount_cents, "phase": "SUBMITTING"})))
+        intent = (await self.db.execute(select(PaymentIntent).where(and_(
+            PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one()
+        call = dict(provider_intent_id=intent.provider_intent_id, amount_minor=int(refund.amount_cents),
+                    currency=refund.currency, selia_ref=refund.id, idempotency_key=f"refund-{refund.id}")
+        refund_pk = refund.id
+        await self.db.commit()  # releases the refund and order row locks
+
+        # ---- phase 2: provider call, no transaction and no row lock held
+        outcome, gw = None, None
+        try:
+            gw = await self._provider_call(self.gateway.create_refund(**call))
+        except PaymentProviderError as exc:
+            if exc.retryable:
+                # Unknown outcome or provider unavailable: the refund stays SUBMITTING (still reserved against
+                # the ceiling) and is resumed with the same idempotency key.
+                await self._rebind(tenant_id)
+                raise
+            outcome = exc
+            if resuming:
+                # An earlier attempt had an unknown outcome, so a refusal now (expired key, already refunded...)
+                # does not prove that no refund exists: ask the provider before releasing the reserved amount.
+                try:
+                    gw = await self._provider_call(self.gateway.find_refund_by_ref(
+                        call["provider_intent_id"], refund_pk))
+                except PaymentProviderError as lookup_exc:
+                    await self._rebind(tenant_id)
+                    raise PaymentProviderError(f"refund outcome unknown: {lookup_exc}", retryable=True) from None
+                if gw is not None:
+                    if gw.amount_minor != call["amount_minor"]:
+                        await self._rebind(tenant_id)
+                        raise PaymentProviderError("provider holds a refund for a different amount", retryable=True)
+                    outcome = None
+
+        # ---- phase 3: short transaction to record the outcome
+        await self._rebind(tenant_id)
+        # populate_existing: re-read the committed row, never the session's cached copy (a webhook or a parallel
+        # approval may have recorded the outcome while the provider call was in flight).
+        refund = (await self.db.execute(select(RefundRequest).where(and_(
+            RefundRequest.id == refund_pk, RefundRequest.tenant_id == tenant_id)).with_for_update()
+            .execution_options(populate_existing=True))).scalar_one()
+        if refund.status != "SUBMITTING":
+            return refund  # a signed provider webhook already recorded the outcome
+        if outcome is not None:
+            await self._record_refund_failure(tenant_id, refund, approved_by_user_id, str(outcome))
+            raise outcome
         refund.provider_refund_id = gw.provider_refund_id
         if gw.status == "succeeded":
-            return await self._finalize_refund(tenant_id, refund, approved_by_user_id, gw.provider_refund_id,
+            return await self._finalize_refund(tenant_id, refund, refund.approved_by_user_id or approved_by_user_id,
+                                               gw.provider_refund_id,
                                                raw_response_json=json.dumps({"refund_id": gw.provider_refund_id,
                                                                              "status": gw.status,
                                                                              "reconciled": gw.reconciled}))
         if gw.status in ("failed", "canceled"):
-            refund.status = "FAILED"
-            await self.db.flush()
+            await self._record_refund_failure(tenant_id, refund, approved_by_user_id, f"provider refund {gw.status}")
             raise PaymentProviderError(f"provider refund {gw.status}")
         # pending: the signed charge.refunded / refund.updated webhook completes it.
         refund.status = "PROCESSING"
@@ -575,6 +644,23 @@ class PaymentService:
             payload_json=json.dumps({"amount_cents": refund.amount_cents, "provider_refund_id": gw.provider_refund_id})))
         await self.db.flush()
         return refund
+
+    async def _record_refund_failure(self, tenant_id: str, refund: RefundRequest, actor_id: str, reason: str) -> None:
+        """Commits FAILED before the caller raises: the request's rollback would otherwise undo it and leave the
+        refund SUBMITTING, reserving the order's refund ceiling for money the provider never moved."""
+        refund.status = "FAILED"
+        self.db.add(AuditEvent(
+            id=str(uuid.uuid4()), tenant_id=tenant_id, actor_id=actor_id,
+            event_type="REFUND_FAILED", resource_type="REFUND_REQUEST", resource_id=refund.id,
+            action="REFUND", status="FAILURE",
+            payload_json=json.dumps({"amount_cents": refund.amount_cents, "reason": reason})))
+        await self.db.commit()
+        await self._rebind(tenant_id)
+
+    async def _rebind(self, tenant_id: str) -> None:
+        """The RLS tenant GUC is transaction-local: bind it again after a COMMIT."""
+        from src.backend.core.database import bind_tenant_context
+        await bind_tenant_context(self.db, tenant_id)
 
     async def _finalize_refund(self, tenant_id: str, refund: RefundRequest, approved_by_user_id: str,
                                provider_refund_id: str, raw_response_json: str) -> RefundRequest:

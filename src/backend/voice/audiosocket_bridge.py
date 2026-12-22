@@ -171,6 +171,9 @@ class AudioSocketServer:
         ivr_config_loader=None,  # async (tenant_id, destination_cfg) -> IvrConfig | None (language_ivr.py)
         ivr_prompts=None,  # IvrPromptCache
         on_language_selected=None,  # async (call_uuid, tenant_id, selection_dict) -> None
+        turn_timeout_s: Optional[float] = None,  # C14: None -> settings.audiosocket_turn_timeout_seconds
+        timeout_prompt=None,  # (language) -> (pcm, rate); None -> IvrPromptCache.turn_timeout (Piper)
+        warm_timeout_prompts: bool = False,  # production: pre-synthesise the fallback prompts at start()
     ):
         self.host = host
         self.port = port
@@ -190,13 +193,40 @@ class AudioSocketServer:
         self.ivr_prompts = ivr_prompts
         self.on_language_selected = on_language_selected
         self._handler_takes_language = _accepts_kw(turn_handler, "language")
+        if turn_timeout_s is None:
+            from src.backend.core.config import settings as _settings
+            turn_timeout_s = _settings.audiosocket_turn_timeout_seconds
+        self.turn_timeout_s = float(turn_timeout_s)
+        self._timeout_prompt = timeout_prompt
+        self._warm_on_start = warm_timeout_prompts
+        self.turn_timeouts: list[Dict[str, object]] = []  # structured events, also counted in Prometheus
         self._server: Optional[asyncio.AbstractServer] = None
         self._writers: set[asyncio.StreamWriter] = set()
         self._handler_tasks: set[asyncio.Task] = set()
         self.sessions: Dict[str, AudioSocketSessionState] = {}
 
+    def _timeout_prompt_audio(self, language: Optional[str]) -> Tuple[bytes, int]:
+        if self._timeout_prompt is not None:
+            return self._timeout_prompt(language)
+        if self.ivr_prompts is None:
+            from src.backend.voice.language_ivr import IvrPromptCache
+            self.ivr_prompts = IvrPromptCache()
+        return self.ivr_prompts.turn_timeout(language)
+
+    def _warm_timeout_prompts(self) -> None:
+        """Synthesise the fallback prompts before any call needs them: a turn times out precisely when the
+        host is overloaded, which is the worst moment for a cold Piper synthesis."""
+        from src.backend.voice.language_ivr import TURN_TIMEOUT_TEXT
+        for lang in TURN_TIMEOUT_TEXT:
+            try:
+                self._timeout_prompt_audio(lang)
+            except Exception as exc:  # noqa: BLE001 - warming is best effort; the call path retries
+                logger.warning("turn-timeout prompt warm-up failed for %s: %s", lang, exc)
+
     async def start(self) -> Tuple[str, int]:
         self._server = await asyncio.start_server(self._handle_client, self.host, self.port)
+        if self.turn_handler is not None and self._warm_on_start:
+            asyncio.get_running_loop().run_in_executor(None, self._warm_timeout_prompts)
         sock = self._server.sockets[0]
         addr = sock.getsockname()
         logger.info("AudioSocketServer listening on %s:%s", addr[0], addr[1])
@@ -374,13 +404,49 @@ class AudioSocketServer:
             except asyncio.CancelledError:
                 return
 
+        async def _on_turn_timeout(stage: str, played_chunks: int) -> None:
+            """C14: the turn ran past its deadline. The hung work is already cancelled; the call stays up (the
+            idle keep-alive keeps Asterisk's 2 s inactivity timer satisfied) and the caller is asked to repeat
+            or press 0, in their locked language."""
+            state.turn_answered = True
+            state.inflight_utterance = b""
+            event = {"call_uuid": state.call_uuid, "tenant_id": state.tenant_id, "stage": stage,
+                     "timeout_s": self.turn_timeout_s, "played_chunks": played_chunks,
+                     "language": state.selected_language, "at": time.time()}
+            self.turn_timeouts.append(event)
+            try:
+                from src.backend.core.operations import VOICE_TURN_TIMEOUTS
+                VOICE_TURN_TIMEOUTS.labels(channel="audiosocket", stage=stage).inc()
+            except Exception:  # noqa: BLE001 - metrics never break a call
+                pass
+            logger.warning("AudioSocket turn timeout", extra={"call_uuid": state.call_uuid, "stage": stage,
+                                                               "timeout_s": self.turn_timeout_s})
+            if state.cancel_playback.is_set() or not state.active or state.caller_resumed:
+                return  # the caller hung up or is already speaking again: do not talk over them
+            try:
+                audio, rate = await asyncio.to_thread(self._timeout_prompt_audio, state.selected_language)
+                if audio and state.active and not state.cancel_playback.is_set():
+                    event["fallback_started"] = True
+                    await self._send_audio_8k(writer, state, audio, rate)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("turn-timeout fallback prompt failed for %s: %s", state.call_uuid, exc)
+
         async def _run_turn_and_play(utterance_16k: bytes) -> None:
             if not self.turn_handler:
                 return
             reply = None
+            played = 0
             try:
                 kw = {"language": state.selected_language} if (state.selected_language and self._handler_takes_language) else {}
-                reply = await self.turn_handler(state.call_uuid, state.tenant_id, utterance_16k, **kw)
+                try:
+                    reply = await asyncio.wait_for(
+                        self.turn_handler(state.call_uuid, state.tenant_id, utterance_16k, **kw),
+                        timeout=self.turn_timeout_s)
+                except asyncio.TimeoutError:
+                    await _on_turn_timeout("handler", 0)
+                    return
                 state.turn_answered = True
                 state.inflight_utterance = b""
                 if state.caller_resumed:
@@ -392,10 +458,19 @@ class AudioSocketServer:
                     if reply_audio and not state.cancel_playback.is_set() and state.active:
                         await self._send_audio_8k(writer, state, reply_audio, reply_rate)
                 elif reply is not None:  # async iterator of (pcm, rate): play each sentence as soon as it is ready
-                    async for pcm, rate in reply:
+                    chunks = reply.__aiter__()
+                    while True:
+                        try:  # each sentence is bounded too: a stalled synthesis must not leave the caller in silence
+                            pcm, rate = await asyncio.wait_for(chunks.__anext__(), timeout=self.turn_timeout_s)
+                        except StopAsyncIteration:
+                            break
+                        except asyncio.TimeoutError:
+                            await _on_turn_timeout("stream", played)
+                            break
                         if state.cancel_playback.is_set() or not state.active:
                             break
                         await self._send_audio_8k(writer, state, pcm, rate)
+                        played += 1
             except asyncio.CancelledError:
                 raise
             except Exception as exc:  # noqa: BLE001

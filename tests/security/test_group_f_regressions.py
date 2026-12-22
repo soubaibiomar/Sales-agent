@@ -278,3 +278,27 @@ def test_backup_drill_evidence_passed():
     report = json.loads(read("evidence/claude-inspection/group_f/backup_restore_drill.json"))
     assert report["result"] == "PASS" and not report["row_count_mismatches"]
     assert report["wrong_key_rejected"] and report["tamper_rejected"] and report["truncation_rejected"]
+
+
+@pytest.mark.asyncio
+async def test_c14_redis_gates_readiness_only_under_fail_closed(monkeypatch):
+    """C14: an unreachable Redis makes the instance NOT_READY when the rate limiter fails closed (production),
+    and is reported but not gating under local_strict (development)."""
+    from src.backend.core import operations
+
+    async def ok():
+        return {}
+
+    async def down():
+        raise ConnectionError("redis://user:secret@redis:6379 refused")
+
+    from src.backend.core.config import settings
+    with patch.dict(operations.CHECKS, {"database": (ok, True), "redis": (down, operations._redis_required),
+                                        "ollama": (ok, False)}):
+        monkeypatch.setattr(settings, "rate_limit_redis_failure_policy", "fail_closed")
+        r = await operations.readiness(timeout=0.5)
+        assert r["status"] == "NOT_READY" and r["dependencies"]["redis"]["required"] is True
+        assert "secret" not in str(r) and r["dependencies"]["redis"]["error"] == "ConnectionError"
+        monkeypatch.setattr(settings, "rate_limit_redis_failure_policy", "local_strict")
+        r = await operations.readiness(timeout=0.5)
+        assert r["status"] == "READY" and r["dependencies"]["redis"]["status"] == "DOWN"

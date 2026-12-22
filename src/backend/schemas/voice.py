@@ -101,7 +101,9 @@ class VoiceBargeInNotification(BaseModel):
 # 5. Manager Voice Copilot Actions & Step-Up MFA (SAI-02)
 class ManagerCommandRequest(BaseModel):
     command_text: Optional[str] = None
-    audio_base64: Optional[str] = None
+    # C14: spoken command. WAV (mono, 16-bit) or raw PCM16 at 16 kHz, transcribed server-side (CPU Whisper).
+    audio_base64: Optional[str] = Field(default=None, max_length=1_400_000)  # ~30 s of 16 kHz PCM16
+    language: Optional[str] = None  # optional ASR hint: fr-FR, en-US, ar-MA, ary-Arab, ary-Latn
 
 
 class ManagerActionPreview(BaseModel):
@@ -122,6 +124,10 @@ class ManagerCommandResponse(BaseModel):
     requires_confirmation: bool = False
     # SSI-08: structured answer (data, evidence, basis, disclosures) behind a sales-intelligence insight
     sales_intelligence: Optional[Dict[str, Any]] = None
+    # C14: what the server heard when the command was spoken (absent for typed commands)
+    transcript: Optional[str] = None
+    transcript_language: Optional[str] = None
+    transcript_confidence: Optional[float] = None
 
 
 class ManagerConfirmationRequest(BaseModel):

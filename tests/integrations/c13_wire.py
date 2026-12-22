@@ -105,7 +105,8 @@ class ProviderStubs:
     def __init__(self, stub: WireStub, *, twilio_sid: str, twilio_token: str, graph_version: str = "v21.0",
                  phone_number_id: str = "pn_wire", n8n_secret: str = "n8n_wire_secret") -> None:
         self.stub = stub
-        self.script: Dict[str, List[Any]] = {"graph": [], "twilio": [], "stripe_create": [], "stripe_refund": [], "n8n": []}
+        self.script: Dict[str, List[Any]] = {"graph": [], "twilio": [], "stripe_create": [], "stripe_refund": [],
+                                             "stripe_refund_list": [], "n8n": []}
         self.slow: Dict[str, List[float]] = {"stripe_create": [], "stripe_refund": []}
         self.intents: Dict[str, Dict[str, Any]] = {}
         self.refunds: Dict[str, Dict[str, Any]] = {}
@@ -221,6 +222,9 @@ class ProviderStubs:
         return resp
 
     def _stripe_list_refunds(self, req) -> Response:
+        fault = self._scripted("stripe_refund_list")
+        if fault:
+            return fault
         pi = req["query"].get("payment_intent")
         return _json(200, {"data": [r for r in self.refunds.values() if r["payment_intent"] == pi]})
 

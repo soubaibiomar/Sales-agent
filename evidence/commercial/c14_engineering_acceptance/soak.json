@@ -1,0 +1,1779 @@
+{
+  "track": "soak",
+  "started_at": "2026-12-22T14:26:25.556863+00:00",
+  "minutes": 30,
+  "workload": "paced mixed traffic ~15 req/s: 70% reads, 20% account writes, 10% EMAIL notifications through the PostgreSQL outbox relayed by the real worker process (EMAIL provider mode = simulator: no network send)",
+  "free_ram_mb_start": 735,
+  "samples": [
+    {
+      "t_s": 1,
+      "free_ram_mb": 459,
+      "backend_rss_mb": 144.8,
+      "backend_handles": 229,
+      "backend_sockets": 4,
+      "worker_rss_mb": 88.6,
+      "worker_handles": 202,
+      "worker_sockets": 0,
+      "pg_app_connections": {
+        "idle": 2
+      },
+      "pg_app_connections_total": 2,
+      "outbox_backlog": 0,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 0,
+      "notifications_by_status": {},
+      "ollama_mem": "3.406GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 32,
+      "free_ram_mb": 610,
+      "backend_rss_mb": 160.9,
+      "backend_handles": 236,
+      "backend_sockets": 11,
+      "worker_rss_mb": 116.4,
+      "worker_handles": 228,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 4,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 5,
+      "outbox_backlog": 8,
+      "outbox_oldest_pending_s": 4.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 47,
+      "notifications_by_status": {
+        "QUEUED": 8,
+        "SIMULATED": 39
+      },
+      "ollama_mem": "3.323GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 63,
+      "free_ram_mb": 634,
+      "backend_rss_mb": 161.1,
+      "backend_handles": 233,
+      "backend_sockets": 11,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 225,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 4,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 5,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 3.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 93,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 88
+      },
+      "ollama_mem": "3.311GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 95,
+      "free_ram_mb": 644,
+      "backend_rss_mb": 161.2,
+      "backend_handles": 233,
+      "backend_sockets": 11,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 225,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 5
+      },
+      "pg_app_connections_total": 5,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 140,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 137
+      },
+      "ollama_mem": "3.242GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 126,
+      "free_ram_mb": 691,
+      "backend_rss_mb": 161.3,
+      "backend_handles": 230,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 221,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 4,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 7,
+      "outbox_oldest_pending_s": 4.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 187,
+      "notifications_by_status": {
+        "QUEUED": 7,
+        "SIMULATED": 180
+      },
+      "ollama_mem": "3.204GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 157,
+      "free_ram_mb": 632,
+      "backend_rss_mb": 161.3,
+      "backend_handles": 226,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 217,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 5,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 233,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 230
+      },
+      "ollama_mem": "3.199GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 188,
+      "free_ram_mb": 625,
+      "backend_rss_mb": 161.3,
+      "backend_handles": 226,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 217,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 6
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 1.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 280,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 278
+      },
+      "ollama_mem": "3.199GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 219,
+      "free_ram_mb": 657,
+      "backend_rss_mb": 161.4,
+      "backend_handles": 226,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 217,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 5,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 327,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 326
+      },
+      "ollama_mem": "3.199GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 250,
+      "free_ram_mb": 636,
+      "backend_rss_mb": 161.4,
+      "backend_handles": 226,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 217,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 4,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 373,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 367
+      },
+      "ollama_mem": "3.193GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 281,
+      "free_ram_mb": 735,
+      "backend_rss_mb": 161.4,
+      "backend_handles": 226,
+      "backend_sockets": 12,
+      "worker_rss_mb": 116.3,
+      "worker_handles": 217,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 6
+      },
+      "pg_app_connections_total": 6,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.5,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 420,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 416
+      },
+      "ollama_mem": "2.552GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 313,
+      "free_ram_mb": 350,
+      "backend_rss_mb": 161.8,
+      "backend_handles": 237,
+      "backend_sockets": 23,
+      "worker_rss_mb": 116.4,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 9,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 10,
+      "outbox_backlog": 9,
+      "outbox_oldest_pending_s": 5.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 468,
+      "notifications_by_status": {
+        "QUEUED": 9,
+        "SIMULATED": 459
+      },
+      "ollama_mem": "2.552GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 345,
+      "free_ram_mb": 491,
+      "backend_rss_mb": 163.3,
+      "backend_handles": 279,
+      "backend_sockets": 65,
+      "worker_rss_mb": 116.4,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "active": 1,
+        "idle": 4,
+        "idle in transaction": 12
+      },
+      "pg_app_connections_total": 17,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 7.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 507,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 505
+      },
+      "ollama_mem": "2.466GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 379,
+      "free_ram_mb": 538,
+      "backend_rss_mb": 166.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 116.5,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 564,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 558
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 410,
+      "free_ram_mb": 341,
+      "backend_rss_mb": 166.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 116.5,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 0.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 611,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 609
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 441,
+      "free_ram_mb": 316,
+      "backend_rss_mb": 166.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 116.5,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 7,
+      "outbox_oldest_pending_s": 4.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 658,
+      "notifications_by_status": {
+        "QUEUED": 7,
+        "SIMULATED": 651
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 472,
+      "free_ram_mb": 351,
+      "backend_rss_mb": 166.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 116.5,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 704,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 701
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 503,
+      "free_ram_mb": 366,
+      "backend_rss_mb": 155.7,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 116.5,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 751,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 745
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 535,
+      "free_ram_mb": 491,
+      "backend_rss_mb": 155.7,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 799,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 795
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 567,
+      "free_ram_mb": 564,
+      "backend_rss_mb": 155.8,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 0.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 847,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 845
+      },
+      "ollama_mem": "1.344GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 599,
+      "free_ram_mb": 23,
+      "backend_rss_mb": 155.8,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 7,
+      "outbox_oldest_pending_s": 4.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 894,
+      "notifications_by_status": {
+        "QUEUED": 7,
+        "SIMULATED": 887
+      },
+      "ollama_mem": "1.354GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 630,
+      "free_ram_mb": 743,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 0.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 942,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 940
+      },
+      "ollama_mem": "1.263GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 662,
+      "free_ram_mb": 666,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 8,
+      "outbox_oldest_pending_s": 4.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 989,
+      "notifications_by_status": {
+        "QUEUED": 8,
+        "SIMULATED": 981
+      },
+      "ollama_mem": "1.184GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 693,
+      "free_ram_mb": 557,
+      "backend_rss_mb": 151.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.5,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1035,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 1034
+      },
+      "ollama_mem": "1.144GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 724,
+      "free_ram_mb": 792,
+      "backend_rss_mb": 151.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.6,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1082,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 1076
+      },
+      "ollama_mem": "1.144GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 755,
+      "free_ram_mb": 826,
+      "backend_rss_mb": 151.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1129,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 1128
+      },
+      "ollama_mem": "1.146GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 787,
+      "free_ram_mb": 655,
+      "backend_rss_mb": 151.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1177,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 1173
+      },
+      "ollama_mem": "1.147GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 819,
+      "free_ram_mb": 660,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.8,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 0.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1225,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 1223
+      },
+      "ollama_mem": "1.147GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 850,
+      "free_ram_mb": 1918,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1272,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 1269
+      },
+      "ollama_mem": "1.147GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 881,
+      "free_ram_mb": 2174,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 0,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1318,
+      "notifications_by_status": {
+        "SIMULATED": 1318
+      },
+      "ollama_mem": "1.146GiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 912,
+      "free_ram_mb": 1161,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 3.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1365,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 1360
+      },
+      "ollama_mem": "823.6MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 944,
+      "free_ram_mb": 1784,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 0.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1412,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 1410
+      },
+      "ollama_mem": "801.8MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 975,
+      "free_ram_mb": 2372,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "active": 1,
+        "idle": 10,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1458,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 1452
+      },
+      "ollama_mem": "801.9MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1006,
+      "free_ram_mb": 2206,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1505,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 1501
+      },
+      "ollama_mem": "801.9MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1037,
+      "free_ram_mb": 2422,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 2,
+      "outbox_oldest_pending_s": 1.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1552,
+      "notifications_by_status": {
+        "QUEUED": 2,
+        "SIMULATED": 1550
+      },
+      "ollama_mem": "802MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1069,
+      "free_ram_mb": 2382,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1600,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 1599
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1100,
+      "free_ram_mb": 2364,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 0,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1647,
+      "notifications_by_status": {
+        "SIMULATED": 1647
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1131,
+      "free_ram_mb": 2236,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1693,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 1687
+      },
+      "ollama_mem": "801.5MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1163,
+      "free_ram_mb": 2405,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1740,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 1736
+      },
+      "ollama_mem": "801.5MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1194,
+      "free_ram_mb": 2489,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1787,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 1783
+      },
+      "ollama_mem": "801.7MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1225,
+      "free_ram_mb": 2472,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.6,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1833,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 1832
+      },
+      "ollama_mem": "801.9MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1256,
+      "free_ram_mb": 2416,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 7,
+      "outbox_oldest_pending_s": 4.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1880,
+      "notifications_by_status": {
+        "QUEUED": 7,
+        "SIMULATED": 1873
+      },
+      "ollama_mem": "801.5MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1287,
+      "free_ram_mb": 2490,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "active": 1,
+        "idle": 11
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 3.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1927,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 1922
+      },
+      "ollama_mem": "801.6MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1319,
+      "free_ram_mb": 2483,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 3.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 1975,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 1970
+      },
+      "ollama_mem": "801.7MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1350,
+      "free_ram_mb": 2490,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2022,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 2019
+      },
+      "ollama_mem": "801.9MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1382,
+      "free_ram_mb": 2209,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2069,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 2068
+      },
+      "ollama_mem": "802MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1413,
+      "free_ram_mb": 2316,
+      "backend_rss_mb": 151.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 3.3,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2115,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 2110
+      },
+      "ollama_mem": "802MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1444,
+      "free_ram_mb": 2191,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 3,
+      "outbox_oldest_pending_s": 1.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2162,
+      "notifications_by_status": {
+        "QUEUED": 3,
+        "SIMULATED": 2159
+      },
+      "ollama_mem": "802MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1475,
+      "free_ram_mb": 2181,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.7,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2209,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 2203
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1506,
+      "free_ram_mb": 2112,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 2.9,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2256,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 2251
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1539,
+      "free_ram_mb": 2174,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 7,
+      "outbox_oldest_pending_s": 4.4,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2304,
+      "notifications_by_status": {
+        "QUEUED": 7,
+        "SIMULATED": 2297
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1570,
+      "free_ram_mb": 2216,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2351,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 2350
+      },
+      "ollama_mem": "802.1MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1601,
+      "free_ram_mb": 2157,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 10,
+        "idle in transaction": 2
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 5,
+      "outbox_oldest_pending_s": 2.8,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2398,
+      "notifications_by_status": {
+        "QUEUED": 5,
+        "SIMULATED": 2393
+      },
+      "ollama_mem": "802.2MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1632,
+      "free_ram_mb": 2144,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 0,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2444,
+      "notifications_by_status": {
+        "SIMULATED": 2444
+      },
+      "ollama_mem": "802.3MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1663,
+      "free_ram_mb": 2221,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 11,
+        "idle in transaction": 1
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 4,
+      "outbox_oldest_pending_s": 2.6,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2491,
+      "notifications_by_status": {
+        "QUEUED": 4,
+        "SIMULATED": 2487
+      },
+      "ollama_mem": "802.4MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1695,
+      "free_ram_mb": 2223,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 8,
+      "outbox_oldest_pending_s": 5.1,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2538,
+      "notifications_by_status": {
+        "QUEUED": 8,
+        "SIMULATED": 2530
+      },
+      "ollama_mem": "802.4MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1726,
+      "free_ram_mb": 2136,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 8,
+      "outbox_oldest_pending_s": 5.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2585,
+      "notifications_by_status": {
+        "QUEUED": 8,
+        "SIMULATED": 2577
+      },
+      "ollama_mem": "802.4MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1758,
+      "free_ram_mb": 2261,
+      "backend_rss_mb": 164.4,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 105.9,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 1,
+      "outbox_oldest_pending_s": 0.2,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2633,
+      "notifications_by_status": {
+        "QUEUED": 1,
+        "SIMULATED": 2632
+      },
+      "ollama_mem": "801.6MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1790,
+      "free_ram_mb": 2059,
+      "backend_rss_mb": 164.5,
+      "backend_handles": 269,
+      "backend_sockets": 55,
+      "worker_rss_mb": 106.0,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 6,
+      "outbox_oldest_pending_s": 3.6,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2681,
+      "notifications_by_status": {
+        "QUEUED": 6,
+        "SIMULATED": 2675
+      },
+      "ollama_mem": "801.7MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    },
+    {
+      "t_s": 1802,
+      "free_ram_mb": 2019,
+      "backend_rss_mb": 164.5,
+      "backend_handles": 269,
+      "backend_sockets": 54,
+      "worker_rss_mb": 106.0,
+      "worker_handles": 216,
+      "worker_sockets": 3,
+      "pg_app_connections": {
+        "idle": 12
+      },
+      "pg_app_connections_total": 12,
+      "outbox_backlog": 0,
+      "outbox_oldest_pending_s": 0.0,
+      "stuck_leases": 0,
+      "dead_letters": 0,
+      "outbox_total": 2697,
+      "notifications_by_status": {
+        "SIMULATED": 2697
+      },
+      "ollama_mem": "801.9MiB / 7.642GiB",
+      "ollama_up": true,
+      "ready": 200
+    }
+  ],
+  "worker_alive_at_end": true,
+  "backend_alive_at_end": true,
+  "cleanup_leftover_rows": {
+    "users": 0,
+    "accounts": 0,
+    "outbox_events": 0,
+    "notification_logs": 0,
+    "audit_logs": 0
+  },
+  "traffic": {
+    "requests": 27001,
+    "status_codes": {
+      "200": 18887,
+      "201": 8092,
+      "503": 17,
+      "401": 5
+    },
+    "failure_samples": [
+      {
+        "at": "2026-12-22T14:32:12.114038+00:00",
+        "code": "503",
+        "request_kind": 4,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2110
+      },
+      {
+        "at": "2026-12-22T14:32:12.117430+00:00",
+        "code": "503",
+        "request_kind": 0,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2499
+      },
+      {
+        "at": "2026-12-22T14:32:12.230799+00:00",
+        "code": "503",
+        "request_kind": 2,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2292
+      },
+      {
+        "at": "2026-12-22T14:32:12.247651+00:00",
+        "code": "503",
+        "request_kind": 9,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2800
+      },
+      {
+        "at": "2026-12-22T14:32:12.266428+00:00",
+        "code": "503",
+        "request_kind": 3,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2286
+      },
+      {
+        "at": "2026-12-22T14:32:12.270381+00:00",
+        "code": "503",
+        "request_kind": 1,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2448
+      },
+      {
+        "at": "2026-12-22T14:32:12.273782+00:00",
+        "code": "503",
+        "request_kind": 1,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 1567
+      },
+      {
+        "at": "2026-12-22T14:32:14.343732+00:00",
+        "code": "503",
+        "request_kind": 8,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 4079
+      },
+      {
+        "at": "2026-12-22T14:32:14.351407+00:00",
+        "code": "503",
+        "request_kind": 0,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 3965
+      },
+      {
+        "at": "2026-12-22T14:32:14.356308+00:00",
+        "code": "503",
+        "request_kind": 2,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 3647
+      },
+      {
+        "at": "2026-12-22T14:32:14.371438+00:00",
+        "code": "503",
+        "request_kind": 3,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 3607
+      },
+      {
+        "at": "2026-12-22T14:32:14.386626+00:00",
+        "code": "503",
+        "request_kind": 9,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 4046
+      },
+      {
+        "at": "2026-12-22T14:32:14.695904+00:00",
+        "code": "503",
+        "request_kind": 5,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 3755
+      },
+      {
+        "at": "2026-12-22T14:32:14.696635+00:00",
+        "code": "503",
+        "request_kind": 7,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2582
+      },
+      {
+        "at": "2026-12-22T14:32:14.697718+00:00",
+        "code": "503",
+        "request_kind": 8,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2580
+      },
+      {
+        "at": "2026-12-22T14:32:14.728037+00:00",
+        "code": "503",
+        "request_kind": 2,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2458
+      },
+      {
+        "at": "2026-12-22T14:32:14.728892+00:00",
+        "code": "503",
+        "request_kind": 1,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}",
+        "ms": 2462
+      },
+      {
+        "at": "2026-12-22T14:56:29.066603+00:00",
+        "code": "401",
+        "request_kind": 6,
+        "body": "{\"detail\":{\"error\":\"Token has expired\",\"correlation_id\":\"ca2062ea-daba-4ff1-887f-0418795c12c6\"}}",
+        "ms": 4
+      },
+      {
+        "at": "2026-12-22T14:56:29.130932+00:00",
+        "code": "401",
+        "request_kind": 7,
+        "body": "{\"detail\":{\"error\":\"Token has expired\",\"correlation_id\":\"61d71c13-4992-4dcc-8095-9a74e2f495c7\"}}",
+        "ms": 2
+      },
+      {
+        "at": "2026-12-22T14:56:29.199036+00:00",
+        "code": "401",
+        "request_kind": 8,
+        "body": "{\"detail\":{\"error\":\"Token has expired\",\"correlation_id\":\"631f6fd6-767d-4a13-96c7-db53d2f47605\"}}",
+        "ms": 4
+      }
+    ],
+    "p50_ms": 16.04,
+    "p95_ms": 37.26,
+    "p99_ms": 162.77,
+    "error_rate_pct": 0.081
+  },
+  "derived": {
+    "backend_rss_growth_mb": 3.1,
+    "backend_handle_growth": 39,
+    "pg_connections_max": 17,
+    "outbox_backlog_max": 9,
+    "outbox_oldest_pending_s_max": 7.1,
+    "stuck_leases_max": 0,
+    "outbox_final": {
+      "outbox_backlog": 0,
+      "dead_letters": 0,
+      "outbox_total": 2697
+    },
+    "notifications_final": {
+      "SIMULATED": 2697
+    }
+  },
+  "threshold": {
+    "duration_min": 30,
+    "sample_interval_s": 30,
+    "workload": "paced mixed traffic ~15 req/s: 70% reads, 20% account writes, 10% EMAIL notifications through the PostgreSQL outbox relayed by the real worker process (EMAIL provider mode = simulator: no network send)",
+    "error_rate_pct_max": 1.0,
+    "backend_rss_growth_mb_max": 150,
+    "backend_rss_growth_definition": "last-5-sample median minus samples 3-7 median (after warm-up)",
+    "handle_growth_max": 300,
+    "pg_connections_max": 30,
+    "outbox_backlog_max": 200,
+    "outbox_oldest_pending_s_max": 120,
+    "stuck_leases_max": 0
+  },
+  "checks": {
+    "error_rate": true,
+    "rss_growth": true,
+    "handle_growth": true,
+    "pg_connections": true,
+    "outbox_backlog": true,
+    "outbox_lag": true,
+    "stuck_leases": true,
+    "processes_alive": true
+  },
+  "free_ram_mb_end": 2210,
+  "verdict": "PASS",
+  "commit_base": "af42cbc",
+  "finished_at": "2026-12-22T14:56:34.714412+00:00"
+}

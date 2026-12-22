@@ -1,0 +1,101 @@
+{
+  "track": "http_load",
+  "started_at": "2026-12-22T14:08:44.895410+00:00",
+  "free_ram_mb_start": 2347,
+  "cold_first_50_reads": {
+    "first_ms": 243.2,
+    "p50_ms": 14.81,
+    "p95_ms": 20.12
+  },
+  "read": {
+    "requests": 7301,
+    "duration_s": 60.09,
+    "throughput_rps": 121.5,
+    "p50_ms": 157.99,
+    "p95_ms": 217.27,
+    "p99_ms": 261.56,
+    "max_ms": 434.5,
+    "status_codes": {
+      "200": 7301
+    },
+    "error_rate_pct": 0.0,
+    "failure_samples": [],
+    "generator": "20 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 10.0,
+    "threshold": {
+      "endpoint": "GET /api/v1/crm/accounts",
+      "concurrency": 20,
+      "duration_s": 60,
+      "p95_ms_max": 250,
+      "p99_ms_max": 500,
+      "error_rate_pct_max": 1.0,
+      "throughput_rps_min": 50
+    },
+    "verdict": "PASS",
+    "failed_thresholds": []
+  },
+  "write": {
+    "requests": 7682,
+    "duration_s": 60.05,
+    "throughput_rps": 127.9,
+    "p50_ms": 73.67,
+    "p95_ms": 109.4,
+    "p99_ms": 148.95,
+    "max_ms": 545.8,
+    "status_codes": {
+      "201": 7682
+    },
+    "error_rate_pct": 0.0,
+    "failure_samples": [],
+    "generator": "10 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 10.5,
+    "threshold": {
+      "endpoint": "POST /api/v1/crm/accounts (RLS insert + audit)",
+      "concurrency": 10,
+      "duration_s": 60,
+      "p95_ms_max": 400,
+      "p99_ms_max": 800,
+      "error_rate_pct_max": 1.0,
+      "throughput_rps_min": 20
+    },
+    "verdict": "PASS",
+    "failed_thresholds": []
+  },
+  "liveness": {
+    "requests": 62902,
+    "duration_s": 30.01,
+    "throughput_rps": 2095.7,
+    "p50_ms": 21.64,
+    "p95_ms": 46.44,
+    "p99_ms": 66.93,
+    "max_ms": 181.0,
+    "status_codes": {
+      "200": 62902
+    },
+    "error_rate_pct": 0.0,
+    "failure_samples": [],
+    "generator": "50 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 117.4,
+    "threshold": {
+      "endpoint": "GET /health",
+      "concurrency": 50,
+      "duration_s": 30,
+      "p95_ms_max": 100,
+      "error_rate_pct_max": 0.0
+    },
+    "verdict": "PASS",
+    "failed_thresholds": []
+  },
+  "backend_rss_mb_end": 164.9,
+  "cleanup_leftover_rows": {
+    "users": 0,
+    "accounts": 0,
+    "outbox_events": 0,
+    "notification_logs": 0,
+    "audit_logs": 0
+  },
+  "verdict": "PASS",
+  "free_ram_mb_end": 1512,
+  "commit_base": "af42cbc",
+  "finished_at": "2026-12-22T14:11:25.498588+00:00"
+}

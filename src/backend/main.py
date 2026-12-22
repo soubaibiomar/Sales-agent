@@ -139,6 +139,7 @@ async def lifespan(_app: FastAPI):
             port=settings.audiosocket_port,
             default_tenant_id=settings.audiosocket_default_tenant_id,
             turn_handler=build_selia_audiosocket_turn_handler(),
+            warm_timeout_prompts=True,  # C14: the per-turn deadline's spoken fallback is ready before calls
             **_language_ivr_kwargs(settings),
             on_call_end=__import__("src.backend.sales_intel.post_call", fromlist=["x"]).make_audiosocket_call_end_hook(),
         )

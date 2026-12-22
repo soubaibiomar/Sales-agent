@@ -211,6 +211,18 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
         if active_tenant:
             bind = session.bind or engine
             if bind.dialect.name == "postgresql":
+                # C14: the tenant GUC is transaction-local, so an endpoint that commits and then keeps using the
+                # session (db.refresh after db.commit) ran its next transaction with no tenant bound and RLS hid
+                # its own row ("Could not refresh instance": every POST /notifications/send failed on PostgreSQL).
+                # Re-bind the verified tenant at the start of every transaction of this request's session.
+                from sqlalchemy import event as _event
+                _tenant = str(active_tenant)
+
+                @_event.listens_for(session.sync_session, "after_begin")
+                def _rebind_tenant(_sess, _transaction, connection):
+                    connection.execute(text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+                                       {"tenant_id": _tenant})
+
                 await session.execute(
                     text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
                     {"tenant_id": str(active_tenant)}

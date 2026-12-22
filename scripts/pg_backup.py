@@ -22,7 +22,7 @@ This tool:
     this dataset) -> drop the scratch database.
 
 PostgreSQL client tools are used inside the database container by default
-(--container sales-ai-postgres); use --container "" to run local pg_dump/pg_restore.
+(--container, default SELIA_PG_CONTAINER or selia-postgres); use --container "" to run local pg_dump/pg_restore.
 """
 import argparse
 import base64
@@ -254,7 +254,7 @@ def main(argv=None) -> int:
                    help="owner connection to the 'postgres' maintenance DB, e.g. postgresql://postgres:...@host:5432/postgres")
     p.add_argument("--db", default="sales_ai_db")
     p.add_argument("--user", default="postgres", help="role used by pg_dump/pg_restore inside the container")
-    p.add_argument("--container", default="sales-ai-postgres")
+    p.add_argument("--container", default=os.environ.get("SELIA_PG_CONTAINER", "selia-postgres"))
     p.add_argument("--out", default="backups")
     p.add_argument("--copy-to", help="off-site directory (mounted remote storage) for a verified second copy")
     p.add_argument("--file", help="restore: encrypted backup file")

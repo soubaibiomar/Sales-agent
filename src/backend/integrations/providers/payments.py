@@ -104,6 +104,10 @@ class PaymentGateway:
                             selia_ref: str, idempotency_key: str) -> GatewayRefund:
         raise ProviderError("payment provider disabled")
 
+    async def find_refund_by_ref(self, provider_intent_id: str, selia_ref: str) -> Optional[GatewayRefund]:
+        """The refund the provider holds for this Selia reference, or None when it has none."""
+        raise ProviderError("payment provider disabled")
+
 
 class SimulatorPaymentGateway(PaymentGateway):
     name = "simulator"
@@ -199,15 +203,28 @@ class StripeShapedPaymentGateway(PaymentGateway):
             resp, _, _ = await self.http.request(
                 "POST", url, data=form, headers=self._auth(), idempotency_key=idempotency_key, retry_ambiguous=False)
         except ProviderError as exc:
+            if exc.status == 409:  # the same idempotency key is still being processed: outcome unknown
+                raise ProviderError(exc.reason, status=409, ambiguous=True) from exc
             if not exc.ambiguous:
                 raise
-            found = await self.find_refund_by_ref(provider_intent_id, selia_ref)
-            if found:
-                return found
-            resp, _, _ = await self.http.request(
-                "POST", url, data=form, headers=self._auth(), idempotency_key=idempotency_key, retry_ambiguous=False)
+            # The first attempt may have moved money: whatever fails from here on, the outcome stays ambiguous.
+            try:
+                found = await self.find_refund_by_ref(provider_intent_id, selia_ref)
+                if found:
+                    return self._checked_refund(found, amount_minor)
+                resp, _, _ = await self.http.request(
+                    "POST", url, data=form, headers=self._auth(), idempotency_key=idempotency_key,
+                    retry_ambiguous=False)
+            except ProviderError as later:
+                raise ProviderError(later.reason, status=later.status, retry_after=later.retry_after,
+                                    ambiguous=True) from later
         obj = resp.json()
-        refund = GatewayRefund(str(obj["id"]), str(obj.get("status", "pending")), int(obj.get("amount", 0)))
+        return self._checked_refund(
+            GatewayRefund(str(obj["id"]), str(obj.get("status", "pending")), int(obj.get("amount", 0))), amount_minor)
+
+    @staticmethod
+    def _checked_refund(refund: GatewayRefund, amount_minor: int) -> GatewayRefund:
         if refund.amount_minor != amount_minor:
-            raise ProviderError("stripe: refund amount mismatch", terminal=True)
+            # A refund exists at the provider for another amount: never treat it as "nothing was refunded".
+            raise ProviderError("stripe: refund amount mismatch", ambiguous=True)
         return refund

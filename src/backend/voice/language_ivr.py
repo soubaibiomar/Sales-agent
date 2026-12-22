@@ -164,6 +164,29 @@ _AR_DIGITS = {"1": "واحد", "2": "اثنين", "3": "ثلاثة", "4": "أر�
 _TAIL = [("fr-FR", "Pour parler à un conseiller, tapez 0. Pour réécouter, tapez étoile."),
          ("en-US", "To speak with an advisor, press 0.")]
 _INVALID = [("fr-FR", "Choix non valide."), ("en-US", "Invalid choice.")]
+# C14: played when a caller turn exceeds AUDIOSOCKET_TURN_TIMEOUT_SECONDS (the call stays up).
+TURN_TIMEOUT_TEXT = {
+    "fr-FR": "Désolé, je n'ai pas pu répondre à temps. Pouvez-vous répéter ? Pour parler à un conseiller, tapez 0.",
+    "en-US": "Sorry, I could not answer in time. Could you repeat that? To speak with an advisor, press 0.",
+    "ar-MA": "عذراً، لم أتمكن من الرد في الوقت المناسب. هل يمكنك الإعادة؟ للتحدث مع مستشار، اضغط على صفر.",
+    "ary-Arab": "سمح ليا، ما قدرتش نجاوبك فالوقت. عاود عافاك، ولا ضغط على صفر باش تهضر مع مستشار.",
+}
+
+
+def turn_timeout_language(language: Optional[str]) -> str:
+    """Maps the caller's locked language (or the turn's detected one) onto a prompt language. Arabizi
+    (ary-Latn) is spoken from the Arabic-script Darija text; anything unknown falls back to French."""
+    lang = (language or "").strip()
+    if lang in TURN_TIMEOUT_TEXT:
+        return lang
+    low = lang.lower()
+    if low.startswith("ary"):
+        return "ary-Arab"
+    if low.startswith("ar"):
+        return "ar-MA"
+    if low.startswith("en"):
+        return "en-US"
+    return "fr-FR"
 
 
 def menu_segments(config: IvrConfig) -> List[Tuple[str, str]]:
@@ -222,11 +245,16 @@ class IvrPromptCache:
     def disclosure(self, language: str) -> Tuple[bytes, int]:
         return self._join([(language, disclosure_text(language))])
 
+    def turn_timeout(self, language: Optional[str]) -> Tuple[bytes, int]:
+        lang = turn_timeout_language(language)
+        return self._join([(lang, TURN_TIMEOUT_TEXT[lang])])
+
     def warm(self, config: IvrConfig) -> None:
         self.menu(config)
         self.invalid()
         for lang in set(config.keys.values()) | {config.default_language}:
             self.disclosure(lang)
+            self.turn_timeout(lang)
 
 
 # ------------------------------------------------------------------------------------------ tenant config

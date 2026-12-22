@@ -140,6 +140,10 @@ DEPENDENCY_LATENCY = Gauge(
     "salesai_dependency_check_seconds", "Duration of the last readiness check per dependency",
     ["dependency"], registry=REGISTRY,
 )
+VOICE_TURN_TIMEOUTS = Counter(
+    "salesai_voice_turn_timeouts_total", "Caller turns cut off by the per-turn deadline (C14)",
+    ["channel", "stage"], registry=REGISTRY,
+)
 
 
 class MetricsMiddleware:
@@ -195,9 +199,32 @@ async def _check_ollama() -> Dict[str, Any]:
     return {}
 
 
-# Only the database gates readiness: without it nothing works. The model runtime is
-# reported but optional - AI turns already fail closed (no evidence -> no claims).
-CHECKS = {"database": (_check_database, True), "ollama": (_check_ollama, False)}
+async def _check_redis() -> Dict[str, Any]:
+    import redis.asyncio as aioredis
+    client = aioredis.Redis.from_url(settings.redis_url, password=settings.redis_password or None,
+                                     socket_timeout=1.0, socket_connect_timeout=1.0)
+    try:
+        await client.ping()
+    finally:
+        await client.aclose()
+    return {"rate_limit_policy": settings.effective_rate_limit_policy}
+
+
+def _redis_required() -> bool:
+    # C14: under the fail_closed policy (production default) every authenticated API call, login and call
+    # admission is refused while Redis is unreachable, so the instance is not ready to serve. Under
+    # local_strict (development default) the limiter degrades to per-process counters and keeps serving.
+    return settings.effective_rate_limit_policy == "fail_closed"
+
+
+# The database gates readiness: without it nothing works. Redis gates it under the fail_closed rate-limit
+# policy. The model runtime is reported but optional - AI turns already fail closed (no evidence -> no claims).
+CHECKS = {"database": (_check_database, True), "redis": (_check_redis, _redis_required),
+          "ollama": (_check_ollama, False)}
+
+
+def _is_required(flag) -> bool:
+    return bool(flag()) if callable(flag) else bool(flag)
 
 
 async def readiness(timeout: float = 3.0) -> Dict[str, Any]:
@@ -227,9 +254,10 @@ async def readiness(timeout: float = 3.0) -> Dict[str, Any]:
         return name, result
 
     results = dict(await asyncio.gather(*(run(n, fn) for n, (fn, _) in CHECKS.items())))
-    ready = all(results[n]["status"] == "UP" for n, (_, required) in CHECKS.items() if required)
+    required = {n: _is_required(flag) for n, (_, flag) in CHECKS.items()}
+    ready = all(results[n]["status"] == "UP" for n in CHECKS if required[n])
     return {
         "status": "READY" if ready else "NOT_READY",
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "dependencies": {n: {**r, "required": CHECKS[n][1]} for n, r in results.items()},
+        "dependencies": {n: {**r, "required": required[n]} for n, r in results.items()},
     }

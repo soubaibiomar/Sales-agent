@@ -1,5 +1,12 @@
 # STEP 12 FINAL ACCEPTANCE REPORT: WHOLE-PRODUCT INTEGRATION & PRODUCTION RELEASE
 
+> **HISTORICAL / SUPERSEDED BY C14 (2026-12-19).** This report's load and recovery figures are not acceptance
+> evidence. The "Direct Safe Read 14,398 RPS" figure was measured on in-process `ConversationRouter.route` calls (no
+> HTTP, no database); the model check passed at 5.8 tok/s against a 25 tok/s target because it only required
+> `tokens > 0`; the DR drill restored an unencrypted dump into a second database on the same server and hard-coded
+> `RPO = 0.0 s`; "APPROVED FOR PRODUCTION RELEASE" below is withdrawn. Current measured evidence:
+> `reports/c14-engineering-acceptance.md` and `evidence/commercial/c14_engineering_acceptance/`.
+
 **Platform**: Sales AI Management Platform (Unified Enterprise SaaS)  
 **Release Candidate**: `v1.0.0-rc1`  
 **Execution Checkpoint**: STEP 12 (Final Numbered Release Checkpoint)  

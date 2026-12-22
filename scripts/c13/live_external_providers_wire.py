@@ -58,7 +58,7 @@ def redis_keys(pattern: str):
     try:
         # Committed dev default from infra/docker-compose.yml; passed as REDISCLI_AUTH, never on the command line.
         auth = os.environ.get("REDIS_PASSWORD", "redis_dev_password")
-        out = subprocess.run(["docker", "exec", "-e", "REDISCLI_AUTH", "sales-ai-redis", "redis-cli", "--scan",
+        out = subprocess.run(["docker", "exec", "-e", "REDISCLI_AUTH", os.environ.get("SELIA_REDIS_CONTAINER", "selia-redis"), "redis-cli", "--scan",
                               "--pattern", pattern], capture_output=True, text=True, timeout=20,
                              env={**os.environ, "REDISCLI_AUTH": auth})
         if out.returncode != 0 or "NOAUTH" in out.stdout + out.stderr or "error" in out.stdout.lower():

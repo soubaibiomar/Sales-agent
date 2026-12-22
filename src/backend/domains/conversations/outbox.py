@@ -13,6 +13,8 @@ from sqlalchemy import select, or_, and_, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import engine, AsyncSessionLocal
+from src.backend.core.operations import redact
+from src.backend.core.pii import recipient_reference
 from src.backend.models.entities import OutboxEvent, AuditEvent, ChannelIdentity, Tenant, NotificationLog
 
 
@@ -318,11 +320,13 @@ class OutboxService:
                         resource_id=event_row.id,
                         action="DEAD_LETTER_EXHAUSTED",
                         status="FAILURE",
+                        # C14: audit_logs is immutable (hash chain), so it never receives the cleartext
+                        # recipient: masked form + tenant-scoped keyed digest, and the error text redacted.
                         payload_json=json.dumps({
-                            "error": error_msg,
+                            "error": redact(error_msg or ""),
                             "retry_count": event_row.retry_count,
                             "channel_type": event_row.channel_type,
-                            "recipient": event_row.recipient_identifier,
+                            **recipient_reference(event_row.tenant_id, event_row.recipient_identifier or ""),
                             "event_type": event_row.event_type
                         })
                     )
