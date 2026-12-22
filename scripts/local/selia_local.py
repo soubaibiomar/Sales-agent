@@ -50,6 +50,8 @@ TEST_PROJECT = "selia-test"
 TEST_COMPOSE = ["-f", "infra/docker-compose.yml", "-f", "infra/docker-compose.test.yml", "--env-file", "infra/selia-test.env"]
 PROD_PROJECT = "selia-prod"
 PROD_ENV = ROOT / "infra" / "selia-prod.env"
+PROD_PG = "selia-prod-postgres"
+PROD_BACKUPS = ROOT / "backups" / "prod"
 PROD_COMPOSE = ["-f", "infra/docker-compose.yml", "-f", "infra/docker-compose.stack.yml",
                 "-f", "infra/docker-compose.prod.yml", "--env-file", str(PROD_ENV)]
 IMAGE_REPO = "selia/sales-ai-platform"
@@ -386,9 +388,9 @@ def _record_release(entry: dict) -> None:
 
 
 def _prod_running() -> bool:
-    out = subprocess.run(["docker", "ps", "--filter", "name=selia-prod-postgres", "--format", "{{.Names}}"],
+    out = subprocess.run(["docker", "ps", "--filter", f"name={PROD_PG}", "--format", "{{.Names}}"],
                          capture_output=True, text=True).stdout
-    return "selia-prod-postgres" in out
+    return PROD_PG in out
 
 
 def backup(_args) -> int:
@@ -396,12 +398,11 @@ def backup(_args) -> int:
         print("BLOCKED: infra/selia-prod.env does not exist (run init-prod-env first).")
         return 2
     if not _prod_running():
-        print("BLOCKED: local production database container selia-prod-postgres is not running.")
+        print(f"BLOCKED: local production database container {PROD_PG} is not running.")
         return 2
     env = load_env_file(PROD_ENV)
-    out_dir = ROOT / "backups" / "prod"
-    cmd = [PY, "scripts/pg_backup.py", "backup", "--container", "selia-prod-postgres",
-           "--db", env.get("POSTGRES_DB", "sales_ai_db"), "--out", str(out_dir)]
+    cmd = [PY, "scripts/pg_backup.py", "backup", "--container", PROD_PG,
+           "--db", env.get("POSTGRES_DB", "sales_ai_db"), "--out", str(PROD_BACKUPS)]
     r = subprocess.run(cmd, cwd=ROOT, env={**os.environ, "BACKUP_ENCRYPTION_KEY": env["BACKUP_ENCRYPTION_KEY"]})
     return r.returncode
 
@@ -411,7 +412,7 @@ def restore(args) -> int:
         print("BLOCKED: local production stack is not initialised or not running.")
         return 2
     env = load_env_file(PROD_ENV)
-    cmd = [PY, "scripts/pg_backup.py", "restore", "--container", "selia-prod-postgres",
+    cmd = [PY, "scripts/pg_backup.py", "restore", "--container", PROD_PG,
            "--file", args.file, "--target-db", args.target_db]
     r = subprocess.run(cmd, cwd=ROOT, env={**os.environ, "BACKUP_ENCRYPTION_KEY": env["BACKUP_ENCRYPTION_KEY"]})
     if r.returncode == 0:

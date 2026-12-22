@@ -23,6 +23,8 @@ This tool:
 
 PostgreSQL client tools are used inside the database container by default
 (--container, default SELIA_PG_CONTAINER or selia-postgres); use --container "" to run local pg_dump/pg_restore.
+Without --admin-url the few SQL queries also run inside that container (docker://user@container/db),
+because the production database publishes no host port.
 """
 import argparse
 import base64
@@ -30,6 +32,7 @@ import binascii
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -116,20 +119,35 @@ def _tool(container: str, *args: str, stdin=None):
     return subprocess.Popen(cmd, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
+def _query(url: str, sql: str) -> list[tuple]:
+    """Run one statement over a normal connection URL, or over docker://user@container/db with psql."""
+    if not url.startswith("docker://"):
+        with psycopg.connect(url, autocommit=True) as c:
+            cur = c.execute(sql)
+            return cur.fetchall() if cur.description else []
+    user, _, rest = url.removeprefix("docker://").partition("@")
+    container, _, db = rest.partition("/")
+    r = subprocess.run(["docker", "exec", "-i", container, "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1",
+                        "-U", user, "-d", db, "-At", "-F", "\t"], input=sql.encode(), capture_output=True)
+    if r.returncode != 0:
+        raise BackupError(f"psql in {container} failed: {r.stderr.decode(errors='replace').strip()[:300]}")
+    return [tuple(line.split("\t")) for line in r.stdout.decode().splitlines()]
+
+
 def table_counts(url: str) -> dict:
-    with psycopg.connect(url) as c:
-        tables = [r[0] for r in c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1")]
-        return {t: c.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for t in tables}
+    tables = [r[0] for r in _query(url, "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1")]
+    if not tables:
+        return {}
+    union = " UNION ALL ".join(f"SELECT {i}, count(*) FROM \"{t}\"" for i, t in enumerate(tables))
+    return {tables[int(i)]: int(n) for i, n in sorted(_query(url, union), key=lambda row: int(row[0]))}
 
 
 def security_catalog(url: str) -> dict:
-    with psycopg.connect(url) as c:
-        return {
-            "rls_forced_tables": c.execute("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
-                                           "WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity").fetchone()[0],
-            "policies": c.execute("SELECT count(*) FROM pg_policies WHERE schemaname='public'").fetchone()[0],
-            "functions": c.execute("SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace").fetchone()[0],
-        }
+    row = _query(url, "SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+                      "WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity), "
+                      "(SELECT count(*) FROM pg_policies WHERE schemaname='public'), "
+                      "(SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace)")[0]
+    return dict(zip(("rls_forced_tables", "policies", "functions"), map(int, row)))
 
 
 def backup(url: str, db: str, user: str, out_dir: Path, key: bytes, container: str, copy_to: Path | None = None) -> dict:
@@ -145,8 +163,7 @@ def backup(url: str, db: str, user: str, out_dir: Path, key: bytes, container: s
     if proc.wait() != 0:
         enc_path.unlink(missing_ok=True)
         raise BackupError(f"pg_dump failed: {err.strip()[:300]}")
-    with psycopg.connect(url) as c:
-        pg_version = c.execute("SHOW server_version").fetchone()[0]
+    pg_version = _query(url, "SHOW server_version")[0][0]
     manifest = {
         "format": "SAIBK2 (pg_dump custom format, AES-256-GCM 1 MiB chunks)",
         "database": db, "created_at": stamp, "postgres_version": pg_version,
@@ -168,13 +185,14 @@ def backup(url: str, db: str, user: str, out_dir: Path, key: bytes, container: s
 
 
 def restore(enc_path: Path, admin_url: str, target_db: str, user: str, key: bytes, container: str) -> float:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", target_db):
+        raise BackupError("target database name: letters, digits and underscores only")
     manifest = json.loads(enc_path.with_suffix(".manifest.json").read_text(encoding="utf-8"))
     if sha256_file(enc_path) != manifest["sha256"]:
         raise BackupError("checksum mismatch: backup file altered or corrupted")
-    with psycopg.connect(admin_url, autocommit=True) as c:
-        if c.execute("SELECT 1 FROM pg_database WHERE datname=%s", (target_db,)).fetchone():
-            raise BackupError(f"target database {target_db} already exists (restore never overwrites)")
-        c.execute(f'CREATE DATABASE "{target_db}"')
+    if (target_db,) in _query(admin_url, "SELECT datname FROM pg_database"):
+        raise BackupError(f"target database {target_db} already exists (restore never overwrites)")
+    _query(admin_url, f'CREATE DATABASE "{target_db}"')
     started = time.perf_counter()
     proc = _tool(container, "pg_restore", "-U", user, "-d", target_db, "--no-owner", "--exit-on-error", stdin=subprocess.PIPE)
     try:
@@ -192,8 +210,7 @@ def drill(args, key: bytes) -> dict:
     base = args.admin_url.rsplit("/", 1)[0]
     source = f"{base}/{args.db}"
     scratch = f"{args.db}_restore_drill"
-    with psycopg.connect(args.admin_url, autocommit=True) as c:
-        c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+    _query(args.admin_url, f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
     report = {"started_at": datetime.now(timezone.utc).isoformat()}
     try:
         m = backup(source, args.db, args.user, Path(args.out), key, args.container, Path(args.copy_to) if args.copy_to else None)
@@ -242,8 +259,7 @@ def drill(args, key: bytes) -> dict:
         finally:
             truncated.unlink(missing_ok=True)
     finally:
-        with psycopg.connect(args.admin_url, autocommit=True) as c:
-            c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+        _query(args.admin_url, f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
     return report
 
 
@@ -251,7 +267,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("command", choices=["backup", "restore", "drill"])
     p.add_argument("--admin-url", default=os.environ.get("BACKUP_ADMIN_URL", ""),
-                   help="owner connection to the 'postgres' maintenance DB, e.g. postgresql://postgres:...@host:5432/postgres")
+                   help="owner connection to the 'postgres' maintenance DB, e.g. postgresql://postgres:...@host:5432/postgres; default: psql inside --container")
     p.add_argument("--db", default="sales_ai_db")
     p.add_argument("--user", default="postgres", help="role used by pg_dump/pg_restore inside the container")
     p.add_argument("--container", default=os.environ.get("SELIA_PG_CONTAINER", "selia-postgres"))
@@ -262,8 +278,10 @@ def main(argv=None) -> int:
     p.add_argument("--report", help="drill: write the JSON report here")
     a = p.parse_args(argv)
     if not a.admin_url:
-        print("--admin-url or BACKUP_ADMIN_URL is required", file=sys.stderr)
-        return 2
+        if not a.container:
+            print("--admin-url or BACKUP_ADMIN_URL is required without --container", file=sys.stderr)
+            return 2
+        a.admin_url = f"docker://{a.user}@{a.container}/postgres"
     try:
         key = load_key()
         if a.command == "backup":
