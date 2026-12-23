@@ -172,7 +172,7 @@ async def test_task03_persistent_postgres_telephony_routing_and_security_definer
     """
     dest = f"79{uuid.uuid4().hex[:4]}"
     cfg_id = str(uuid.uuid4())
-    tenant_id = "00000000-0000-0000-0000-000000000001"
+    tenant_id = f"t_tel_{uuid.uuid4().hex[:12]}"  # own tenant: the test also passes on an empty database
 
     def _pg_setup_and_check():
         with psycopg.connect(PG_DSN) as conn:
@@ -188,21 +188,18 @@ async def test_task03_persistent_postgres_telephony_routing_and_security_definer
                 assert is_secdef is True
                 assert proconfig and "search_path=public" in proconfig
 
-                # Ensure tenant exists or fetch an existing tenant_id
-                cur.execute("SELECT id FROM tenants LIMIT 1")
-                row = cur.fetchone()
-                tid = row[0] if row else tenant_id
+                cur.execute("INSERT INTO tenants (id, name, slug, is_active) VALUES (%s, %s, %s, true)",
+                            (tenant_id, "Telephony routing test", tenant_id))
                 cur.execute("SET LOCAL ROLE sales_app_user")
-                cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tid,))
+                cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
                 cur.execute(
                     "INSERT INTO tenant_telephony_configs "
                     "(id, tenant_id, endpoint_name, inbound_destination, assigned_agent_role, "
                     "is_enabled, max_concurrent_calls, human_escalation_ext, recording_enabled, recording_retention_days) "
                     "VALUES (%s, %s, %s, %s, %s, true, 3, '2000', false, 60)",
-                    (cfg_id, tid, "test-pg-ep", dest, "customer_voice_agent"),
+                    (cfg_id, tenant_id, "test-pg-ep", dest, "customer_voice_agent"),
                 )
                 conn.commit()
-                return tid
 
     def _pg_resolve(d: str):
         with psycopg.connect(PG_DSN) as conn:
@@ -225,15 +222,14 @@ async def test_task03_persistent_postgres_telephony_routing_and_security_definer
                 ]
                 return dict(zip(cols, r))
 
-    def _pg_cleanup(tid: str):
+    def _pg_cleanup():
+        # Test owner connection: the application role may not delete tenants. The config row goes with the tenant.
         with psycopg.connect(PG_DSN) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SET LOCAL ROLE sales_app_user")
-                cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tid,))
-                cur.execute("DELETE FROM tenant_telephony_configs WHERE id = %s", (cfg_id,))
-                conn.commit()
+            conn.execute("DELETE FROM tenants WHERE id = %s", (tenant_id,))
+            left = conn.execute("SELECT count(*) FROM tenant_telephony_configs WHERE id = %s", (cfg_id,)).fetchone()[0]
+        assert left == 0
 
-    real_tid = await asyncio.to_thread(_pg_setup_and_check)
+    await asyncio.to_thread(_pg_setup_and_check)
     try:
         async def _resolver(d: str):
             return await asyncio.to_thread(_pg_resolve, d)
@@ -253,7 +249,7 @@ async def test_task03_persistent_postgres_telephony_routing_and_security_definer
             await w.drain()
             await asyncio.sleep(0.15)
             st = srv.sessions[str(cu)]
-            assert st.tenant_id == real_tid
+            assert st.tenant_id == tenant_id
             assert st.max_concurrent_calls == 3
             assert st.human_escalation_ext == "2000"
             assert st.admission_denied is False
@@ -286,7 +282,7 @@ async def test_task03_persistent_postgres_telephony_routing_and_security_definer
         finally:
             await unk_srv.stop()
     finally:
-        await asyncio.to_thread(_pg_cleanup, real_tid)
+        await asyncio.to_thread(_pg_cleanup)
 
 
 @pytest.mark.asyncio

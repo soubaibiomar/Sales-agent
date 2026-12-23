@@ -107,6 +107,7 @@ old way in the shared tree for quick developer checks; such runs are never `ACCE
 | Stage 1 BLOCKED "Docker engine" | Start Docker Desktop (`%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`). |
 | Stage 1 BLOCKED "Ollama model X" | Pull it once: `docker exec ollama ollama pull X`. |
 | Stage 1 BLOCKED ".venv" | `powershell -ExecutionPolicy Bypass -File scripts/local/start-development.ps1 -Setup` |
+| Stage 1 BLOCKED "Node.js 22 or later" | Install Node.js 22 or later. The mobile build tools use tar 8, which does not run on older versions (`engines` in `apps/mobile/package.json`). |
 | Stage 3 FAIL "DRIFT" | `.venv` no longer matches the pins: re-run `start-development.ps1 -Setup`. |
 | Stage 7 FAIL "FIXABLE" | Upgrade the named package in `apps/mobile` or `apps/desktop` and regenerate its lockfile. `apps/mobile/package.json` overrides `tar` and `plist` because the Capacitor 7 CLI still asks for vulnerable majors: remove an override once the CLI itself asks for a fixed version. After changing either, run `npm run cap:android` and rebuild the APK. |
 | Stage 7 FAIL "COVERAGE" | Trivy did not report every locked package, so its result is not evidence. Check that `--include-dev-deps` is still passed. |

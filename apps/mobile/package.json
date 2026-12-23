@@ -2,6 +2,9 @@
   "name": "selia-mobile",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Selia Capacitor 7 Mobile Foundation (Isolated Dev Shell — Pending C08/C09 UI Approval)",
   "scripts": {
     "prepare:assets": "node ../../scripts/prepare_native_assets.mjs",

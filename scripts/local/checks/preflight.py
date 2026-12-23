@@ -6,6 +6,7 @@ installed or restarted here.
 import argparse
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -18,6 +19,7 @@ REQUIRED_MODELS = ["qwen3.5:4b", "qwen3.5:9b-q4_K_M", "embeddinggemma:latest"]
 PIPER_VOICES = ["fr_FR-siwis-medium", "en_US-lessac-medium", "ar_JO-kareem-medium"]
 TEST_PORTS = {55432: "selia-test-postgres", 56379: "selia-test-redis", 59000: "selia-test-minio"}
 MIN_FREE_GB = 15
+MIN_NODE_MAJOR = 22  # tar 8.1.8, an override in apps/mobile/package.json, does not run on older versions
 
 
 def _run(cmd, timeout=20):
@@ -33,6 +35,11 @@ def _run(cmd, timeout=20):
 def _http_json(url, timeout=5):
     with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 - fixed local URL
         return json.loads(r.read().decode())
+
+
+def node_ok(version: str) -> bool:
+    m = re.match(r"v(\d+)\.", version.strip())
+    return bool(m) and int(m.group(1)) >= MIN_NODE_MAJOR
 
 
 def main() -> int:
@@ -113,6 +120,10 @@ def main() -> int:
     in_venv = Path(_sys.prefix).resolve() == (ROOT / ".venv").resolve()
     check("Project virtualenv .venv", in_venv,
           _sys.executable if in_venv else "not running in ROOT/.venv: run scripts/local/start-development.ps1 -Setup")
+
+    # Node.js runs the frontend tests and the mobile build tools
+    code, txt = _run(["node", "--version"], 10)
+    check(f"Node.js {MIN_NODE_MAJOR} or later", code == 0 and node_ok(txt), txt.strip()[:80])
 
     # Configuration files
     test_env = ROOT / "infra" / "selia-test.env"
