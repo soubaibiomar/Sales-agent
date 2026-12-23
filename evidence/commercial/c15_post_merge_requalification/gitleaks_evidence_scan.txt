@@ -1,0 +1,13 @@
+gitleaks v8.30.1 dir, offline, 2026-12-23T11:05:41Z
+## evidence/local-pipeline/20261223T105106Z-4159ca0
+11:05AM INF scanned ~1424417 bytes (1.42 MB) in 753ms
+11:05AM INF no leaks found
+exit 0
+## evidence/local-pipeline/20261223T102629Z-ebdaf12
+11:05AM INF scanned ~1425457 bytes (1.43 MB) in 740ms
+11:05AM INF no leaks found
+exit 0
+## evidence/local-pipeline/20261223T101545Z-f7ec722
+11:05AM INF scanned ~566348 bytes (566.35 KB) in 565ms
+11:05AM INF no leaks found
+exit 0

@@ -1,0 +1,181 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\scripts\local\checks\run_pytest.py --junit C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\evidence\local-pipeline\20261222T155403Z-4a57544\regression-junit.xml
+# started 2026-12-22T15:54:54Z timeout=3600s
+PostgreSQL target: 127.0.0.1:55432/sales_ai_test (isolated TEST stack)
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+....................F.....s............................................. [ 95%]
+......F.................................s.................FF...          [100%]
+================================== FAILURES ===================================
+_____ test_task02_audiosocket_live_redis_call_admission_quota_and_outage ______
+
+    @pytest.mark.asyncio
+    async def test_task02_audiosocket_live_redis_call_admission_quota_and_outage():
+        """
+        Two concurrent AudioSocket calls for the same tenant (quota=1) on real Redis:
+          1. First call is ADMITTED and holds the lease.
+          2. Second call is REJECTED fail-closed with KIND_HANGUP + CONCURRENT_CALL_QUOTA_EXCEEDED.
+          3. Lease renewal succeeds while Call 1 is active.
+          4. Abrupt TCP disconnect of Call 1 releases the Redis slot.
+          5. Third call is then ADMITTED cleanly.
+          6. Simulated Redis outage fails closed (ADMISSION_BACKEND_UNAVAILABLE).
+        """
+        redis_client = aioredis.Redis.from_url(REDIS_URL, password="redis_dev_password", socket_timeout=2)
+        limiter = RateLimiter(
+            redis_url=REDIS_URL,
+            password="redis_dev_password",
+            environment=f"c07-live-{uuid.uuid4().hex[:8]}",
+            policy=FAIL_CLOSED,
+            client=redis_client,
+        )
+>       assert await limiter.healthy(), "Live Redis (127.0.0.1:6379) must be reachable"
+E       AssertionError: Live Redis (127.0.0.1:6379) must be reachable
+E       assert False
+
+tests\voice\test_c05_c07_live_admission_routing_dtmf.py:65: AssertionError
+_ test_task01_audiosocket_graceful_shutdown_cancels_inference_and_releases_redis_lease _
+
+    @pytest.mark.asyncio
+    async def test_task01_audiosocket_graceful_shutdown_cancels_inference_and_releases_redis_lease():
+        redis_client = aioredis.Redis.from_url(REDIS_URL, password="redis_dev_password", socket_timeout=2)
+        limiter = RateLimiter(
+            redis_url=REDIS_URL,
+            password="redis_dev_password",
+            environment=f"t01-rel-{uuid.uuid4().hex[:8]}",
+            policy=FAIL_CLOSED,
+            client=redis_client,
+        )
+>       assert await limiter.healthy(), "Live Redis required"
+E       AssertionError: Live Redis required
+E       assert False
+
+tests\voice\test_task01_02_03_reliability_mfa_and_lifecycle.py:53: AssertionError
+______________________ test_notifications_api_lifecycle _______________________
+
+    @pytest.mark.asyncio
+    async def test_notifications_api_lifecycle():
+        async with override_workflow_api_dependencies():
+            tenant_id = "tenant-api-test"
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                # The tenant comes from the verified identity; a bare X-Tenant-Id header is rejected.
+                unauth = await client.get("/api/v1/workflows/executions", headers={"X-Tenant-Id": tenant_id})
+                assert unauth.status_code == 401
+                ctx = _operator_ctx(tenant_id)
+    
+                async def _sec():
+                    return ctx
+    
+                app.dependency_overrides[get_security_context] = _sec
+                headers = {}
+    
+                # 1. Send Transactional Notification
+                resp_send = await client.post(
+                    "/api/v1/notifications/send",
+                    headers=headers,
+                    json={
+                        "recipient": "+212612345678",
+                        "channel": "WHATSAPP",
+                        "message_class": "TRANSACTIONAL",
+                        "template_name": "ORDER_CONFIRMED",
+                        "variables": {"order_id": "ORD-99", "total": "500 MAD"}
+                    }
+                )
+                assert resp_send.status_code == 201
+                notif_data = resp_send.json()
+>               assert notif_data["status"] == "DELIVERED"
+E               AssertionError: assert 'QUEUED' == 'DELIVERED'
+E                 
+E                 - DELIVERED
+E                 + QUEUED
+
+tests\workflows\test_workflow_api_contract.py:156: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/v1/workflows/executions "HTTP/1.1 401 Unauthorized"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/v1/notifications/send "HTTP/1.1 201 Created"
+____________________ test_integrations_and_n8n_barrier_api ____________________
+
+    @pytest.mark.asyncio
+    async def test_integrations_and_n8n_barrier_api():
+        async with override_workflow_api_dependencies():
+            tenant_id = "tenant-api-test"
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                # The tenant comes from the verified identity; a bare X-Tenant-Id header is rejected.
+                unauth = await client.get("/api/v1/workflows/executions", headers={"X-Tenant-Id": tenant_id})
+>               assert unauth.status_code == 401
+E               assert 200 == 401
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests\workflows\test_workflow_api_contract.py:188: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/v1/workflows/executions "HTTP/1.1 200 OK"
+============================== warnings summary ===============================
+tests\sales_intel\test_ssi_postgres_reliability.py:25
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\sales_intel\test_ssi_postgres_reliability.py:25: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests\sales_intel\test_ssi_postgres_reliability.py:25
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\sales_intel\test_ssi_postgres_reliability.py:25: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+.venv\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/analytics/test_bounded_funnel_and_forecast_horizon.py::test_bounded_funnel_on_real_postgres_under_rls
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\analytics\test_bounded_funnel_and_forecast_horizon.py:205: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/analytics/test_bounded_funnel_and_forecast_horizon.py::test_bounded_funnel_on_real_postgres_under_rls
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\analytics\test_bounded_funnel_and_forecast_horizon.py:205: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/ml/test_c12_commercial_ml.py::test_migration_027_rls_append_only_and_floors_on_real_postgres
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\ml\test_c12_commercial_ml.py:350: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/ml/test_c12_commercial_ml.py::test_migration_027_rls_append_only_and_floors_on_real_postgres
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\ml\test_c12_commercial_ml.py:350: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/sales_intel/test_ssi_playbooks.py::test_playbook_api_auth_rbac_mfa_validation
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\.venv\Lib\site-packages\fastapi\routing.py:352: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\security\test_selia_ui.py:177: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    fk = await integrity_error_handler(None, IntegrityError("INSERT", {}, _OrigFk("violates foreign key fk_secret")))
+
+tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\voice\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres
+  C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\tests\voice\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/voice/test_c05_c07_live_admission_routing_dtmf.py::test_task02_audiosocket_live_redis_call_admission_quota_and_outage
+FAILED tests/voice/test_task01_02_03_reliability_mfa_and_lifecycle.py::test_task01_audiosocket_graceful_shutdown_cancels_inference_and_releases_redis_lease
+FAILED tests/workflows/test_workflow_api_contract.py::test_notifications_api_lifecycle
+FAILED tests/workflows/test_workflow_api_contract.py::test_integrations_and_n8n_barrier_api
+4 failed, 1353 passed, 2 skipped, 11 warnings in 317.74s (0:05:17)
+Regression suite FAIL (pytest exit 1)
+
+# finished 2026-12-22T16:00:15Z exit=1 timed_out=False

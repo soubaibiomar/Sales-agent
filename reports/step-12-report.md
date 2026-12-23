@@ -4,7 +4,8 @@
 > evidence. The "Direct Safe Read 14,398 RPS" figure was measured on in-process `ConversationRouter.route` calls (no
 > HTTP, no database); the model check passed at 5.8 tok/s against a 25 tok/s target because it only required
 > `tokens > 0`; the DR drill restored an unencrypted dump into a second database on the same server and hard-coded
-> `RPO = 0.0 s`; "APPROVED FOR PRODUCTION RELEASE" below is withdrawn. Current measured evidence:
+> `RPO = 0.0 s`; "APPROVED FOR PRODUCTION RELEASE" and "82 / 82 Controls VERIFIED" below are withdrawn
+> (current verdict: `reports/final-release-acceptance.md`). Current measured evidence:
 > `reports/c14-engineering-acceptance.md` and `evidence/commercial/c14_engineering_acceptance/`.
 
 **Platform**: Sales AI Management Platform (Unified Enterprise SaaS)  

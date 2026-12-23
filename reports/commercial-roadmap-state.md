@@ -3,7 +3,7 @@
 - **Commercial Integration Branch:** `feat/selia-commercial-production`
 - **Preserved Academic Demo Branch (Untouched):** `feat/academic-mlops-devops` (`aa3d4a1`)
 - **Historical Commercial Remediation Ancestor:** `fix/group-a-p0-remediation` (`5efb963` — direct linear ancestor of `aa3d4a1`)
-- **Last Updated:** 2026-12-17 (Claude Code — Prompt 02/08 Stage 1 shell `684d172` + Stage 2 flagship screens; previous author: Antigravity/Neon, last checkpoint `c41a398`)
+- **Last Updated:** 2026-12-23 (C15 re-graded and signed on `4159ca0` after closing the voice callback list)
 
 ---
 
@@ -24,8 +24,8 @@
 | **C11** | Cross-Platform Desktop Applications (Tauri Windows/macOS/Linux) | **PARTIAL (Release `.exe`, NSIS Install/Launch/Uninstall, Credential Manager & Backend Voice WS `PASS`; Interactive WebView2 GUI `PARTIAL`; macOS `BLOCKED`)** | Verified real NSIS silent install -> launch (`%LOCALAPPDATA%\Selia\selia-desktop.exe`, `NSIS_APP_ALIVE=True`) -> clean uninstall (`UNINSTALLED_CLEAN=True`), live Windows Credential Manager (`2/2 PASS`), and exact `4401` backend Voice WebSocket integration (`c11_native_voice_ws_e2e.json`). Added `apps/desktop/Dockerfile.linux-build` and unified 12-module blueprint (`reports/c08-c11-shared-product-architecture.md`). |
 | **C12** | Commercial Predictive Intelligence | **PASS (Local Lab)** / real conversion impact **NOT TESTED** | Tenant-governed, RLS-isolated training, gating, promotion and explainable serving on the isolated commercial stack; verified live on a disposable fixture (2026-12-19, commit `41ae59b`). |
 | **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PASS (Local Wire Lab)** / Meta WABA, SMS aggregator, Stripe/CMI, SPF/DKIM domain **BLOCKED (owner)** | Five adapters (Stripe-shaped payments, WhatsApp Cloud, Twilio-shaped SMS + voice OTP, SMTP, signed n8n) wire-verified on local sockets with dev PostgreSQL; four defects fixed (fake DELIVERED, Bearer/SPF-DKIM email auth, salted dedup hash, in-memory opt-outs); migration 028 (`c13_external_providers_wire_live.json`, 2026-12-19, commit `af42cbc`). Telephony trunk stays under C06. |
-| **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PARTIAL (Local Lab)** | Commit `5ec63dd`. Thresholds declared before execution and never changed; re-measured on the final code 2026-12-22. **PASS:** HTTP load (read p95 217 ms vs 250, write p95 109 ms, liveness; 0 errors), LLM 64 tok/s / TTFT p50 417 ms, 20 concurrent AudioSocket calls, 30-min soak (+3.1 MB RSS, 0.081 % errors, 0 stuck leases), isolated encrypted DR into a new container (RTO 5.43 s on the dev DB; RPO not measured = backup interval, no schedule/PITR), 4/4 outage drills (PostgreSQL, Redis, hung model runtime, provider). Read p95 has little headroom: 262 ms (FAIL) on 2026-12-19 and invalid under heavy contention on 2026-12-21. **Spoken SSI-08:** en 11/11 PASS, fr 9/11 PARTIAL, ar/ary 0/11 **FAIL** (no Arabic intent patterns). Suites: 1,184 Python + 51 frontend, 0 failed. Carry-overs fixed: AudioSocket turn deadline + localized fallback, three-phase refund outside the row lock, masked/HMAC DLQ recipient, real spoken-copilot ASR. Defects found and fixed: refused refunds lost on rollback, Redis `localhost` stall, Redis missing from `/ready`, commit-then-refresh under RLS (`reports/c14-engineering-acceptance.md`, uncommitted). The November 19 Step 12 load and DR evidence (`evidence/step-12/load/load_test_report.json`, `reports/step-12-report.md`) is **SUPERSEDED** by C14. Query plans and pgvector HNSW evaluation **NOT TESTED**. |
-| **C15** | Local Production Qualification | **PLANNED** | Full local CI/CD pipeline (`21/21` stages) on combined commercial + academic candidate. |
+| **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PARTIAL (Local Lab)** | Commit `5ec63dd`. Thresholds declared before execution and never changed; re-measured on the final code 2026-12-22. **PASS:** HTTP load (read p95 217 ms vs 250, write p95 109 ms, liveness; 0 errors), LLM 64 tok/s / TTFT p50 417 ms, 20 concurrent AudioSocket calls, 30-min soak (+3.1 MB RSS, 0.081 % errors, 0 stuck leases), isolated encrypted DR into a new container (RTO 5.43 s on the dev DB; RPO not measured = backup interval, no schedule/PITR), 4/4 outage drills (PostgreSQL, Redis, hung model runtime, provider). Read p95 has little headroom: 262 ms (FAIL) on 2026-12-19 and invalid under heavy contention on 2026-12-21. **Spoken SSI-08:** en 11/11 PASS, fr 9/11 PARTIAL, ar/ary 0/11 **FAIL** (no Arabic intent patterns). Suites: 1,184 Python + 51 frontend, 0 failed. Carry-overs fixed: AudioSocket turn deadline + localized fallback, three-phase refund outside the row lock, masked/HMAC DLQ recipient, real spoken-copilot ASR. Defects found and fixed: refused refunds lost on rollback, Redis `localhost` stall, Redis missing from `/ready`, commit-then-refresh under RLS (`reports/c14-engineering-acceptance.md`). The November 19 Step 12 load and DR evidence (`evidence/step-12/load/load_test_report.json`, `reports/step-12-report.md`) is **SUPERSEDED** by C14. Query plans and pgvector HNSW evaluation **NOT TESTED**. |
+| **C15** | Local Production Qualification | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | First release `73c5143`. **PASS:** pipeline 21/21 with 1,361 tests, SBOM, local OpenSSL signature, upgrade with backup, rollback v2 → v1 (31.9 s, 19.4 s of downtime). **PARTIAL:** incident response (16 steps worked, 7 did not; no alerting). 82 controls: 48 PASS, 29 PARTIAL, 1 FAIL, 1 NOT VERIFIED, 3 N/A. **Re-graded and signed 2026-12-23** on `4159ca0`: pipeline 21/21 with 1,495 tests; 49 PASS, 29 PARTIAL, 0 FAIL, 1 NOT VERIFIED, 3 N/A; drills not repeated. Report: `reports/final-release-acceptance.md`; details below. |
 
 ---
 
@@ -66,14 +66,14 @@
 | Live microphone audio (`listening` + VU meter) | **NOT TESTED** |
 | Browser end-to-end `speaking` / `interrupted` / `handoff` | **NOT TESTED** (unit-level only) |
 | Android WebView, WebView2, Safari/WebKit | **NOT TESTED** |
-| Full-history gitleaks (pinned v8.30.1) | **PARTIAL** — exits 1 on 8 pre-existing test/demo fixtures in commits before `8cc8577` (not in `.gitleaksignore`; owner review pending); working tree clean |
+| Full-history gitleaks (pinned v8.30.1) | **PASS** since C15 (2026-12-22): the owner reviewed the 8 old test and demo fixtures, now listed as exact fingerprints in `.gitleaksignore` |
 
 **Backend data issues found during live UI verification — fixed in the Backend & Telephony sprint (2026-12-17):**
 1. `GET /api/v1/analytics/sales` — `conversion_funnel.win_rate_pct` was `won orders / quotes issued` and `overall_conversion_pct` was `won orders / leads`; orders need not come from a quote or a lead, so both could exceed 100 % (observed 1 600 %). **Fixed:** every rate is now a subset over its own set (win rate = accepted / decided quotes; overall = converted leads / leads; Closed Won step = accepted quotes that became a won order / accepted quotes), an empty denominator returns `null`, and the response carries `win_rate_basis`. Documented in `docs/analytics/kpi-definitions.md` §2.3.
 2. `GET /api/v1/analytics/forecast` — the horizon started the day after the last day **with sales** (the series was sparse), so early points were past-dated. **Fixed:** a zero-filled 60-day window of complete days ending yesterday, the horizon anchored to today (UTC), exactly `periods_ahead` points all after today, `INSUFFICIENT_HISTORY` (no points) under 7 days with sales, plus `forecast_anchor` / `observation_window` provenance.
    Verification: `tests/analytics/` + `tests/security/test_group_b_regressions.py` **42/42 PASS**, including the bounded funnel on real PostgreSQL as `sales_app_user` under RLS (0 rows left). The Stage 2 UI contract is unchanged (same keys; `win_rate_pct` may now be `null`, which `analytics_dashboard.js` renders as "0 %" — a one-line UI follow-up, not edited).
 
-## C05 Extension — Multi-Tenant DTMF Language IVR (2026-12-18, uncommitted, owner review pending)
+## C05 Extension — Multi-Tenant DTMF Language IVR (2026-12-18, commit `56a003e`)
 
 Design: AudioSocket-native (Pattern B). Verified live first: Asterisk 24 forwards RFC 4733 key presses to AudioSocket as
 `0x03` frames, and `AudioSocketServer` already owned DTMF `0` transfer, playback and the 2 s keepalive, so the IVR is a
@@ -103,7 +103,7 @@ with a fixed 60 ms lead. The SIP turn handler now binds the tenant RLS context b
 
 ---
 
-## C12 — Commercial Predictive Intelligence (2026-12-19, uncommitted, owner review pending)
+## C12 — Commercial Predictive Intelligence (2026-12-19, commit `41ae59b`)
 
 Training is off for every tenant until a `tenant_admin` with step-up MFA opts in (migration 027 `tenant_ml_governance`,
 FORCE RLS, consent version required, floors that can only be raised). Selia extracts the tenant's own leads / accounts /
@@ -145,6 +145,41 @@ HTTP/SMTP sockets and dev PostgreSQL (RLS), 0 rows, 0 Redis keys and 0 listening
 
 ---
 
+## C15 — Local Production Qualification (2026-12-22)
+
+Commits, local only: `4a57544` (preparation), `c5aab69` (filelock CVEs and test gaps), `73c5143` (backup, restore and
+upgrade fix). Evidence: `evidence/commercial/c15_local_production_qualification/` and
+`evidence/local-pipeline/20261222T163745Z-73c5143/`.
+
+| Check | Result |
+|---|---|
+| Pipeline run 1 (`4a57544`) | **FAIL**: 30 CVEs in `filelock` 4.2.1; 4 failed and 2 skipped tests |
+| Pipeline run 2 (`c5aab69`) | **PASS** 21/21, then superseded: the first rollback drill showed that production backup and upgrade did not work |
+| Pipeline run 3 (`73c5143`), the release | **PASS** 21/21; 1,361 tests, 0 skipped; 52/52 staging checks |
+| Image scan (Trivy 0.77.0) | **PASS**: no HIGH or CRITICAL finding with a fix; 53 HIGH findings in Debian packages have no fix yet |
+| Upgrade and rollback drill on `selia-prod` | **PASS**: upgrade 23.1 s, rollback 31.9 s, same database, image digest verified |
+| Incident-response drill on staging | **PARTIAL**: `docs/runbooks/incident-response.md` corrected with the commands that worked |
+| Android app dependencies | **FAIL**: `@capacitor/android` 7.1.0, CVE-2026-103922 (CRITICAL), fixed in 7.6.9; not changed in C15 (fixed on 2026-12-23, see below) |
+
+### Re-grading after the merge (2026-12-23, commit `4159ca0`)
+
+Merged: native dependencies (`5ecf153`), web chat sessions (`44bad08`), control 05 permissions (`0f96afa`). Then fixed: the voice
+callback list (`4159ca0`). Evidence: `evidence/local-pipeline/20261223T105106Z-4159ca0/` and `evidence/commercial/c15_post_merge_requalification/`.
+
+| Item | Before | Now |
+|---|---|---|
+| Control 05, authorization | PARTIAL | **PARTIAL**: analytics, alerts, subscription and voice callback routes closed; 0 of 210 login routes accept a login alone. Open: sales reps see all orders of the tenant, refusals are not recorded, no limits per site |
+| Control 21, uploads | PARTIAL | **PARTIAL**: every channel stores attachments as unsafe; no antivirus scan |
+| Control 34, trusted IDs | PARTIAL | **PASS** |
+| Control 37, dependencies | FAIL | **PARTIAL**: 0 findings in 546 mobile and desktop packages; 53 HIGH Debian findings have no fix, Gradle packages are not scanned |
+| Public web chat | open to anyone with a tenant ID | **PASS** (server, local): 13 checks through the proxy; no widget shipped |
+| C12 forecast by role, live | not checked | **PASS**: admin 200, sales rep 403; 41 checks passed, 2 academic-stack checks **NOT TESTED** |
+| Android on a device | NOT TESTED | **NOT TESTED** |
+| Apple builds, external providers, PSTN | BLOCKED | **BLOCKED** |
+| Spoken Copilot, Arabic and Darija | FAIL (0/11) | **FAIL**, not retested |
+
+---
+
 ## Verification Summary (Current Candidate)
 
 - **Academic MLOps Suite (`mlops/.venv/Scripts/python.exe -m pytest tests/ -q`):** **16/16 PASSED** (`184.18 s`).
@@ -166,8 +201,11 @@ HTTP/SMTP sockets and dev PostgreSQL (RLS), 0 rows, 0 Redis keys and 0 listening
 2. **Voice latency (~6.9 s median vs 600 ms target)** and **tool-selection recall (`SO-778`)** are targeted in **C03–C04**.
 3. **Public Moroccan PSTN/SIP trunk** remains `BLOCKED` pending owner-authorized provider subscription/gateway (C06).
 4. ~~Backend analytics follow-ups (Prompt 02/08)~~ — **fixed** 2026-12-17 (bounded funnel, today-anchored forecast); UI nit fixed 2026-12-18: `analytics_dashboard.js` renders a `null` win rate as "—" with a screen-reader explanation, never "0 %". Separately noted, not changed: analytics counts won orders by `CONFIRMED/SHIPPED/DELIVERED/COMPLETED` while the order domain also uses `PAID`.
-5. **Full-history gitleaks:** 8 pre-existing fixture findings need owner review before an ignore entry is added.
+5. ~~Full-history gitleaks~~ — **resolved in C15** (2026-12-22), see above.
 6. **Academic environment protection:** `feat/academic-mlops-devops` (`aa3d4a1`), its Docker volumes, `kind` cluster `selia-mlops-lab`, and unrelated `maintidoc-*` containers were left completely untouched.
 7. ~~C04/C14 reliability~~ — **fixed in C14** (2026-12-19): `AUDIOSOCKET_TURN_TIMEOUT_SECONDS` (default 18 s) cancels a hung turn, keeps the call alive and plays a localized "please repeat or press 0" prompt; verified by unit tests and a live hung-model-runtime drill (fallback at 18.01 s, keep-alive gap 0.56 s, next turn answered).
 8. **C12 follow-ups (open):** post-deployment outcome tracking to measure real conversion lift; the forecast backtest has no promotable model yet (Holt lost to naive persistence on the fixture); legacy bridge churn / forecast payload mismatch.
-9. **C13 follow-ups (open):** owner sandbox accounts (Meta WABA + templates, SMS aggregator + sender id, Stripe test keys / CMI merchant test, SPF/DKIM/DMARC domain) for the sandbox tier; the local production stack env must set `PAYMENT_PROVIDER_MODE=disabled` or an activated sandbox before C15; full payment lifecycle (`CREATED → … → SETTLED`) is PARTIAL.
+9. **C13 follow-ups (open):** owner sandbox accounts (Meta WABA + templates, SMS aggregator + sender id, Stripe test keys / CMI merchant test, SPF/DKIM/DMARC domain) for the sandbox tier; ~~`PAYMENT_PROVIDER_MODE` in the local production stack~~ done in C15; full payment lifecycle (`CREATED → … → SETTLED`) is PARTIAL.
+10. **C15 follow-ups (open), most urgent first:** antivirus scan of attachments; rate
+    limit on public quote pages; security alerts with a receiver; ending the sessions of one user or
+    tenant; scheduled off-site backups. Full list: `security/evidence/final-control-matrix.md`.

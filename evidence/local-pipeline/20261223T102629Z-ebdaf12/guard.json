@@ -1,0 +1,15 @@
+{
+ "lock": {
+  "pid": 9680,
+  "host": "MSI",
+  "commit": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+  "purpose": "pipeline ",
+  "started_utc": "2026-12-23T10:26:26Z"
+ },
+ "snapshot": "C:\\Users\\omar\\AppData\\Local\\selia-pipeline\\snapshots\\ebdaf128d541-9680",
+ "candidate_commit": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+ "main_checkout_head_at_start": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+ "main_checkout_head_at_end": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+ "main_checkout_changed_during_run": false,
+ "released_utc": "2026-12-23T10:38:16Z"
+}

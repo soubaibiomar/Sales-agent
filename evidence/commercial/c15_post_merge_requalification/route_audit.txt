@@ -1,0 +1,80 @@
+HTTP routes 241 | login required 210 | without login 31
+Of the login routes: 172 require a permission in the route declaration, 32 check the role inside the function, 6 act on the caller's own account, 0 have NO role check
+
+Without login (login, health, signed links and webhooks, voice-session tokens, public web chat):
+  GET /health
+  GET /ready
+  GET /metrics
+  POST /auth/login
+  POST /auth/mfa/verify
+  POST /auth/refresh
+  GET /channels/webhooks/whatsapp/{tenant_id}
+  POST /channels/webhooks/whatsapp/{tenant_id}
+  POST /channels/webhooks/email/{tenant_id}
+  POST /channels/webhooks/voice/{tenant_id}
+  POST /channels/webchat/session
+  POST /channels/webchat/send
+  POST /channels/webhooks/email-events/{tenant_id}
+  POST /channels/webhooks/sms/{tenant_id}
+  GET /quotes/{quote_id}/public
+  POST /quotes/{quote_id}/accept
+  POST /quotes/{quote_id}/reject
+  POST /payments/webhook
+  POST /logistics/webhooks/carrier/{carrier_code}
+  GET /api/v1/voice/sessions/{session_id}
+  POST /api/v1/voice/sessions/{session_id}/request-otp
+  POST /api/v1/voice/sessions/{session_id}/verify-caller
+  POST /api/v1/voice/sessions/{session_id}/turn
+  POST /api/v1/voice/sessions/{session_id}/barge-in
+  POST /api/v1/voice/sessions/{session_id}/handoff
+  POST /api/v1/voice/sessions/{session_id}/end
+  GET /api/v1/voice/sessions/{session_id}/transcripts
+  POST /api/v1/voice/telephony/inbound
+  POST /api/v1/voice/telephony/status
+  GET /.well-known/jwks.json
+  GET /.well-known/openid-configuration
+
+Login required, role checked inside the function:
+  POST /api/v1/voice/sessions -> "voice:copilot" not in ctx.permissions
+  GET /mlops/overview -> _require_mlops_read_access(ctx)
+  POST /mlops/predict/lead -> _require_mlops_read_access(ctx)
+  POST /mlops/predict/lead/by-id -> _require_mlops_read_access(ctx)
+  POST /mlops/predict/forecast -> _require_mlops_read_access(ctx)
+  POST /mlops/predict/churn -> _require_mlops_read_access(ctx)
+  GET /mlops/predictions -> _require_mlops_read_access(ctx)
+  POST /mlops/monitoring/drift/simulate -> _require_mlops_admin_access(ctx)
+  POST /mlops/model/promote -> _require_mlops_admin_access(ctx)
+  POST /mlops/model/rollback -> _require_mlops_admin_access(ctx)
+  GET /mlops/governance -> _require_mlops_read_access(ctx)
+  PUT /mlops/governance -> _require_ml_admin_identity(ctx)
+  POST /mlops/commercial/train -> _require_ml_admin_identity(ctx)
+  GET /mlops/commercial/runs -> _require_mlops_read_access(ctx)
+  POST /mlops/commercial/promote -> _require_ml_admin_identity(ctx)
+  POST /mlops/commercial/rollback -> _require_ml_admin_identity(ctx)
+  GET /mlops/commercial/predictions -> _require_mlops_read_access(ctx)
+  POST /mlops/predict/churn/by-account -> _require_mlops_read_access(ctx)
+  GET /telephony/configs -> _require_read(ctx)
+  GET /telephony/configs/{config_id} -> _require_read(ctx)
+  POST /telephony/configs -> _require_admin_write(ctx)
+  PUT /telephony/configs/{config_id} -> _require_admin_write(ctx)
+  DELETE /telephony/configs/{config_id} -> _require_admin_write(ctx)
+  GET /sales-intel/playbooks -> _require_read(ctx)
+  GET /sales-intel/playbooks/{playbook_key} -> _require_read(ctx)
+  GET /sales-intel/playbooks/{playbook_key}/versions -> _require_read(ctx)
+  PUT /sales-intel/playbooks/{playbook_key} -> _require_write(ctx)
+  POST /sales-intel/playbooks/{playbook_key}/rollback -> _require_write(ctx)
+  GET /sales-intel/leads/{lead_id}/next-actions -> _require(ctx, "crm:read")
+  POST /sales-intel/leads/{lead_id}/next-actions/{rec_id}/accept -> _require(ctx, "crm:write")
+  GET /sales-intel/calls/{session_id}/coaching -> _require_manager(ctx)
+  GET /sales-intel/coaching/summary -> _require_manager(ctx)
+
+Login required, acts only on the caller's own account, session or membership:
+  POST /auth/mfa/setup
+  POST /auth/logout
+  GET /tenants/current
+  POST /tenants/switch
+  GET /users/me
+  PATCH /users/me
+
+Login required, NO role check:
+  (none)

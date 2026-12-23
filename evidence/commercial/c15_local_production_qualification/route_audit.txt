@@ -1,0 +1,56 @@
+Counter({'_IncludedRouter': 31, 'APIRoute': 5, 'Route': 3, 'Mount': 1})
+http routes 240 | without an auth dependency 30
+  GET /.well-known/jwks.json ['jwks_document']
+  GET /.well-known/openid-configuration ['openid_configuration']
+  POST /api/v1/auth/login ['get_correlation_id', 'login']
+  POST /api/v1/auth/mfa/verify ['get_correlation_id', 'verify_mfa']
+  POST /api/v1/auth/refresh ['get_correlation_id', 'refresh_session']
+  POST /api/v1/channels/webchat/send ['webchat_send_message']
+  POST /api/v1/channels/webhooks/email-events/{tenant_id} ['email_delivery_events']
+  POST /api/v1/channels/webhooks/email/{tenant_id} ['email_webhook_ingest']
+  POST /api/v1/channels/webhooks/sms/{tenant_id} ['sms_status_callback']
+  POST /api/v1/channels/webhooks/voice/{tenant_id} ['voice_sip_webhook_ingest']
+  GET /api/v1/channels/webhooks/whatsapp/{tenant_id} ['whatsapp_webhook_challenge']
+  POST /api/v1/channels/webhooks/whatsapp/{tenant_id} ['whatsapp_webhook_ingest']
+  POST /api/v1/logistics/webhooks/carrier/{carrier_code} ['carrier_tracking_webhook']
+  POST /api/v1/payments/webhook ['process_payment_webhook']
+  POST /api/v1/quotes/{quote_id}/accept ['customer_accept_quote']
+  GET /api/v1/quotes/{quote_id}/public ['customer_view_quote']
+  POST /api/v1/quotes/{quote_id}/reject ['customer_reject_quote']
+  GET /api/v1/voice/sessions/{session_id} ['HTTPBearer', 'get_correlation_id', 'get_voice_session', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/barge-in ['HTTPBearer', 'get_correlation_id', 'handle_barge_in_interruption', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/end ['HTTPBearer', 'end_voice_session', 'get_correlation_id', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/handoff ['HTTPBearer', 'escalate_to_human', 'get_correlation_id', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/request-otp ['HTTPBearer', 'get_correlation_id', 'request_caller_otp', 'resolve_voice_tenant']
+  GET /api/v1/voice/sessions/{session_id}/transcripts ['HTTPBearer', 'get_correlation_id', 'list_session_transcripts', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/turn ['HTTPBearer', 'execute_voice_turn', 'get_correlation_id', 'resolve_voice_tenant']
+  POST /api/v1/voice/sessions/{session_id}/verify-caller ['HTTPBearer', 'get_correlation_id', 'resolve_voice_tenant', 'verify_caller_identity']
+  POST /api/v1/voice/telephony/inbound ['telephony_inbound_webhook']
+  POST /api/v1/voice/telephony/status ['telephony_status_webhook']
+  GET /health ['health_check']
+  GET /metrics ['metrics']
+  GET /ready ['readiness_check']
+websockets ['/api/v1/voice/ws/{session_id}']
+---- authenticated, no permission dependency and no permission/role reference in the handler
+   POST /api/v1/auth/logout logout
+   GET /api/v1/tenants/current get_current_tenant
+   POST /api/v1/voice/callbacks request_voice_callback
+   GET /api/v1/voice/callbacks list_voice_callbacks
+   GET /api/v1/analytics/overview get_executive_overview
+   GET /api/v1/analytics/sales get_sales_analytics
+   GET /api/v1/analytics/pipeline get_pipeline_analytics
+   GET /api/v1/analytics/commerce get_commerce_analytics
+   GET /api/v1/analytics/forecast get_advisory_forecast
+   POST /api/v1/analytics/aggregate trigger_aggregation
+   GET /api/v1/observability/health get_system_health
+   GET /api/v1/observability/ai-metrics get_ai_metrics
+   GET /api/v1/observability/voice-metrics get_voice_metrics
+   GET /api/v1/observability/traces get_recent_traces
+   GET /api/v1/observability/alerts get_system_alerts
+   POST /api/v1/observability/alerts/{alert_id}/acknowledge acknowledge_alert
+   POST /api/v1/observability/alerts/{alert_id}/resolve resolve_alert
+   GET /api/v1/saas/subscription get_tenant_subscription
+   GET /api/v1/saas/usage get_tenant_usage
+   GET /api/v1/saas/quotas get_quota_dashboard
+   GET /api/v1/sales-intel/leads/{lead_id}/next-actions next_actions
+count 21

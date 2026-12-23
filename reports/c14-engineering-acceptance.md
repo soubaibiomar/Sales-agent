@@ -178,7 +178,7 @@ all 724 passed. The suites need PostgreSQL, Redis, MinIO and Ollama running, and
 - HTTP read p95 has little headroom and fails under memory contention: measure multi-worker throughput on the Linux
   compose stack in C15.
 - One HTTP 402 from a payment provider opens the circuit breaker for that provider, because the shared client treats
-  402 like a credentials error. Observed while writing the refund tests; not changed.
+  402 like a credentials error. Observed while writing the refund tests; fixed in C15 (`4a57544`).
 - SSI-08 Arabic and Darija intent patterns are missing from `sales_intel/sales_analytics.py`. Tuning them needs
   phrases from real managers, not this harness's own scripts.
 - No Darija or Arabizi TTS voice; no field (human, noisy) ASR measurement.

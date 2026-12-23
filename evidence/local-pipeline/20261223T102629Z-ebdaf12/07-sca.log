@@ -1,0 +1,13 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\scripts\local\checks\sca.py --out C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\evidence\local-pipeline\20261223T102629Z-ebdaf12
+# started 2026-12-23T10:27:05Z timeout=900s
+== pip-audit (requirements.txt)
+No known vulnerabilities found
+== pip-audit (requirements.txt): exit 0
+== Trivy (mobile and desktop lockfiles)
+  apps/mobile/package-lock.json: 90 locked packages
+  apps/desktop/package-lock.json: 12 locked packages
+  apps/desktop/src-tauri/Cargo.lock: 444 locked packages
+Native lockfiles PASS: no fixable HIGH/CRITICAL in 3 lockfiles (0 other findings) -> trivy-native-lockfiles.json
+== Trivy (mobile and desktop lockfiles): exit 0
+
+# finished 2026-12-23T10:27:38Z exit=0 timed_out=False

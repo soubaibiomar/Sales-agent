@@ -1,9 +1,16 @@
 # PRODUCTION RUNBOOK: DISASTER RECOVERY & FAILOVER PROCEDURE
 
 **Platform**: Sales AI Management Platform  
-**Target RTO**: < 15 minutes (900 seconds) | **Measured RTO**: 1.35 seconds  
-**Target RPO**: < 1 minute (60 seconds) | **Measured RPO**: 0.00 seconds  
-**Authoritative Evidence**: `evidence/step-12/dr/backup_restore_drill.json`
+**Target RTO**: < 15 minutes | **Measured**: 5.43 s for a small development database (C14, isolated drill)  
+**Target RPO**: < 1 minute | **Measured**: none
+
+> **Superseded on 2026-12-22 (C15). Restore with `docs/BACKUP_AND_RESTORE.md`, not with the steps below.**
+> - The daily S3 backup in step 3.2 does not exist. Backups run before each deployment and by hand, are encrypted, and stay
+>   in `backups/prod/` on this machine. If the machine is lost, they are lost too.
+> - There is no schedule and no point-in-time recovery: everything since the last backup is lost.
+> - The earlier "RPO 0.00 seconds" was a constant in the drill script, and the 1.35 s RTO came from an unencrypted dump on
+>   the same server. The ticked checklist in step 3.5 is from that drill.
+> - Current evidence: `reports/c14-engineering-acceptance.md`, section 4.
 
 ---
 

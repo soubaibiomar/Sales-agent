@@ -1,0 +1,5 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\73c5143a03fa-6820\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\73c5143a03fa-6820\scripts\local\checks\quality.py
+# started 2026-12-22T16:38:06Z timeout=300s
+Code quality PASS: sources compile, no conflict markers/breakpoints, CSP-clean frontend, prod ports private
+
+# finished 2026-12-22T16:38:12Z exit=0 timed_out=False

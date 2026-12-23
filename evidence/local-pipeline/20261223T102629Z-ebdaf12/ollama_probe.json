@@ -1,0 +1,84 @@
+{
+ "measured": [
+  {
+   "model": "qwen3.5:4b",
+   "cold": true,
+   "load_ms": 6677,
+   "gpu_fraction": 1.0,
+   "gen_ttft_ms": 418,
+   "gen_total_ms": 556,
+   "eval_tokens": 9,
+   "tok_per_s": 65.6,
+   "text_chars": 31
+  },
+  {
+   "model": "qwen3.5:4b",
+   "cold": false,
+   "load_ms": 0,
+   "gpu_fraction": 1.0,
+   "gen_ttft_ms": 345,
+   "gen_total_ms": 1084,
+   "eval_tokens": 48,
+   "tok_per_s": 65.0,
+   "text_chars": 220
+  },
+  {
+   "model": "qwen3.5:9b-q4_K_M",
+   "cold": true,
+   "load_ms": 15291,
+   "gpu_fraction": 0.64,
+   "gen_ttft_ms": 1340,
+   "gen_total_ms": 4323,
+   "eval_tokens": 33,
+   "tok_per_s": 11.3,
+   "text_chars": 180
+  },
+  {
+   "model": "qwen3.5:4b",
+   "cold": true,
+   "load_ms": 5678,
+   "gpu_fraction": 1.0,
+   "gen_ttft_ms": 403,
+   "gen_total_ms": 600,
+   "eval_tokens": 12,
+   "tok_per_s": 61.2,
+   "text_chars": 50
+  }
+ ],
+ "phases": [
+  {
+   "phase": "baseline (nothing resident)",
+   "loaded": [],
+   "vram_used_mib": 1066
+  },
+  {
+   "phase": "after 4B generation",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 6781
+  },
+  {
+   "phase": "4B evicted",
+   "loaded": [],
+   "vram_used_mib": 1052
+  },
+  {
+   "phase": "after 9B generation (keep_alive 0)",
+   "loaded": [],
+   "vram_used_mib": 1087
+  },
+  {
+   "phase": "4B restored",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 6791
+  }
+ ],
+ "violations": [],
+ "warnings": [
+  "9B only 64% on the GPU (11.3 tok/s): VRAM is held outside Selia's Ollama (see preflight); background reasoning is CPU-bound on this host"
+ ],
+ "note": "Measured on this host for this run (RTX 4060 Laptop 8 GB); not SLO targets."
+}
