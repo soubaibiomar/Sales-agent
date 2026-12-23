@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File scripts/local/pipeline.ps1
 | 4 | Migration validation | 5 min | <ul><li>The runner builds the schema from empty.</li><li>A second run applies nothing.</li><li>`--status` is clean.</li><li>The app role is neither superuser nor BYPASSRLS.</li><li>**Every** table with a `tenant_id` has FORCE RLS.</li></ul> |
 | 5 | Code quality | 5 min | <ul><li>Everything byte-compiles.</li><li>No conflict markers or breakpoints.</li><li>No inline script/style and no `alert()` in pages (strict CSP).</li><li>The production overlay publishes no data ports.</li></ul> |
 | 6 | Static analysis | 10 min | `bandit -q -r src -ll` reports nothing. |
-| 7 | Dependency vulnerabilities | 15 min | `pip-audit -r requirements.txt` reports nothing. |
+| 7 | Dependency vulnerabilities | 15 min | <ul><li>`pip-audit -r requirements.txt` reports nothing.</li><li>Trivy finds no fixable HIGH or CRITICAL vulnerability in the mobile and desktop lockfiles (npm, including dev dependencies, and cargo), and its report covers every locked package. The full JSON report is kept.</li></ul> |
 | 8 | Git secret scan | 15 min | Gitleaks over **all reachable commits** (`--log-opts=--all`), offline, redacted. Reviewed false positives are listed by exact fingerprint in `.gitleaksignore`. |
 | 9 | Full regression suite | 60 min | `pytest tests` with **nothing deselected or skipped by the pipeline**, against the TEST database, the real Ollama, embeddings, Piper and faster-whisper. Each test has a 600 s timeout. Produces JUnit XML. |
 | 10 | PostgreSQL integration | 1 min | Every real-PostgreSQL, RLS, tenant-isolation and tenant-switch test in the run passed. |
