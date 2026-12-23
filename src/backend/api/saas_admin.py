@@ -3,6 +3,9 @@ SaaS Administration & Tenant Quota API Router.
 Exposes endpoints for subscription plan details, usage metering, quota limit tracking,
 and noisy-neighbor policy enforcement.
 (Controls 05-07, 33-35, 42-43, 49; Invariants 2, 4)
+
+Function-level authorization (control 05): the plan, usage and quotas need tenant:read, and
+changing limits needs saas:manage with step-up MFA. A login alone is never enough.
 """
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Body, status
@@ -10,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
-from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission, require_privileged_mfa
+from src.backend.core.auth_middleware import SecurityContext, require_permission, require_privileged_mfa
 from src.backend.core.policy_service import policy_service
 from src.backend.domains.saas.service import SaaSAdminService, QuotaExhaustedError
 
@@ -26,7 +29,7 @@ class QuotaAdjustmentRequest(BaseModel):
 
 @router.get("/subscription")
 async def get_tenant_subscription(
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("tenant:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns the tenant's current active SaaS subscription and plan entitlements."""
@@ -51,7 +54,7 @@ async def get_tenant_subscription(
 @router.get("/usage")
 async def get_tenant_usage(
     period_month: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$", description="Month in YYYY-MM format"),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("tenant:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns consumption meters for the specified month."""
@@ -74,7 +77,7 @@ async def get_tenant_usage(
 
 @router.get("/quotas")
 async def get_quota_dashboard(
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("tenant:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns complete quota consumption breakdown, percentages, and exhaustion states."""
