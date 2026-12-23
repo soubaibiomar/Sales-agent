@@ -203,8 +203,16 @@
       email: u.email || claims.email,
       fullName: u.full_name || claims.email || '',
       roles: u.roles || claims.roles || [],
+      permissions: claims.permissions || [],
       mfaVerified: !!claims.mfa_verified
     };
+  }
+
+  /** Display hint only: may the signed-in user open what `permission` protects? The server decides on every
+   *  request. Without a readable session (native restore still running) nothing is hidden. */
+  function can(permission) {
+    var u = user();
+    return !u || u.permissions.indexOf('*') !== -1 || u.permissions.indexOf(permission) !== -1;
   }
 
   /** Refresh display fields (e.g. full name) of the cached session user after a profile edit.
@@ -235,6 +243,7 @@
     restoreSession: refreshTokens,
     logout: logout,
     user: user,
+    can: can,
     updateUser: updateUser,
     isAuthenticated: function () { return !!readSession(); },
     renderState: renderState

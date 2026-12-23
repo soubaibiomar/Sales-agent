@@ -12,11 +12,15 @@
 
   async function load() {
     const [h, a, t] = await Promise.all([V.getJson('/api/v1/observability/health'), V.getJson('/api/v1/observability/alerts'), V.getJson('/api/v1/observability/traces?limit=20')]);
+    // Refused (control 05): say so. Zero alerts would read as "no incident".
+    const refused = [h, a, t].some(r => r.status === 403);
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
+    if (refused) { $('kpis').innerHTML = V.restrictedHtml(); return; }
     const deps = h.ok ? (h.data.dependencies || {}) : {};
     const alerts = a.ok ? V.list(a.data, 'alerts') : [];
     const open = alerts.filter(x => x.status !== 'RESOLVED');
     $('kpis').innerHTML = kpi('target', h.ok && h.data.status === 'READY' ? '' : 'terra', 'Service', h.ok ? V.pill(h.data.status === 'READY' ? 'Disponible' : 'Dégradé', h.data.status === 'READY' ? 'ok' : 'danger') : '—') +
-      kpi('calendar', 'terra', 'Alertes ouvertes', open.length) + kpi('grid', 'sand', 'Dépendances en panne', Object.values(deps).filter(d => d.status !== 'UP').length) +
+      kpi('calendar', 'terra', 'Alertes ouvertes', a.ok ? open.length : '—') + kpi('grid', 'sand', 'Dépendances en panne', h.ok ? Object.values(deps).filter(d => d.status !== 'UP').length : '—') +
       kpi('chart', '', 'Traces récentes', t.ok ? (t.data.count || 0) : '—');
     $('checkedAt').textContent = h.ok ? 'Vérifié ' + V.ago(h.data.checked_at).toLowerCase() : '';
     $('deps').innerHTML = h.ok ? Object.keys(deps).map(k => {

@@ -60,8 +60,23 @@
     filter: '<path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/>'
   };
 
+  // Permission that each page's own API requires (control 05). Entries the user cannot open are left out; the server
+  // still decides. tests/security/test_control05_menu_permissions.py checks this list against the real routes.
+  const PAGE_PERMISSIONS = {
+    'analytics_dashboard.html': 'analytics:read', 'ai_operations_dashboard.html': 'observability:read',
+    'voice_observability.html': 'observability:read', 'workflow_reliability_dashboard.html': 'observability:read',
+    'release_console.html': 'observability:read', 'saas_admin_dashboard.html': 'tenant:read',
+    'approvals.html': 'quotes:approve', 'procurement.html': 'procurement:read', 'workflows.html': 'workflows:read',
+    'notifications.html': 'notifications:manage', 'integrations.html': 'integrations:manage', 'voice_copilot.html': 'voice:copilot'
+  };
+  const canOpen = (href) => {
+    const permission = PAGE_PERMISSIONS[href.split(/[?#]/)[0]];
+    return !permission || !window.SalesApi || !window.SalesApi.can || window.SalesApi.can(permission);
+  };
+  const allowed = (entries) => entries.filter(([href]) => canOpen(href));
+
   // Main navigation (design) + the platform's other modules, folded under "Plus".
-  const MAIN_NAV = [
+  const MAIN_NAV = allowed([
     ['index.html', 'Tableau de bord', I.home],
     ['clients.html', 'Clients', I.users],
     ['pipeline.html', 'Opportunités', I.target],
@@ -70,8 +85,8 @@
     ['schedule.html', 'Rendez-vous', I.calendar],
     ['inbox.html', 'Conversations', I.chat],
     ['analytics_dashboard.html', 'Analyses', I.chart]
-  ];
-  const MORE_NAV = [
+  ]);
+  const MORE_NAV = allowed([
     ['invoices.html', 'Factures'], ['catalog.html', 'Catalogue produits'], ['approvals.html', 'Approbations'],
     ['checkout.html', 'Paiements'], ['inventory.html', 'Stock & entrepôts'], ['procurement.html', 'Achats & fournisseurs'],
     ['logistics.html', 'Logistique'], ['support.html', 'Support & SAV'], ['agent_workspace.html', 'Espace agents IA'],
@@ -81,7 +96,9 @@
     ['workflows.html', 'Workflows'], ['workflow_reliability_dashboard.html', 'Fiabilité & alertes'],
     ['notifications.html', 'Notifications'], ['integrations.html', 'Intégrations'],
     ['saas_admin_dashboard.html', 'Abonnement & quotas'], ['release_console.html', 'État de la plateforme']
-  ];
+  ]);
+  // Fourth dock tab for roles that cannot open Analyses, so the dock keeps its approved five columns.
+  const DOCK_FALLBACK = ['quotes.html', 'Devis', I.doc];
   // Pages that belong to a main entry for highlighting purposes.
   const ALIASES = { 'quote_builder.html': 'quotes.html', 'quote_view.html': 'quotes.html' };
 
@@ -261,7 +278,7 @@
     nav.setAttribute('aria-label', 'Navigation mobile');
     nav.innerHTML = tab('index.html', 'Accueil', I.home) + tab('clients.html', 'Clients', I.users) +
       '<button type="button" class="fab mat-liquid is-accent" id="fabCreate" aria-label="Créer rapidement" aria-haspopup="dialog" aria-expanded="false" aria-controls="quickCreateSheet">' + ICON(I.plus, 26) + '</button>' +
-      tab('analytics_dashboard.html', 'Analyses', I.chart) + tab('profile.html', 'Profil', I.user);
+      (canOpen('analytics_dashboard.html') ? tab('analytics_dashboard.html', 'Analyses', I.chart) : tab(...DOCK_FALLBACK)) + tab('profile.html', 'Profil', I.user);
     document.body.appendChild(nav);
 
     const sheet = document.createElement('div');
@@ -363,6 +380,7 @@
       if (el.querySelector('svg')) return;
       el.insertAdjacentHTML('afterbegin', ICON(I[el.getAttribute('data-icon')] || I.plus, 16));
     });
+    document.querySelectorAll('.content-wrapper a[href]').forEach(a => { if (!canOpen(a.getAttribute('href'))) a.hidden = true; });
     document.addEventListener('click', (e) => {
       const closer = e.target.closest('[data-close-modal]');
       if (closer) { closer.closest('.modal-backdrop').hidden = true; return; }

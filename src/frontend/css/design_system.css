@@ -1162,6 +1162,8 @@ html, body {
 .data-state--loading { color: var(--s-text-3); }
 .data-state--empty { color: var(--s-text-3); font-style: italic; }
 .data-state--error { color: var(--s-danger); background: var(--s-danger-bg); border: 1px solid var(--s-danger-bg); border-radius: 8px; }
+.data-state--restricted { color: var(--s-text); border: 1px solid var(--s-border-strong); border-radius: 8px; grid-column: 1 / -1; }
+.data-state--restricted strong { display: block; margin-bottom: 0.25rem; }
 td.data-state { padding: 2rem 1rem; }
 
 .kpi-caption { font-size: 12px; font-weight: 500; color: var(--s-text-3); }

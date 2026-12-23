@@ -42,6 +42,12 @@
     return 'Impossible de charger les données (erreur ' + res.status + ').';
   }
 
+  /** Explicit refusal (HTTP 403), so that it never reads as an empty list or as zero. */
+  function restrictedHtml() {
+    return '<div class="data-state data-state--restricted" role="alert"><strong>Accès restreint</strong> ' +
+      '<span>Votre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin.</span></div>';
+  }
+
   /** Whole-unit amount for KPI tiles: "1 410 077" (currency rendered separately). */
   function amount(cents) {
     return Math.round(Number(cents || 0) / 100).toLocaleString('fr-FR');
@@ -129,6 +135,6 @@
     return [];
   }
 
-  window.SalesViews = { esc: esc, money: money, amount: amount, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText,
+  window.SalesViews = { esc: esc, money: money, amount: amount, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText, restrictedHtml: restrictedHtml,
     initials: initials, tone: tone, pill: pill, statusLabel: statusLabel, delta: delta, list: list };
 })();

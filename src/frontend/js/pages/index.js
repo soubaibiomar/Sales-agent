@@ -34,7 +34,12 @@
     $('todayLabel').textContent = today.charAt(0).toUpperCase() + today.slice(1) + ' · Tableau de bord commercial';
   }
 
+  // Company revenue needs analytics:read (control 05). Without it the card is left out, not shown as a zero or an error.
+  const revenueRefused = () => d.sales.status === 403;
+
   function renderHero() {
+    $('revenueCard').hidden = revenueRefused();
+    if (revenueRefused()) return;
     const { days, a, b, p } = period();
     fill($('revProv'), F.prov('observed'));
     if (!d.sales.ok) { $('revFigure').textContent = '—'; fill($('revSub'), []); fill($('revenueChart'), err(d.sales, 'Chiffre d’affaires')); return; }
@@ -61,7 +66,7 @@
   function renderPriorities() {
     const host = $('priorities'), items = [];
     const names = new Map(d.accounts.list.map(x => [x.id, x.name]));
-    if (d.quotes.ok) d.quotes.list.filter(q => q.status === 'PENDING_APPROVAL').slice(0, 2).forEach(q => items.push(
+    if (d.quotes.ok && window.SalesApi.can('quotes:approve')) d.quotes.list.filter(q => q.status === 'PENDING_APPROVAL').slice(0, 2).forEach(q => items.push(
       h('a.reco.mat-smoke', { href: 'approvals.html' }, h('div', F.prov('observed')), h('h3', { text: 'Approuver ou refuser ' + (q.quote_number || 'le devis') }),
         h('p.ev', { text: (names.get(q.account_id) || 'Client') + (q.grand_total_cents ? ' · ' + V.money(q.grand_total_cents, q.currency) : '') + ' · en attente depuis ' + V.ago(q.updated_at || q.created_at) }))));
     if (d.leads.ok) d.leads.list.filter(l => F.tempOf(l) === 'hot' && l.status !== 'CONVERTED').sort((x, y) => y.score - x.score).slice(0, 3 - Math.min(items.length, 2)).forEach(l => items.push(
@@ -160,8 +165,9 @@
   function renderAll() { renderHeadline(); renderHero(); renderPriorities(); renderRiver(); renderKpis(); renderActivity(); renderTemperature(); renderTop(); }
 
   async function load() {
+    const mayReadRevenue = window.SalesApi.can('analytics:read');
     const [sales, pipeline, accounts, leads, quotes, orders] = await Promise.all([
-      V.getJson('/api/v1/analytics/sales?currency=MAD&days=365'), V.getJson('/api/v1/crm/pipeline'), V.getJson('/api/v1/crm/accounts?limit=500'),
+      mayReadRevenue ? V.getJson('/api/v1/analytics/sales?currency=MAD&days=365') : { ok: false, status: 403, data: null }, V.getJson('/api/v1/crm/pipeline'), V.getJson('/api/v1/crm/accounts?limit=500'),
       V.getJson('/api/v1/crm/leads?limit=500'), V.getJson('/api/v1/quotes?limit=500'), V.getJson('/api/v1/orders')]);
     sales.list = sales.ok ? V.list(sales.data, 'revenue_trend') : [];
     accounts.list = accounts.ok ? V.list(accounts.data) : [];
@@ -183,6 +189,7 @@
   }
 
   function init() {
+    $('revenueCard').hidden = !window.SalesApi.can('analytics:read');
     $('kpis').appendChild(F.state('loading', 'Chargement des indicateurs…', ''));
     $('periodSelect').addEventListener('change', () => { if (d) { renderHero(); renderKpis(); } });
     $('granularity').addEventListener('change', () => { if (d) renderChart(); });
