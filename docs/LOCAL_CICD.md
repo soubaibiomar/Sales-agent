@@ -108,6 +108,9 @@ old way in the shared tree for quick developer checks; such runs are never `ACCE
 | Stage 1 BLOCKED "Ollama model X" | Pull it once: `docker exec ollama ollama pull X`. |
 | Stage 1 BLOCKED ".venv" | `powershell -ExecutionPolicy Bypass -File scripts/local/start-development.ps1 -Setup` |
 | Stage 3 FAIL "DRIFT" | `.venv` no longer matches the pins: re-run `start-development.ps1 -Setup`. |
+| Stage 7 FAIL "FIXABLE" | Upgrade the named package in `apps/mobile` or `apps/desktop` and regenerate its lockfile. `apps/mobile/package.json` overrides `tar` and `plist` because the Capacitor 7 CLI still asks for vulnerable majors: remove an override once the CLI itself asks for a fixed version. After changing either, run `npm run cap:android` and rebuild the APK. |
+| Stage 7 FAIL "COVERAGE" | Trivy did not report every locked package, so its result is not evidence. Check that `--include-dev-deps` is still passed. |
+| Stage 7 BLOCKED "Trivy exited" | The vulnerability database could not be downloaded, or Docker is short of memory. The log shows Trivy's own message. |
 | Stage 9 one test TIMEOUT | The stage log has the test's traceback (pytest-timeout, 600 s). |
 | Stage 12 slow | A cold 9B load takes about 2 minutes on the RTX 4060 Laptop (measured): within the 15-minute timeout. |
 | Stage 20 FAIL "Ollama reachable" | The containers reach Ollama through `host.docker.internal:11434`; the `ollama` container must publish 11434. |
