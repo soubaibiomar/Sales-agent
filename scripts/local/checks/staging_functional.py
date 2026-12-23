@@ -10,7 +10,7 @@ the stack's own keys (passed on stdin).
 
 Covers: login, MFA, TOTP replay refusal, tenant switch (member / non-member), RAG ingest and
 tenant-isolated retrieval, real local AI generation, voice session + WebSocket (valid and
-forged token), model volume read-only + SHA-256 verification, controlled failure while the
+forged token), public web chat (staging_webchat.py), model volume read-only + SHA-256 verification, controlled failure while the
 database is down (liveness vs readiness), recovery, API and proxy restart recovery, data
 persisting across an API restart.
 """
@@ -190,6 +190,10 @@ def run(check, base_url: str, ca_path, api_container: str, image: str) -> None:
         ws_ok, ws_forged = asyncio.run(_ws_checks(base_url, ca_path, sess.get("session_id", "x"), sess.get("session_token", "")))
         check("voice WebSocket upgrade + SESSION_INITIALIZED through the proxy", ws_ok[0], ws_ok[1])
         check("voice WebSocket with a forged token refused", ws_forged[0], ws_forged[1])
+
+        # ---- public web chat (controls 16, 21, 28, 34)
+        import staging_webchat
+        staging_webchat.run(check, c, PG, ident["ta"], api_container)
 
     # ---- model volume: read-only for the app, SHA-256 verified
     code, outp = _run(["docker", "exec", api_container, "sh", "-c", "touch /models/current/x 2>&1; echo rc=$?"])
