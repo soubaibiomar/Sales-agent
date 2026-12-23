@@ -9,11 +9,16 @@ TEST FIXTURE (disclosed in the evidence): two disposable tenants whose leads / a
 script with a fixed seed. They are realistic in shape, NOT customer data, and nothing here measures real conversion lift.
 All fixture rows, MLflow registered models and commercial prediction rows of these tenants are removed at the end.
 
-Usage (repo root, commercial stack up):  .venv/Scripts/python.exe -m scripts.c12.live_commercial_ml <academic_before.json>
+Usage (repo root, commercial stack up):
+    .venv/Scripts/python.exe -m scripts.c12.live_commercial_ml <academic_before.json>
+    .venv/Scripts/python.exe -m scripts.c12.live_commercial_ml --without-academic --out <evidence.json>
+--without-academic leaves the (protected) academic stack alone: its checks are recorded as NOT TESTED, never as passed.
+The database is the one of tests/pg_target.py (SELIA_TEST_PG_*), by default dev PostgreSQL on 127.0.0.1:5432.
 Secrets are read from the git-ignored .env.commercial-mlops and `docker inspect`; none is printed or written.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import hashlib
 import json
@@ -29,15 +34,18 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
+from tests.pg_target import PG_DB, PG_HOST, PG_PORT
+
 ROOT = Path(__file__).resolve().parents[2]
 ENVF = ROOT / ".env.commercial-mlops"
 SECRETS = dict(l.split("=", 1) for l in ENVF.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#"))
-PG = "127.0.0.1:5432/sales_ai_db"
+PG = f"{PG_HOST}:{PG_PORT}/{PG_DB}"
 ADMIN_DSN = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG}"
 COMM = "http://127.0.0.1:8092"
 ACAD = "http://127.0.0.1:8090"
 MLFLOW = "http://127.0.0.1:5055"
 PORT = 8771
+ACADEMIC = True
 API = f"http://127.0.0.1:{PORT}/api/v1"
 
 os.environ.update({
@@ -74,6 +82,11 @@ def check(name: str, scope: str, ok: bool, **detail) -> bool:
     EV["checks"].append({"name": name, "scope": scope, "result": "PASS" if ok else "FAIL", **detail})
     print(f"[{'PASS' if ok else 'FAIL'}] {scope:22s} {name}")
     return ok
+
+
+def not_tested(name: str, reason: str) -> None:
+    EV["checks"].append({"name": name, "scope": "academic stack", "result": "NOT TESTED", "reason": reason})
+    print(f"[NOT TESTED] academic stack     {name}: {reason}")
 
 
 # ------------------------------------------------------------------------------------------------ fixture seeding
@@ -331,6 +344,9 @@ def matrix(info: Dict[str, Any]) -> None:
     check("GET /analytics/forecast 200, provenance deterministic, latest backtest attached", "live-PG",
           r.status_code == 200 and fc.get("provenance") == "deterministic" and (fc.get("model_backtest") or {}).get("run_id"),
           http=r.status_code, status=fc.get("status"))
+    r = c.get(f"{API}/analytics/forecast", headers=H(a_rep))
+    check("GET /analytics/forecast by sales_rep -> 403, names analytics:read, no figures (control 05)", "live-PG",
+          r.status_code == 403 and "analytics:read" in r.text and "forecast" not in r.json(), http=r.status_code)
     r = c.get(f"{API}/sales-intel/leads/{info['open_lead_a']}/next-actions", headers=H(a_rep))
     bna = r.json()
     sig = (bna.get("predictive_signals") or {}).get("lead_score") or {}
@@ -378,14 +394,17 @@ def matrix(info: Dict[str, Any]) -> None:
     check("after restart: predict serves v1", "live-Commercial-MLOps", r.status_code == 200 and str(r.json().get("model_version")) == str(v1))
 
     # commercial vs academic credentials
-    acad = academic_keys()
-    for name, hdr in (("commercial tenant-derived key", ckey(TA)), ("commercial static key", {"X-API-Key": SECRETS["COMM_MLOPS_API_KEY"]})):
-        r = c.get(f"{ACAD}/overview", headers=hdr)
-        check(f"{name} on academic :8090 -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
-    r = c.get(f"{COMM}/overview", headers={"X-API-Key": acad["default"]})
-    check("academic key on commercial :8092 (legacy route) -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
-    r = c.get(f"{COMM}/commercial/overview", headers={"X-Selia-Tenant-ID": "tenant-atlas", "X-API-Key": acad["default"]})
-    check("academic key on commercial :8092 /commercial -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
+    if ACADEMIC:
+        acad = academic_keys()
+        for name, hdr in (("commercial tenant-derived key", ckey(TA)), ("commercial static key", {"X-API-Key": SECRETS["COMM_MLOPS_API_KEY"]})):
+            r = c.get(f"{ACAD}/overview", headers=hdr)
+            check(f"{name} on academic :8090 -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
+        r = c.get(f"{COMM}/overview", headers={"X-API-Key": acad["default"]})
+        check("academic key on commercial :8092 (legacy route) -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
+        r = c.get(f"{COMM}/commercial/overview", headers={"X-Selia-Tenant-ID": "tenant-atlas", "X-API-Key": acad["default"]})
+        check("academic key on commercial :8092 /commercial -> 401", "live-Commercial-MLOps", r.status_code == 401, http=r.status_code)
+    else:
+        not_tested("commercial and academic credentials are refused by the other stack", "run with --without-academic")
 
     EV["lifecycle_samples"] = {k: life[k] for k in life}
     EV["versions"] = {"lead_v1": v1, "lead_v2": v2, "lead_rejected": rej_v,
@@ -429,16 +448,25 @@ def cleanup() -> None:
 
 
 # ------------------------------------------------------------------------------------------------ main
-def academic_snapshot() -> Dict[str, Any]:
+def academic_snapshot(before: str) -> Dict[str, Any]:
     out = ROOT / "scratch" / "c12_academic_after.json"
     out.parent.mkdir(exist_ok=True)
-    subprocess.run([sys.executable, str(Path(sys.argv[1]).with_name("academic_snapshot.py")), str(out)],
+    subprocess.run([sys.executable, str(Path(before).with_name("academic_snapshot.py")), str(out)],
                    check=True, capture_output=True)
     return json.loads(out.read_text())
 
 
 def main() -> int:
-    before = json.loads(Path(sys.argv[1]).read_text())
+    global ACADEMIC
+    ap = argparse.ArgumentParser()
+    ap.add_argument("academic_before", nargs="?")
+    ap.add_argument("--without-academic", action="store_true")
+    ap.add_argument("--out", type=Path, default=ROOT / "evidence" / "commercial" / "c12_commercial_predictive_intelligence_live.json")
+    args = ap.parse_args()
+    ACADEMIC = not args.without_academic
+    if ACADEMIC and not args.academic_before:
+        ap.error("give <academic_before.json>, or --without-academic")
+    before = json.loads(Path(args.academic_before).read_text()) if ACADEMIC else None
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
     # psycopg async needs a selector loop on Windows (uvicorn's own runner would pick the Proactor loop)
     th = threading.Thread(target=lambda: asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop), daemon=True)
@@ -451,7 +479,7 @@ def main() -> int:
         print("backend did not start"); return 2
     EV.update({"generated_at": NOW.isoformat(), "commit_base": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip(),
                "backend": f"uvicorn production app on 127.0.0.1:{PORT} (temporary, stopped at the end)",
-               "database": "dev PostgreSQL 16 as sales_app_user (FORCE RLS)", "commercial_api": COMM, "commercial_mlflow": MLFLOW,
+               "database": f"PostgreSQL 16 {PG} as sales_app_user (FORCE RLS)", "commercial_api": COMM, "commercial_mlflow": MLFLOW,
                "is_production_conversion_validated": False,
                "real_customer_conversion_impact": "NOT TESTED"})
     try:
@@ -463,18 +491,21 @@ def main() -> int:
         cleanup()
         server.should_exit = True
         th.join(timeout=15)
-    after = academic_snapshot()
-    check("academic :8090 overview / champions / prediction counts: zero diff before vs after", "live-Commercial-MLOps",
-          before["tenants"] == after["tenants"],
-          before={t: slim(v, ("predictions_count", "prediction_ids_sha256")) for t, v in before["tenants"].items()},
-          after={t: slim(v, ("predictions_count", "prediction_ids_sha256")) for t, v in after["tenants"].items()})
-    EV["summary"] = {"pass": sum(c["result"] == "PASS" for c in EV["checks"]), "fail": sum(c["result"] == "FAIL" for c in EV["checks"])}
+    if ACADEMIC:
+        after = academic_snapshot(args.academic_before)
+        check("academic :8090 overview / champions / prediction counts: zero diff before vs after", "live-Commercial-MLOps",
+              before["tenants"] == after["tenants"],
+              before={t: slim(v, ("predictions_count", "prediction_ids_sha256")) for t, v in before["tenants"].items()},
+              after={t: slim(v, ("predictions_count", "prediction_ids_sha256")) for t, v in after["tenants"].items()})
+    else:
+        not_tested("academic :8090 overview, champions and prediction counts unchanged", "run with --without-academic")
+    EV["summary"] = {"pass": sum(c["result"] == "PASS" for c in EV["checks"]), "fail": sum(c["result"] == "FAIL" for c in EV["checks"]),
+                     "not_tested": sum(c["result"] == "NOT TESTED" for c in EV["checks"])}
     text = json.dumps(EV, indent=2, default=str)
     for s in (SECRETS["COMM_ML_TENANT_KEY_SECRET"], SECRETS["COMM_MLOPS_ADMIN_API_KEY"], SECRETS["COMM_MLOPS_API_KEY"]):
         assert s not in text
-    dest = ROOT / "evidence" / "commercial" / "c12_commercial_predictive_intelligence_live.json"
-    dest.write_text(text + "\n", encoding="utf-8")
-    print(json.dumps(EV["summary"]), "->", dest.relative_to(ROOT))
+    args.out.write_text(text + "\n", encoding="utf-8")
+    print(json.dumps(EV["summary"]), "->", args.out)
     return 0 if EV["summary"]["fail"] == 0 else 1
 
 
