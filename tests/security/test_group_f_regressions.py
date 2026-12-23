@@ -107,7 +107,9 @@ async def test_metrics_require_token_when_configured():
     assert "salesai_http_requests_total" in r.text
     assert "salesai_dependency_up" in r.text
     # bounded cardinality: raw paths/IDs never become label values
-    assert "12345" not in r.text
+    # Labels only: a measured duration such as 0.0056...99123457 can contain these digits by chance.
+    labels = re.findall(r"^\w+\{(.*)\}", r.text, re.M)
+    assert labels and not any("12345" in label for label in labels)
 
 
 def test_metrics_token_required_outside_development():
