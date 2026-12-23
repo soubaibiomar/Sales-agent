@@ -1,12 +1,13 @@
 """
-Authenticated Web Chat Channel Adapter.
-Validates customer session credentials, enforces rate limits, and normalizes chat messages.
-(Baseline Controls 28, 59)
+Web Chat Channel Adapter.
+Verifies signed session tokens and normalizes chat messages. Rate limits are enforced by the
+routes in api/channels.py. (Baseline Controls 28, 59)
 """
 import uuid
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 
+from src.backend.core.webchat_tokens import TOKEN_HEADER, WebChatTokenError, verify_webchat_token
 from src.backend.integrations.base import BaseChannelAdapter, NormalizedInboundEvent
 
 class WebChatAdapter(BaseChannelAdapter):
@@ -14,12 +15,14 @@ class WebChatAdapter(BaseChannelAdapter):
 
     def verify_webhook_signature(self, headers: Dict[str, str], raw_body: bytes, secret: str) -> bool:
         """
-        Validates internal web widget API token or session header.
+        Validates the signed session token. The signing secret itself is never a credential.
         """
-        auth_header = headers.get("X-WebChat-Token") or headers.get("x-webchat-token")
-        if not auth_header:
+        token = next((v for k, v in headers.items() if k.lower() == TOKEN_HEADER.lower()), None)
+        try:
+            verify_webchat_token(token, secret=secret)
+        except WebChatTokenError:
             return False
-        return auth_header.strip() == secret
+        return True
 
     def parse_inbound_event(self, headers: Dict[str, str], payload: Dict[str, Any], tenant_id: str) -> List[NormalizedInboundEvent]:
         """
@@ -41,7 +44,7 @@ class WebChatAdapter(BaseChannelAdapter):
                 "mime_type": att.get("mime_type", "application/octet-stream"),
                 "file_size": att.get("file_size", 0),
                 "url": att.get("url"),
-                "is_safe": True
+                "is_safe": False  # the visitor only declares a file; nothing has fetched or scanned it
             })
 
         event = NormalizedInboundEvent(
