@@ -67,11 +67,8 @@ class WhatsAppAdapter(BaseChannelAdapter):
                         if media_url:
                             try:
                                 validate_media_url(media_url)
-                                is_safe = True
                             except Exception:
-                                is_safe = False
-                        else:
-                            is_safe = True
+                                media_url = None  # SSRF: a refused address is never stored for a later download
 
                         attachments.append({
                             "type": msg_type,
@@ -79,7 +76,9 @@ class WhatsAppAdapter(BaseChannelAdapter):
                             "mime_type": media_obj.get("mime_type", "application/octet-stream"),
                             "url": media_url,
                             "file_name": media_obj.get("filename", f"{msg_type}_{provider_event_id}"),
-                            "is_safe": is_safe
+                            # Control 21: a media ID, a declared type or a public URL says nothing about the
+                            # content. Only a real scan may set this to True, and no scanner exists yet.
+                            "is_safe": False
                         })
                     elif msg_type == "button":
                         content = msg.get("button", {}).get("text", "")

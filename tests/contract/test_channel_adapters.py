@@ -99,7 +99,7 @@ def test_whatsapp_parse_media_attachment():
     att = ev.attachments[0]
     assert att["type"] == "image"
     assert att["mime_type"] == "image/jpeg"
-    assert att["is_safe"] is True
+    assert att["is_safe"] is False  # a public URL is not a content scan (control 21)
 
 def test_email_signature_and_xss_sanitization():
     # C13: the relay is authenticated with a timestamped HMAC-SHA256, not a plain Bearer token.

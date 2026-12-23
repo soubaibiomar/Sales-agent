@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS message_attachments (
     content_type VARCHAR(100) NOT NULL,
     file_size_bytes INT NOT NULL,
     storage_path VARCHAR(500) NOT NULL,
-    is_safe BOOLEAN NOT NULL DEFAULT true,
+    is_safe BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 

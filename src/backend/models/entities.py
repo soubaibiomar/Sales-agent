@@ -299,7 +299,7 @@ class MessageAttachment(Base):
     content_type = Column(String(100), nullable=False)
     file_size_bytes = Column(Integer, nullable=False)
     storage_path = Column(String(500), nullable=False)
-    is_safe = Column(Boolean, nullable=False, default=True)
+    is_safe = Column(Boolean, nullable=False, default=False)  # True only after a real scan
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     message = relationship("ConversationMessage", back_populates="attachments")

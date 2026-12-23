@@ -121,7 +121,7 @@ class EmailAdapter(BaseChannelAdapter):
                 "mime_type": att.get("content_type", "application/octet-stream"),
                 "file_size": att.get("size", 0),
                 "url": att.get("url"),
-                "is_safe": True
+                "is_safe": False  # the relay only declares the file; nothing has fetched or scanned it (control 21)
             })
 
         event = NormalizedInboundEvent(
