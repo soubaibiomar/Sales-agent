@@ -354,7 +354,8 @@ class ConversationService:
             file_size = att.get("file_size", 1024)
             try:
                 validate_attachment_metadata(file_name, mime_type, file_size)
-                is_safe = True
+                # Declared metadata alone proves nothing: the channel adapter must also vouch for the file.
+                is_safe = att.get("is_safe") is True
             except Exception:
                 is_safe = False
 

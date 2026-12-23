@@ -295,6 +295,15 @@ class AuthFailureLimitMiddleware:
                 pass  # the response is already sent; the next attempt is refused with 503
 
 
+# ---------------------------------------------------------------- public web chat (control 28)
+# Per address before anything else is read, then per verified session. The address limits are
+# higher so that several visitors behind one office NAT can chat at the same time.
+WEBCHAT_WINDOW_S = 60
+WEBCHAT_SESSIONS_PER_IP = 30
+WEBCHAT_MESSAGES_PER_IP = 60
+WEBCHAT_MESSAGES_PER_SESSION = 20
+
+
 class TenantApiRateLimitMiddleware:
     """
     General per-tenant API rate limiter across all workers (F-29 completion, Phase C02).

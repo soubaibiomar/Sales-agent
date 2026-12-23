@@ -12,9 +12,16 @@ through the Caddy proxy).
 | Failed authentication (same endpoints) | client IP overall | 100 failures / 5 min | Redis |
 | Wrong password for one account | account, any IP | 5 failures -> 15 min lock | PostgreSQL (`users.locked_until`) |
 | Inbound calls | tenant + caller number | 20 / minute, 5 concurrent | Redis |
+| Opening a web chat session | client IP | 30 / minute | Redis |
+| Web chat messages | client IP, refused requests included | 60 / minute | Redis |
+| Web chat messages | tenant + signed session | 20 / minute | Redis |
 
 Successful authentications never count. Once a cap is reached the client gets `429` with
 `Retry-After: 300`.
+
+Web chat (`tests/security/test_webchat_sessions.py`) answers `429` with `Retry-After: 60`. The address
+limit is checked first, before the token or the body is read. It is higher than the session limit so that
+several visitors behind one office NAT can chat at once. See [WEB_CHAT_SESSIONS.md](WEB_CHAT_SESSIONS.md).
 
 **Shared networks.** Guessing one account from an office NAT blocks only that account from that
 address (subject cap), not colleagues behind the same IP. Password spraying across many accounts
@@ -34,6 +41,8 @@ updated atomically by Lua scripts (`INCR` + `EXPIRE`, slot `INCR`/check/`DECR`).
 
 `RATE_LIMIT_REDIS_FAILURE_POLICY` (default `fail_closed` outside development; any unknown value
 is treated as `fail_closed`, never as fail-open):
+
+Web chat follows the authentication column: `503` + `Retry-After: 30` under `fail_closed`.
 
 | Policy | Authentication endpoints | Call admission | Guarantee |
 |---|---|---|---|

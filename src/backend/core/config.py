@@ -75,7 +75,10 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = "dev_whatsapp_verify_token_12345"
     email_webhook_secret: str = "dev_email_webhook_secret_change_in_prod"
     voice_telephony_secret: str = "dev_telephony_secret_change_in_prod"
-    webchat_shared_token: str = "dev_webchat_token_change_in_prod"
+    # Signs web chat session tokens (core/webchat_tokens.py). Server-only despite its name: it must never
+    # appear in a page, a widget or a response.
+    webchat_shared_token: str = Field(default="dev_webchat_token_change_in_prod", min_length=32)
+    webchat_session_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
 
     # Payments: development-only fallback. Production secrets are stored per tenant in
     # tenant_channel_integrations (channel_type 'PAYMENT_<PROVIDER>').
