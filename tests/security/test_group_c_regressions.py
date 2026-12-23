@@ -79,19 +79,19 @@ async def test_f21_refresh_rotation_and_reuse_detection():
         login = await client.post("/api/v1/auth/login", json={"email": "rep@rf.example.com", "password": "Rf-Passw0rd!x"})
         assert login.status_code == 200, login.text
         r1 = login.json()["refresh_token"]
-        assert (await client.get("/api/v1/voice/callbacks", headers={"Authorization": "Bearer " + r1})).status_code == 401
+        assert (await client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + r1})).status_code == 401
 
         rot = await client.post("/api/v1/auth/refresh", json={"refresh_token": r1})
         assert rot.status_code == 200, rot.text
         a2, r2 = rot.json()["access_token"], rot.json()["refresh_token"]
         assert r2 != r1
-        assert (await client.get("/api/v1/voice/callbacks", headers={"Authorization": "Bearer " + a2})).status_code == 200
+        assert (await client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + a2})).status_code == 200
 
         # Re-using the rotated token = theft signal: whole session family is revoked
         reuse = await client.post("/api/v1/auth/refresh", json={"refresh_token": r1})
         assert reuse.status_code == 401
         assert (await client.post("/api/v1/auth/refresh", json={"refresh_token": r2})).status_code == 401
-        assert (await client.get("/api/v1/voice/callbacks", headers={"Authorization": "Bearer " + a2})).status_code == 401
+        assert (await client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + a2})).status_code == 401
 
         access, _, _ = SecurityService.create_access_token("u_rf", "t_rf", "x", [], [])
         assert (await client.post("/api/v1/auth/refresh", json={"refresh_token": access})).status_code == 401

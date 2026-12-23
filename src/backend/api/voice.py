@@ -854,9 +854,9 @@ async def telephony_status_webhook(
 @router.post("/callbacks")
 async def request_voice_callback(
     req: Dict[str, Any],
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("conversations:write"))
 ):
-    """Registers customer callback request when operators are unavailable."""
+    """Registers customer callback request when operators are unavailable (staff only, control 05)."""
     tenant_id = ctx.tenant_id
     caller_id = req.get("caller_id")
     if not caller_id:
@@ -873,9 +873,9 @@ async def request_voice_callback(
 
 @router.get("/callbacks")
 async def list_voice_callbacks(
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("conversations:read"))
 ):
-    """Lists registered customer callbacks for this tenant."""
+    """Lists registered customer callbacks for this tenant: caller names and phone numbers (control 05)."""
     callbacks = callback_queue.list_callbacks(tenant_id=ctx.tenant_id)
     return {"tenant_id": ctx.tenant_id, "callbacks": callbacks}
 
