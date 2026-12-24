@@ -1,0 +1,26 @@
+{
+ "gradle": "8.11.1",
+ "npm": {
+  "@aparajita/capacitor-secure-storage": "7.1.6",
+  "@capacitor/android": "7.6.11",
+  "@capacitor/app": "7.1.2",
+  "@capacitor/cli": "7.6.11",
+  "@capacitor/core": "7.6.11",
+  "@capacitor/local-notifications": "7.0.1"
+ },
+ "lockfiles": [
+  "aparajita-capacitor-secure-storage/buildscript-gradle.lockfile",
+  "aparajita-capacitor-secure-storage/gradle.lockfile",
+  "app/buildscript-gradle.lockfile",
+  "app/gradle.lockfile",
+  "capacitor-android/buildscript-gradle.lockfile",
+  "capacitor-android/gradle.lockfile",
+  "capacitor-app/buildscript-gradle.lockfile",
+  "capacitor-app/gradle.lockfile",
+  "capacitor-cordova-android-plugins/buildscript-gradle.lockfile",
+  "capacitor-cordova-android-plugins/gradle.lockfile",
+  "capacitor-local-notifications/buildscript-gradle.lockfile",
+  "capacitor-local-notifications/gradle.lockfile",
+  "root/buildscript-gradle.lockfile"
+ ]
+}

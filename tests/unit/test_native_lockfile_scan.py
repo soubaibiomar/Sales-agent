@@ -1,10 +1,12 @@
 """
 C15 control 37: stage 7 must scan the mobile and desktop lockfiles. The CRITICAL
 CVE-2026-103922 in @capacitor/android was invisible to the pipeline: pip-audit does not read
-npm lockfiles, and Trivy skips devDependencies unless it is told not to.
+npm lockfiles, and Trivy skips devDependencies unless it is told not to. The Android project is
+generated, so its Gradle packages are scanned through the committed apps/mobile/gradle-locks.
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,10 +17,14 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKS = ROOT / "scripts" / "local" / "checks"
 sys.path.insert(0, str(CHECKS))
 sys.path.insert(0, str(CHECKS.parent))
+import gradle_locks  # noqa: E402
 import native_lockfiles as nl  # noqa: E402
 import sca  # noqa: E402
 
 MOBILE = "apps/mobile/package-lock.json"
+GRADLE_APP = "apps/mobile/gradle-locks/app/gradle.lockfile"
+GRADLE_BUILD = "apps/mobile/gradle-locks/root/buildscript-gradle.lockfile"
+ALL_LOCKFILES = [*nl.LOCKFILES, *nl.gradle_lockfiles(ROOT)[0]]
 
 
 def vuln(severity="CRITICAL", fixed="7.6.9", pkg="@capacitor/android", cve="CVE-2026-103922"):
@@ -33,26 +39,26 @@ def report_for(expected, vulns=None):
 
 @pytest.fixture()
 def expected():
-    return {rel: nl.locked_packages(ROOT / rel) for rel in nl.LOCKFILES}
+    return {rel: nl.locked_packages(ROOT / rel) for rel in ALL_LOCKFILES}
 
 
 @pytest.mark.parametrize("finding, is_gated", [
     (vuln("CRITICAL"), True), (vuln("HIGH"), True),
     (vuln("HIGH", fixed=""), False), (vuln("CRITICAL", fixed=None), False), (vuln("MEDIUM"), False), (vuln("LOW"), False)])
 def test_only_fixable_high_and_critical_findings_are_gated(expected, finding, is_gated):
-    gated, other, problems = nl.evaluate(report_for(expected, {MOBILE: [finding]}), expected)
-    assert (len(gated), len(other), problems) == ((1, 0, []) if is_gated else (0, 1, []))
+    gated, build_tools, other, problems = nl.evaluate(report_for(expected, {MOBILE: [finding]}), expected)
+    assert (len(gated), build_tools, len(other), problems) == ((1, [], 0, []) if is_gated else (0, [], 1, []))
 
 
 def test_a_report_without_dev_dependencies_is_a_coverage_failure(expected):
     report = report_for(expected)
     mobile = next(r for r in report["Results"] if r["Target"] == MOBILE)
     mobile["Packages"] = [p for p in mobile["Packages"] if p["Name"] != "@capacitor/android"]
-    assert "@capacitor/android" in nl.evaluate(report, expected)[2][0]
+    assert "@capacitor/android" in nl.evaluate(report, expected)[3][0]
     # Trivy leaves out a lockfile completely when it holds only dev dependencies (desktop npm).
     report["Results"] = [r for r in report["Results"] if r["Target"] != "apps/desktop/package-lock.json"]
-    assert len(nl.evaluate(report, expected)[2]) == 2
-    assert len(nl.evaluate({}, expected)[2]) == len(nl.LOCKFILES)
+    assert len(nl.evaluate(report, expected)[3]) == 2
+    assert len(nl.evaluate({}, expected)[3]) == sum(1 for p in expected.values() if p)
 
 
 def test_lockfile_parsing_keeps_dev_nested_and_scoped_packages(tmp_path):
@@ -69,9 +75,9 @@ def test_lockfile_parsing_keeps_dev_nested_and_scoped_packages(tmp_path):
 
 
 def test_every_native_lockfile_in_the_repository_is_scanned():
-    tracked = subprocess.run(["git", "ls-files", "apps"], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
-    names = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock")
-    assert sorted(f for f in tracked if f.endswith(names)) == sorted(nl.LOCKFILES)
+    tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "apps"], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
+    names = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock", "gradle.lockfile")
+    assert sorted(f for f in tracked if f.endswith(names)) == sorted(ALL_LOCKFILES)
 
 
 def test_trivy_command_is_pinned_read_only_and_includes_dev_dependencies(tmp_path):
@@ -94,7 +100,7 @@ class FakeDocker:
                 raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
             mounts = [c for c in cmd if c.endswith((":/out", ":/src:ro"))]
             src = Path(next(m for m in mounts if m.endswith(":/src:ro"))[:-len(":/src:ro")])
-            assert sorted(p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_file()) == sorted(nl.LOCKFILES)
+            assert sorted(p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_file()) == sorted(ALL_LOCKFILES)
             if self.report is not None:
                 out_dir = Path(next(m for m in mounts if m.endswith(":/out"))[:-len(":/out")])
                 (out_dir / nl.REPORT).write_text(json.dumps(self.report), encoding="utf-8")
@@ -114,6 +120,71 @@ def test_scan_exit_codes(expected, tmp_path, monkeypatch, case, code):
     assert nl.scan(ROOT, tmp_path) == code
     if case == "timeout":
         assert docker.calls[-1][:3] == ["docker", "rm", "-f"]
+
+
+# ------------------------------------------------------------------------------ Gradle
+def gradle_vuln(package, version, severity="CRITICAL"):
+    return {**vuln(severity, "99", package, "CVE-0000-0001"), "InstalledVersion": version}
+
+
+def test_a_vulnerable_package_of_the_release_app_fails_and_a_build_tool_is_reported(expected, tmp_path, monkeypatch, capsys):
+    app = nl.gradle_entries(ROOT / GRADLE_APP)
+    shipped = next(p for p, c in sorted(app.items()) if nl.SHIPPED_IN_APP in c)
+    tool = next(p for p in sorted(nl.gradle_entries(ROOT / GRADLE_BUILD)) if p[0] == "io.netty:netty-handler")
+    for target, package, code in ((GRADLE_APP, shipped, 1), (GRADLE_BUILD, tool, 0)):
+        monkeypatch.setattr(nl.subprocess, "run", FakeDocker(report_for(expected, {target: [gradle_vuln(*package)]})))
+        assert nl.scan(ROOT, tmp_path) == code
+        printed = capsys.readouterr().out
+        assert ("FIXABLE" in printed, "BUILD-TOOL" in printed) == (code == 1, code == 0)
+        assert "CVE-0000-0001" in printed and f"{package[0]}@{package[1]}" in printed
+
+
+def test_the_same_npm_finding_is_never_treated_as_a_build_tool(expected):
+    assert len(nl.evaluate(report_for(expected, {MOBILE: [vuln()]}), expected, set())[0]) == 1
+
+
+def test_a_gradle_package_missing_from_the_report_is_a_coverage_failure(expected):
+    report = report_for(expected)
+    entry = next(r for r in report["Results"] if r["Target"] == GRADLE_APP)
+    gone = entry["Packages"].pop()
+    assert f"{gone['Name']}@{gone['Version']}" in nl.evaluate(report, expected)[3][0]
+
+
+@pytest.fixture()
+def checkout(tmp_path):
+    for rel in nl.LOCKFILES:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, tmp_path / rel)
+    shutil.copytree(ROOT / nl.GRADLE_DIR, tmp_path / nl.GRADLE_DIR)
+    assert nl.gradle_lockfiles(tmp_path)[1] == []
+    return tmp_path
+
+
+@pytest.mark.parametrize("damage, reason", [
+    (lambda r: shutil.rmtree(r / nl.GRADLE_DIR), "no usable"),
+    (lambda r: (r / GRADLE_BUILD).unlink(), "not the generated set"),
+    (lambda r: (r / GRADLE_APP).write_text("# nothing\nempty=releaseRuntimeClasspath\n", encoding="utf-8"), "no package of the release app"),
+    (lambda r: (r / MOBILE).write_text((r / MOBILE).read_text(encoding="utf-8").replace("7.6.11", "7.6.12"), encoding="utf-8"), "outdated"),
+], ids=["deleted", "one-missing", "empty", "npm-changed"])
+def test_missing_empty_or_outdated_gradle_locks_fail(checkout, tmp_path, monkeypatch, capsys, damage, reason):
+    damage(checkout)
+    monkeypatch.setattr(nl.subprocess, "run", FakeDocker())
+    assert nl.scan(checkout, tmp_path / "out") == 1
+    assert reason in capsys.readouterr().out
+
+
+def test_the_committed_gradle_locks_match_the_pinned_capacitor_version():
+    app = {name: version for name, version in nl.gradle_entries(ROOT / GRADLE_APP)}
+    assert app["androidx.appcompat:appcompat"] and app["org.apache.cordova:framework"]
+    source = json.loads((ROOT / nl.GRADLE_DIR / "source.json").read_text(encoding="utf-8"))
+    assert source["npm"] == gradle_locks.source_versions(ROOT / MOBILE)
+
+
+def test_the_generator_notices_packages_that_gradle_could_not_resolve():
+    """Offline, Gradle says BUILD SUCCESSFUL and silently leaves such a package out of the lockfile."""
+    log = "+--- a:b:1.0\n|    \\--- androidx.core:core-ktx:1.2.0 FAILED\nBUILD SUCCESSFUL in 1m\n"
+    assert gradle_locks.unresolved(log) == ["androidx.core:core-ktx:1.2.0 FAILED"]
+    assert gradle_locks.unresolved("+--- a:b:1.0\nBUILD SUCCESSFUL") == []
 
 
 def test_a_missing_lockfile_fails(tmp_path):
