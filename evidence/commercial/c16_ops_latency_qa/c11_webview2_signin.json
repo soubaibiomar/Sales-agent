@@ -1,0 +1,30 @@
+{
+ "at": "2026-12-24T15:39:00.886Z",
+ "exe_sha256": "faa82d4a70f8d81ad297785c080661a628ef6991d8bdf036feb3b31ff2afe7c2",
+ "exe_built": "2026-12-24T15:37:47.831Z",
+ "checks": {
+  "starts_signed_out": true,
+  "wrong_password_refused_by_the_server": true,
+  "signed_in": true,
+  "refresh_token_in_windows_credential_store": true,
+  "authenticated_call_answers": true,
+  "session_restored_after_reopening": true,
+  "sign_out_wipes_the_credential": true
+ },
+ "page_errors": [
+  "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ],
+ "origin": "http://127.0.0.1:8000",
+ "url": "http://tauri.localhost/",
+ "wrong_password": {
+  "status": 401,
+  "message": "Sign-in failed: [object Object]"
+ },
+ "sign_in": {
+  "status": 200,
+  "message": "Authenticated via RS256 + native secure storage."
+ },
+ "authenticated_call_status": 200,
+ "reopened_message": "Session restored cleanly from native secure storage.",
+ "result": "PASS"
+}
