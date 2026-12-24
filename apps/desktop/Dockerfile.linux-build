@@ -1,6 +1,10 @@
 # Isolated Reproducible Linux Tauri v2 Build Container (Task 06 — C11 Linux)
 # Produces Linux binary / .deb / .AppImage without modifying host or academic containers.
-FROM rust:1.86-bookworm
+# Rust: Cargo.lock holds tauri 2.13.1, which needs 1.92 or newer.
+# Node: scripts/prepare_native_assets.mjs uses import.meta.dirname (Node 20.11+); Debian 12 packages Node 18.
+FROM node:24-bookworm-slim AS node
+FROM rust:1.92-bookworm AS dependencies
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libwebkit2gtk-4.1-dev \
@@ -15,8 +19,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libsecret-1-dev \
     pkg-config \
     patchelf \
-    nodejs \
-    npm \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
@@ -27,4 +29,8 @@ COPY apps/desktop/ /workspace/apps/desktop/
 
 RUN node /workspace/scripts/prepare_native_assets.mjs
 WORKDIR /workspace/apps/desktop/src-tauri
-RUN cargo build --release
+RUN cargo fetch --locked
+
+# `docker build --target dependencies` checks everything above without the long compile.
+FROM dependencies
+RUN cargo build --release --locked
