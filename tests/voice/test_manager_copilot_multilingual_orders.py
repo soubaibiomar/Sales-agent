@@ -1,5 +1,5 @@
 """
-Manager voice guard: high-risk orders spoken in Arabic, Darija (Arabic script) and Arabizi get the same
+Manager voice guard: high-risk orders spoken in Arabic, Darija (Arabic script), Arabizi and English get the same
 preview + step-up MFA path as in French, and are never executed by voice (Invariant 6, SAI-02).
 
 This tests the text matcher. Recognition of real spoken Darija (ASR) is not covered here.
@@ -17,7 +17,7 @@ from src.backend.voice.security import VoiceSecurityError
 from tests.voice.manager_order_corpus import NOT_ORDERS, ORDERS
 from tests.voice.test_manager_copilot_and_mfa import get_test_voice_env
 
-LANGS = ("ar-MA", "ary-Arab", "ary-Latn")
+LANGS = ("ar-MA", "ary-Arab", "ary-Latn", "en-US")
 LABELLED = [(action, lang, text) for action, by in ORDERS.items() for lang, texts in by.items() for text in texts]
 
 
@@ -39,10 +39,10 @@ def test_questions_reports_and_refusals_are_not_orders(text):
 @pytest.mark.parametrize("text", [
     "Quels sont les devis en attente d'approbation ?", "Donne-moi le chiffre d'affaires et les ventes", "Valide le devis",
     "Combien de commandes restent à expédier et livrer ?", "Le client a annulé son rendez-vous", "Quel est le prix du bon produit ?",
-    "Cancel the order", "Approve the purchase order", "How many orders are pending?", "Show me the red products", "Delete the lead",
+    "Pourquoi le client annule sa commande ?", "Supprime les devis périmés", "Approuve le bon de commande", "Il faut réduire le prix", "Retourne à l'accueil",
 ])
-def test_french_and_english_never_reach_the_new_patterns(text):
-    """French / English behaviour is unchanged: only the original substring guard applies to them."""
+def test_french_never_reaches_the_new_patterns(text):
+    """French behaviour is unchanged: only the original substring guard applies to it."""
     assert order_action(normalize(text)) is None
 
 
@@ -52,7 +52,7 @@ def test_analytics_matcher_still_recognizes_orders():
 
 
 def test_repeated_trigger_words_stay_fast():
-    for word in ("dir ", "لغي ", "رجع ", "الطلب لغي ", "dir takhfid liste ", "waf9 3la ", "wach momkin tlghi "):
+    for word in ("dir ", "لغي ", "رجع ", "الطلب لغي ", "dir takhfid liste ", "waf9 3la ", "wach momkin tlghi ", "cancel ", "give 20 of ", "and return ", "cancel the "):
         t0 = time.perf_counter()
         order_action(normalize(word * 5000))
         assert time.perf_counter() - t0 < 0.5
@@ -76,14 +76,16 @@ async def test_orders_get_a_preview_that_needs_mfa_and_questions_do_not():
                     await copilot.action_guard.consume_action(preview["action_token"], tenant_id="t_ml", user_id="u_ml", step_up_verified=False)
 
         for text in ("شحال من طلب تلغى هاد الشهر؟", "علاش الكليان لغى الطلب؟", "كيفاش نرجع الفلوس للكليان؟", "ch7al mn takhfid 3tina had chher",
-                     "chkoun wafe9 3la lbon de commande", "شكون مسح الليدات؟"):
+                     "chkoun wafe9 3la lbon de commande", "شكون مسح الليدات؟",
+                     "How many orders were cancelled this month?", "Can we cancel the order after payment?"):
             res = await copilot.process_manager_command(text)
             assert res["requires_confirmation"] is False and res["action_preview"] is None, text
-        assert (await session.execute(select(func.count(ManagerActionPreview.id)))).scalar() == previews == 15
+        assert (await session.execute(select(func.count(ManagerActionPreview.id)))).scalar() == previews == 20
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("text", ["لغي الطلب SO-2026-0012", "أريد إلغاء الطلب SO-2026-0012", "lghi lcommande SO-2026-0012"])
+@pytest.mark.parametrize("text", ["لغي الطلب SO-2026-0012", "أريد إلغاء الطلب SO-2026-0012", "lghi lcommande SO-2026-0012",
+                                  "Cancel order SO-2026-0012"])
 async def test_a_spoken_cancellation_never_touches_the_order(text):
     async with get_test_voice_env() as session:
         session.add(SalesOrder(id="so_ml", tenant_id="t_ml", order_number="SO-2026-0012", status="PAID", currency="MAD", subtotal_cents=100,

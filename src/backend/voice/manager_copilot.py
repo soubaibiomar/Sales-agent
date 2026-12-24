@@ -102,7 +102,7 @@ class ManagerVoiceCopilot:
         elif is_bulk_action:
             action_type = "BULK_DATA_MUTATION"
         else:
-            # The same orders in Arabic, Darija and Arabizi: deterministic regex on the normalized text, no LLM.
+            # The same orders in Arabic, Darija, Arabizi and English: deterministic regex on the normalized text, no LLM.
             action_type = order_action(normalize(command_text))
 
         if action_type:

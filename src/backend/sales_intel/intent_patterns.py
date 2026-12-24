@@ -299,8 +299,40 @@ def _is_about(order: _Order, m: re.Match, heard: _Heard) -> bool:
     return hit is not None and not any(m.end() <= r < hit for r in heard.reports)
 
 
+# --- English orders ------------------------------------------------------------------------------------------
+# "refund" and "discount" are already caught by the guard itself. An English imperative looks like a present tense
+# ("customers cancel orders"), so the verb only counts at the start or right after a request phrase.
+# Normalized spelling: "you" -> yu, "would" -> wuld, "will" -> wil, "approve" -> aprove, "supplier" -> suplier, "off" -> of.
+_EN_THE = (r"(?: (?:the|this|that|these|those|al|of|every|my|our|his|her|their|yur|last|latest|new|curent|open|pending|old|sales|"
+           r"customer|client|\w+ s))*")
+_EN_ORDERS: Tuple[Tuple[str, re.Pattern], ...] = tuple((action, re.compile(rf"\b(?:{rx})")) for action, rx in (
+    ("APPROVE_PURCHASE_ORDER", rf"(?:aprove|authori[sz]e|validate|sign of on){_EN_THE} (?:purchase\b|(?:orders? )?po\b|(?:suplier|vendor)(?: s)? (?:purchase )?orders?\b|"
+                               r"orders? (?:from|to|for|with) (?:the |our )?(?:suplier|vendor))"),
+    ("ISSUE_REFUND", r"reimburse\b|return\b(?=.* (?:money|amunt|payment)\b)|(?:give|send|pay) (?!me\b|us\b)(?=.*\b(?:money|amunt) back\b)"),
+    ("APPLY_OVERRIDE_DISCOUNT", rf"(?:lower|reduce|drop|cut|decrease){_EN_THE} prices?\b|(?:give|ofer) (?!me\b|us\b)(?=.*\b\d+ (?:percent )?of\b)"),
+    ("CANCEL_ORDER", rf"(?:cancel|void){_EN_THE} (?:(?:purchase |suplier |vendor )?orders?\b(?! (?:policy|proces|form|email|confirmation|page|rate))|(?:so|cmd|ord|po) \w*\d)"),
+    ("BULK_DATA_MUTATION", r"(?:delete|remove|erase|wipe|purge) \w"),
+))
+_EN_ASKED = re.compile(r"(?:^|\b(?:and|then|so|yes|no|ok|okay|hey|hi|helo|copilot|asistant|selia|let s|lets|let us|(?:can|culd|wuld|wil) yu|"
+                       r"(?:i|we) (?:must|(?:want|ned|have|wuld like|d like)(?: yu)? to)))(?: ?\b(?:also|just|now|kindly|imediately))*$")
+_EN_QUESTION = re.compile(r"^(?:(?:and|so|ok|okay|hey|hi|helo|copilot) )*(?:(?:do|does|did|is|are|was|were|has|have|had|chuld|may)\b|(?:can|culd|wuld|wil)\b(?! yu\b))")
+_EN_STATEMENT = re.compile(r"^(?:they|he|she|customers|clients|(?:the|some|many|most|al) \w+)\b.* and$")  # "clients call and cancel orders"
+
+
+def _english_order(heard: _Heard) -> Optional[str]:
+    text = heard.text
+    if _EN_QUESTION.search(text):
+        return None
+    for action, rx in _EN_ORDERS:
+        for m in rx.finditer(text):
+            before = text[max(0, m.start() - _CONTEXT):m.start()].rstrip()
+            if (not heard.wh or heard.wh[0] > m.start()) and _EN_ASKED.search(before) and not _EN_STATEMENT.search(before):
+                return action
+    return None
+
+
 def order_action(normalized: str) -> Optional[str]:
-    """Guard action type of a spoken order in Arabic, Darija or Arabizi (normalized text), or None.
+    """Guard action type of a spoken order in Arabic, Darija, Arabizi or English (normalized text), or None.
 
     Detection only. When a sentence can be read as an order or as a report ("هاد الكليان لغي الطلب" is also
     "this customer cancelled the order"), it is not an order: nothing happens and the manager can rephrase."""
@@ -314,7 +346,7 @@ def order_action(normalized: str) -> Optional[str]:
                     continue
                 if _is_command(form, m, heard) and _is_about(order, m, heard):
                     return order.action
-    return None
+    return _english_order(heard)
 
 
 def is_order(normalized: str) -> bool:
@@ -324,7 +356,7 @@ def is_order(normalized: str) -> bool:
         m = verb.search(normalized)
         if m and (order.alone or any(at >= m.end() and kind in order.objects for at, kind in heard.objects)):
             return True
-    return False
+    return _english_order(heard) is not None
 
 
 def match(normalized: str) -> Optional[str]:
