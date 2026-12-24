@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — Nouveau devis</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_precision.css">
   <link rel="stylesheet" href="css/pages/quote_builder.css">
 </head>
 <body>
@@ -14,11 +15,12 @@
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
+      <main class="content-wrapper px" id="main">
         <div class="page-header">
           <div class="page-title-group"><h1>Nouveau devis</h1><p>Sélectionnez un client et des articles : les montants sont calculés par le serveur.</p></div>
           <div class="page-actions"><a class="btn btn-outline" href="quotes.html">Tous les devis</a></div>
         </div>
+        <p class="px-note qb-readonly" id="qbReadOnly" hidden><strong>Consultation seule.</strong> Votre rôle ne permet pas de chiffrer un devis : demandez à un responsable commercial de le préparer.</p>
 
         <section class="kpi-grid kpi-grid--compact" aria-label="Indicateurs devis">
           <article class="kpi-card"><span class="kpi-icon" data-icon="doc"></span><div class="kpi-body"><span class="kpi-label">Total devis</span><span class="kpi-number" id="kpiQuotesTotal">—</span></div></article>
@@ -62,6 +64,7 @@
               <div><span>TVA</span><strong id="qbTax">—</strong></div>
               <div class="grand"><span>Total TTC</span><span id="qbTotal">—</span></div>
             </div>
+            <p class="form-error" id="qbError" role="alert"></p>
             <div class="qb-actions">
               <button type="button" class="btn btn-outline" id="qbSave">Enregistrer et chiffrer</button>
               <button type="button" class="btn btn-soft-green" id="qbIssue" disabled>Émettre le devis</button>
@@ -89,6 +92,7 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/precision.js"></script>
   <script src="js/list_page.js"></script>
   <script src="js/pages/quote_builder.js"></script>
   <script src="js/vendor/gsap.min.js"></script>

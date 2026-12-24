@@ -4,6 +4,7 @@ Handles Idempotent Quote Acceptance, Sales Order State Machine,
 Optimistic Version Concurrency, Stock Reservation Orchestration, and Audit Logging.
 Step 05: Sprint 3 - Transact
 """
+import json
 import uuid
 import asyncio
 from datetime import datetime, timezone
@@ -403,7 +404,8 @@ class OrderService:
             resource_id=order.id,
             action="UPDATE",
             status="SUCCESS",
-            payload_json=f'{{"old_status": "{old_status}", "new_status": "{new_status}", "reason": "{reason}"}}'
+            # json.dumps, never string formatting: `reason` is free text, and the order history is read from here.
+            payload_json=json.dumps({"old_status": old_status, "new_status": new_status, "reason": reason})
         )
         self.db.add(audit)
         await self.db.flush()

@@ -21,7 +21,7 @@
   const t = (iso) => new Date(iso).getTime();
   const inRange = (iso, a, b) => { const x = t(iso); return x >= a && x < b; };
   const fill = (host, nodes) => { host.textContent = ''; [].concat(nodes).forEach(n => n && host.appendChild(n)); };
-  const err = (res, what) => F.state('error', what + ' indisponible', V.errorText(res));
+  const err = (res, what) => F.failure(res, what + ' indisponible');
 
   function period() { const days = Number($('periodSelect').value), now = Date.now(); return { days, a: now - days * DAY, b: now + DAY, p: now - 2 * days * DAY }; }
 

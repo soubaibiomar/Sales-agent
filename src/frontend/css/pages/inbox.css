@@ -1,18 +1,18 @@
 /* Selia — Conversations */
 .inbox-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
-.live-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--s-olive-50);
-  color: var(--s-olive-700); font-size: 0.84rem; font-weight: 600; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s-olive); }
-.inbox-grid { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(260px, 330px); gap: 16px; align-items: stretch; min-height: 620px; }
+.wait-count { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--s-text-2); }
+.inbox-grid { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(260px, 330px); gap: 12px; align-items: stretch; min-height: 620px; }
 .inbox-grid .card { min-width: 0; display: flex; flex-direction: column; }
 .conv-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .conv { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; width: 100%; text-align: left; font-family: inherit; color: var(--s-text);
-  padding: 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; cursor: pointer; }
+  padding: 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; }
 .conv:hover { background: var(--s-surface-2); }
-.conv[aria-current="true"] { background: var(--s-terra-50); border-color: var(--s-border-strong); }
+.conv[aria-current="true"] { background: var(--s-surface-2); border-color: var(--s-border-strong); }
 .conv .name { font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.conv-main .name { max-width: 100%; }
 .conv .time { font-size: 0.74rem; color: var(--s-text-2); }
-.conv .chan { display: inline-flex; margin-top: 4px; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--s-surface-2); color: var(--s-text-2); font-weight: 600; }
+.conv .chan { margin-top: 2px; font-size: 0.78rem; color: var(--s-text-2); }
 .unread { width: 9px; height: 9px; border-radius: 50%; background: var(--s-terra); align-self: center; justify-self: end; }
 .thread-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--s-border); }
 .thread-head .feed-main strong { font-size: 1rem; }
@@ -21,6 +21,7 @@
 .bubble time { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--s-text-3); }
 .bubble.in { align-self: flex-start; background: var(--s-surface-2); border-bottom-left-radius: 6px; }
 .bubble.out { align-self: flex-end; background: var(--s-olive-50); border: 1px solid var(--s-olive-100); border-bottom-right-radius: 6px; }
+.bubble.out.ai { background: var(--s-surface); border: 1px dashed var(--s-border-strong); }
 .bubble.sys { align-self: center; background: transparent; color: var(--s-text-2); font-size: 0.8rem; }
 .composer { border-top: 1px solid var(--s-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .composer textarea { resize: vertical; min-height: 64px; }
@@ -34,4 +35,10 @@
 .ai-tile { border: 1px solid var(--s-border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.86rem; }
 .ai-note { font-size: 0.76rem; color: var(--s-text-3); margin-top: auto; padding-top: 12px; }
 @media (max-width: 1200px) { .inbox-grid { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); } .ai-panel { grid-column: 1 / -1; } }
-@media (max-width: 760px) { .inbox-grid { grid-template-columns: minmax(0, 1fr); } .messages { max-height: 60vh; } .live-pill { margin-left: 0; } }
+@media (max-width: 760px) { .inbox-grid { grid-template-columns: minmax(0, 1fr); } .messages { max-height: 60vh; } .wait-count { margin-left: 0; width: 100%; } }
+.thread-head { flex-wrap: wrap; }
+.thread-head .feed-main { min-width: 140px; }
+@media (max-width: 760px) {
+  .conv-list { max-height: 296px; }
+  .thread-head .btn { width: 100%; }
+}

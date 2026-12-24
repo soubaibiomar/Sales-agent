@@ -1,10 +1,10 @@
 /* Selia — flagship screen compositions (Home, Voice, Clients, Analytics), ported from the owner-approved
    /app/c08/ previews (8cc8577). Everything is scoped under `.fx` (the page's <main>) so the other production
    modules keep the shared design_system.css look. Materials come from selia_materials.css: content stays on
-   solid surfaces; glass is reserved for chrome, sticky toolbars and the dark voice/AI panels.
+   solid surfaces; glass is reserved for floating chrome and the dark voice/AI stage, one blur per stack (C16).
    Lime is a fill or ink on dark only; lime-family text on light uses --lime-ink. */
 
-.fx { --fx-r-xl: 24px; --fx-r-lg: 18px; --fx-r-md: 14px; --fx-r-sm: 10px; --fx-r-xs: 6px; color: var(--ink); }
+.fx { --fx-r-xl: 16px; --fx-r-lg: 14px; --fx-r-md: 10px; --fx-r-sm: 8px; --fx-r-xs: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .fx * { min-width: 0; }
 
 /* ---------------------------------------------------------------- type */
@@ -66,6 +66,8 @@
 /* honest empty / unavailable / error states */
 .fx .fx-state { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: var(--fx-r-md); background: var(--surface-sunk); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; margin: 0; }
 .fx .fx-state strong { color: var(--ink); display: block; }
+/* refused, not broken */
+.fx .fx-state--restricted { background: var(--surface); border: 1px dashed var(--line-strong); }
 .fx .fx-state--error { background: var(--bad-bg); color: var(--bad); }
 .fx .fx-state--error strong { color: var(--bad); }
 .fx .on-dark .fx-state, .fx.on-dark .fx-state { background: rgba(245, 246, 242, .06); color: var(--on-dark-2); }
@@ -108,7 +110,7 @@
 .fx .key--fill { height: 10px; border: 0; background: #C5F536; box-shadow: inset 0 0 0 1px var(--carbon); border-radius: 2px; }
 
 /* ---------------------------------------------------------------- Home (executive) */
-.fx .exec { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.fx .exec { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 .fx .exec-hero { grid-column: 1; border-radius: var(--fx-r-xl); padding: 24px 26px 18px; }
 .fx .exec-hero .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .fx .exec-hero .figure { font-size: clamp(40px, 5vw, 68px); margin: 10px 0 8px; }
@@ -120,6 +122,8 @@
 .fx .exec-ai .ai-orb { width: 76px; height: 76px; flex: none; }
 .fx .exec-ai .h-2 { margin-top: 2px; }
 .fx .reco { border-radius: var(--fx-r-md); padding: 13px 14px; margin-top: 10px; display: grid; gap: 4px; text-decoration: none; color: inherit; }
+/* the AI panel is already opaque: its cards are flat tints, not a second layer of glass */
+.fx .exec-ai .reco { background: rgba(245, 246, 242, .07); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fx a.reco:hover { box-shadow: inset 0 0 0 1px rgba(197,245,54,.45); }
 .fx .reco h3 { margin: 2px 0 0; font-size: 14.5px; font-weight: 650; color: var(--on-dark); }
 .fx .reco .ev { font-size: 12.5px; color: var(--on-dark-2); margin: 0; }
@@ -322,6 +326,7 @@ body.fx-studio { background: #0B0B0B radial-gradient(120% 80% at 50% 0%, #1A1D14
   .fx .control-dock .ctl { width: 46px; height: 46px; }
   .fx .control-dock .ctl.is-primary { width: 58px; height: 58px; }
   .fx .transcript { max-height: 340px; }
+  .fx .btn, .fx .crm-tools input[type="search"], .fx table.dense .rowlink, .fx .btn-dark, .fx .dark-input, .fx .chips button, .fx .mode-link, .fx .select-fx, .fx .seg button, .fx .pager button { min-height: 44px; }
   .fx .crm-tools { top: calc(64px + env(safe-area-inset-top)); }
   .fx .crm-tools input[type="search"] { min-width: 0; max-width: none; flex-basis: 100%; }
   .fx .crm-tools .seg { width: 100%; }
@@ -355,3 +360,5 @@ body.fx-studio { background: #0B0B0B radial-gradient(120% 80% at 50% 0%, #1A1D14
 @media (prefers-reduced-motion: reduce) {
   .fx * { transition: none !important; }
 }
+/* sections carry their own margins: the wrapper only adds a small rhythm */
+.content-wrapper.fx { gap: 8px; }

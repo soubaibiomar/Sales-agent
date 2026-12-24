@@ -5,7 +5,9 @@
  * No figure shown here is computed client-side. */
 (function () {
   'use strict';
-  var V = window.SalesViews;
+  var V = window.SalesViews, P = window.SeliaPrecision;
+  var TYPE = { CUSTOMER: 'Client', PROSPECT: 'Prospect', PARTNER: 'Partenaire', VENDOR: 'Fournisseur' };
+  var NO_PRICING = 'Votre rôle ne permet pas de chiffrer un devis. Demandez à un responsable commercial.';
   var $ = function (id) { return document.getElementById(id); };
 
   var STATUS = {
@@ -20,6 +22,8 @@
   var quote = null;             // last server QuoteResponse
 
   function toast(msg) { if (window.SalesAI && window.SalesAI.showToast) { window.SalesAI.showToast(msg); } }
+  /** A failure stays on screen next to the buttons until the next attempt. */
+  function fail(msg) { $('qbError').textContent = msg || ''; }
 
   /* ---------- KPIs (server data) ---------- */
   async function loadKpis() {
@@ -46,7 +50,7 @@
       var sel = customer && customer.id === a.id;
       return '<tr data-account="' + V.esc(a.id) + '"' + (sel ? ' class="is-selected"' : '') + '>' +
         '<td><input type="radio" name="selCust" aria-label="Choisir ' + V.esc(a.name) + '"' + (sel ? ' checked' : '') + '></td>' +
-        '<td><strong>' + V.esc(a.name) + '</strong><div class="kpi-caption">' + V.esc(a.account_type || '') + '</div></td>' +
+        '<td><strong>' + V.esc(a.name) + '</strong><div class="kpi-caption">' + V.esc(TYPE[a.account_type] || a.account_type || '') + '</div></td>' +
         '<td>' + V.esc(a.industry || '—') + '</td></tr>';
     }).join('');
   }
@@ -76,7 +80,7 @@
     if (!list.length) { V.rowState(tbody, 4, 'empty', products.length ? 'Aucun produit ne correspond.' : 'Catalogue vide.'); return; }
     tbody.innerHTML = list.slice(0, 50).map(function (p) {
       return '<tr><td><code>' + V.esc(p.sku) + '</code></td><td>' + V.esc(p.name) + '</td>' +
-        '<td>' + V.esc(V.money(p.base_price_cents, p.currency)) + '</td>' +
+        '<td class="num">' + V.esc(V.money(p.base_price_cents, p.currency)) + '</td>' +
         '<td><button type="button" class="btn btn-outline qb-add" data-product="' + V.esc(p.id) + '" aria-label="Ajouter ' + V.esc(p.name) + '">+</button></td></tr>';
     }).join('');
   }
@@ -96,11 +100,11 @@
       var it = serverItem(l.product.id);
       return '<tr data-line="' + i + '"><td>' + (i + 1) + '</td>' +
         '<td><strong>' + V.esc(l.product.name) + '</strong><div class="kpi-caption">' + V.esc(l.product.sku) + '</div></td>' +
-        '<td><input type="number" min="1" step="1" class="form-control qb-qty" value="' + V.esc(l.quantity) + '" aria-label="Quantité"></td>' +
-        '<td>' + (it ? V.esc(V.money(it.unit_price_cents, quote.currency)) : '<span class="kpi-caption">à chiffrer</span>') + '</td>' +
-        '<td><input type="number" min="0" max="100" step="0.5" class="form-control qb-disc" value="' + V.esc(l.discount_percent) + '" aria-label="Remise demandée (%)"></td>' +
-        '<td>' + (it ? V.esc(V.money(it.subtotal_cents, quote.currency)) : '—') + '</td>' +
-        '<td><button type="button" class="btn btn-outline qb-remove" aria-label="Retirer">✕</button></td></tr>';
+        '<td><input type="number" min="1" step="1" class="form-control qb-qty" value="' + V.esc(l.quantity) + '" aria-label="Quantité de ' + V.esc(l.product.name) + '"></td>' +
+        '<td class="num">' + (it ? V.esc(V.money(it.unit_price_cents, quote.currency)) : '<span class="kpi-caption">à chiffrer</span>') + '</td>' +
+        '<td><input type="number" min="0" max="100" step="0.5" class="form-control qb-disc" value="' + V.esc(l.discount_percent) + '" aria-label="Remise demandée pour ' + V.esc(l.product.name) + ' (%)"></td>' +
+        '<td class="num">' + (it ? V.esc(V.money(it.subtotal_cents, quote.currency)) : '—') + '</td>' +
+        '<td><button type="button" class="btn btn-outline qb-remove" aria-label="Retirer ' + V.esc(l.product.name) + '">✕</button></td></tr>';
     }).join('');
   }
 
@@ -108,7 +112,7 @@
     var cur = quote ? quote.currency : 'MAD';
     var priced = quote && quote.items && quote.items.length;
     $('qbSubtotal').textContent = priced ? V.money(quote.subtotal_cents, cur) : '—';
-    $('qbDiscount').textContent = priced ? '-' + V.money(quote.discount_total_cents, cur) : '—';
+    $('qbDiscount').textContent = priced ? (quote.discount_total_cents ? '−' : '') + V.money(quote.discount_total_cents, cur) : '—';
     $('qbTax').textContent = priced ? V.money(quote.tax_total_cents, cur) : '—';
     $('qbTotal').textContent = priced ? V.money(quote.grand_total_cents, cur) : '—';
     var note = $('qbTotalsNote');
@@ -137,8 +141,9 @@
 
   /* ---------- Server calls ---------- */
   async function save() {
-    if (!customer) { toast('Sélectionnez un client.'); return; }
-    if (!lines.length) { toast('Ajoutez au moins un article.'); return; }
+    fail('');
+    if (!customer) { fail('Sélectionnez un client.'); $('qbCustomerSearch').focus(); return; }
+    if (!lines.length) { fail('Ajoutez au moins un article.'); $('qbProductSearch').focus(); return; }
     var btn = $('qbSave');
     btn.disabled = true;
     try {
@@ -147,7 +152,7 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ account_id: customer.id, currency: 'MAD', payment_terms: $('qbTerms').value, valid_days: parseInt($('qbValidity').value, 10) })
         });
-        if (!created.ok) { toast('Création impossible : ' + V.errorText(created)); return; }
+        if (!created.ok) { fail('Création impossible : ' + V.actionError(created)); return; }
         quote = created.data;
       }
       var priced = await V.getJson('/api/v1/quotes/' + encodeURIComponent(quote.id) + '/items', {
@@ -159,7 +164,7 @@
         })
       });
       if (!priced.ok) {
-        toast(priced.status === 403 ? "Votre rôle ne permet pas de chiffrer ce devis (brouillon enregistré)." : 'Chiffrage impossible : ' + V.errorText(priced));
+        fail('Chiffrage impossible : ' + V.actionError(priced) + ' Le devis ' + quote.quote_number + ' reste en brouillon.');
         renderTotals();
         return;
       }
@@ -173,8 +178,9 @@
 
   async function issue() {
     if (!quote) { return; }
+    fail('');
     var res = await V.getJson('/api/v1/quotes/' + encodeURIComponent(quote.id) + '/issue', { method: 'POST' });
-    if (!res.ok) { toast('Émission impossible : ' + V.errorText(res)); return; }
+    if (!res.ok) { fail('Émission impossible : ' + V.actionError(res)); return; }
     quote.status = res.data.quote_status || 'ISSUED';
     renderTotals(); loadKpis();
     toast('Devis ' + res.data.quote_number + ' émis.');
@@ -237,12 +243,17 @@
     });
     $('qbCopy').addEventListener('click', function () { $('qbLink').select(); if (navigator.clipboard) { navigator.clipboard.writeText($('qbLink').value); } toast('Lien copié.'); });
     renderBanner(); renderLines(); renderTotals(); loadKpis();
+    // Pricing, issuing and sending share one permission; without it the page says so before any work is done.
+    ['qbSave', 'qbIssue', 'qbSend'].forEach(function (id) { P.gate($(id), 'quotes:write', NO_PRICING); });
+    $('qbReadOnly').hidden = window.SalesApi.can('quotes:write');
 
     V.getJson('/api/v1/crm/accounts?limit=200&is_active=true').then(function (res) {
+      if (res.status === 403) { V.restrictedRow($('qbCustomerBody'), 3); return; }
       if (!res.ok) { V.rowState($('qbCustomerBody'), 3, 'error', V.errorText(res)); return; }
       accounts = res.data || []; renderCustomers();
     });
     V.getJson('/api/v1/catalog/products?limit=200&is_active=true').then(function (res) {
+      if (res.status === 403) { V.restrictedRow($('qbProductBody'), 4); return; }
       if (!res.ok) { V.rowState($('qbProductBody'), 4, 'error', V.errorText(res)); return; }
       products = res.data || []; renderProducts();
     });

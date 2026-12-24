@@ -13,10 +13,11 @@ from src.backend.domains.orders.service import (
     OrderService, OrderError, OptimisticLockError,
     InvalidOrderStateTransitionError, QuoteNotAcceptableError, OrderNotFoundError
 )
+from src.backend.domains.orders.history import get_order_status_history
 from src.backend.domains.inventory.service import InsufficientStockError
 from src.backend.schemas.orders import (
     OrderCreateRequest, QuoteAcceptOrderRequest, OrderResponse,
-    OrderItemResponse, OrderCancelRequest
+    OrderItemResponse, OrderCancelRequest, OrderStatusHistoryResponse
 )
 from src.backend.models.entities import SalesOrder
 
@@ -152,6 +153,22 @@ async def get_order(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     return map_order_to_response(order)
+
+
+@router.get("/{order_id}/history", response_model=OrderStatusHistoryResponse)
+async def get_order_history(
+    order_id: str,
+    ctx: SecurityContext = Depends(require_permission("orders:read")),
+    db: AsyncSession = Depends(get_db_session)
+):
+    """Timestamped status transitions of one order, from the audit trail. Another tenant's order is a 404."""
+    found = await get_order_status_history(db, ctx.tenant_id, order_id)
+    if found is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    order, events, complete = found
+    return OrderStatusHistoryResponse(
+        order_id=order.id, order_number=order.order_number, current_status=order.status,
+        payment_status=order.payment_status, currency=order.currency, complete=complete, events=events)
 
 
 @router.post("/{order_id}/cancel", response_model=OrderResponse)

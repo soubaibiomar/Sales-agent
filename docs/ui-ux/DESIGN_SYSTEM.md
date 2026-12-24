@@ -108,3 +108,24 @@ States: `offline · connecting · idle · listening · thinking · speaking · i
 ## 10. Responsive
 - ≥ 1200 px: 3-column voice layout; ≤ 1200 px: 2 columns; ≤ 900 px: single column, mobile dock, hero actions full
   width, decorative marks hidden. No horizontal overflow at 375 px (verified).
+
+## Precision layer (C16, Phase A)
+
+Working pages are solid; glass is kept for layers that float (top bar, palette, drawer, dock, sheets) and the dark AI stage, with one blur per
+stack. To move a page to this layer:
+
+1. Load `css/selia_precision.css` right after `css/design_system.css`, and `js/precision.js` right after `js/app_shell.js`.
+2. Put `class="content-wrapper px"` on `<main>`.
+
+| Need | Use |
+|---|---|
+| Radius, hairline, row density, timing | `--px-r`, `--px-r-sm`, `--px-line`, `--px-row-y`, `--px-fast` (120 ms), `--px-base` (180 ms) |
+| Figures, notes, history | `.px-lines`, `.px-pills`, `.px-note`, `.px-timeline`, `.section-head`, `.row-open` |
+| Action the role or record does not allow | `SeliaPrecision.gate(el, permission, reason)`, `lockAttrs(reason)`: visible, focusable, explained, blocked |
+| Detail panel | `SeliaPrecision.openDrawer({title, sub, body})`; in a list page, `onOpen` with `tr[data-open]` |
+| Show at once, undo on refusal | `SeliaPrecision.optimistic({apply, call, commit, rollback})` |
+| Refused read (403) | `SalesViews.restrictedRow(tbody, cols)`; on flagship pages `SeliaFX.failure(res, title)` |
+| Refused action | `SalesViews.actionError(res, {409: '…'})`: tells missing code, four-eyes rule and role apart |
+| Totals | `SalesViews.sumMad(rows, key)`: never adds two currencies |
+
+Checks: `tests/frontend/test_c16_phase_a.mjs`, and `scripts/c16/live_ui_check.mjs` against a stack seeded by `scripts/c16/seed_ui_stack.py`.

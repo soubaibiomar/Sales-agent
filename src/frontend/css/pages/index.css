@@ -7,3 +7,5 @@
   .fx .page-head .meta .select-fx { flex: 1; }
   .fx .exec-ai .ai-orb { width: 56px; height: 56px; }
 }
+@media (max-width: 760px) { .fx .page-head .meta .btn { min-height: 44px; } }
+.fx .exec-hero .fx-state { margin-top: 12px; }
