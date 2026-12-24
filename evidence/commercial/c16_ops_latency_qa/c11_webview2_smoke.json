@@ -1,7 +1,7 @@
 {
- "at": "2026-12-24T15:38:12.697Z",
- "exe_sha256": "faa82d4a70f8d81ad297785c080661a628ef6991d8bdf036feb3b31ff2afe7c2",
- "exe_built": "2026-12-24T15:37:47.831Z",
+ "at": "2026-12-24T15:43:14.908Z",
+ "exe_sha256": "30aee1ee562dcc79122f689f07fca82b7c7b85ccdbe0268ca6498bbc5faf032c",
+ "exe_built": "2026-12-24T15:43:01.339Z",
  "checks": {
   "native_platform_detected": true,
   "windows_credential_store_available": true,
@@ -12,7 +12,7 @@
   "unknown_storage_key_refused": true,
   "security_policy_allows_the_configured_backend": true
  },
- "first_ready_ms": 1956,
+ "first_ready_ms": 1735,
  "webview2": "159.0.4402.78",
  "url": "http://tauri.localhost/",
  "diagnostics": {

@@ -51,6 +51,14 @@ test('Development builds may call the backend the desktop shell accepts, over HT
   }
 });
 
+test('Every policy of the desktop window allows the data: audio the shell plays voice replies with', () => {
+  assert.match(read('apps', 'mobile', 'www', 'shell.js'), /new Audio\('data:audio\/wav;base64,'/);
+  for (const [name, policy] of Object.entries({ csp, devCsp, pageCsp })) {
+    const d = directives(policy);
+    assert.ok((d['media-src'] ?? d['default-src']).includes('data:'), `${name} blocks voice replies`);
+  }
+});
+
 test('The release policy only allows encrypted backends', () => {
   assert.deepEqual(directives(csp)['connect-src'], ["'self'", 'https:', 'wss:']);
 });

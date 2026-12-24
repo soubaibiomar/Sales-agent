@@ -118,12 +118,12 @@ Two defects in `src/backend/api/voice.py`, not fixed here because they change li
 **C11, Windows app** (`c11_webview2_smoke.json`, `c11_webview2_signin.json`, screenshots in `c11/`). The release build of
 13 December could not sign in: its policy allowed only `https:` and `wss:`, while the shell only accepts `http://127.0.0.1:8000`.
 The owner chose to allow that address in development builds only. `devCsp` in `apps/desktop/src-tauri/tauri.conf.json` adds
-`http://127.0.0.1:8000` and `ws://127.0.0.1:8000`; the release policy (`csp`) is unchanged.
+`http://127.0.0.1:8000` and `ws://127.0.0.1:8000`; the release policy (`csp`) still allows only encrypted backends.
 
 | Check, on a development build of 24 December (`cargo build`) | Result |
 | --- | --- |
 | Smoke check through the WebView2 debugging port, including the backend connection that failed before | **PASS**, 8 of 8 |
-| Sign-in against a throwaway API (`scripts/c16/c11_signin_lab.py`): wrong password refused (401), sign-in, an authenticated call, session restored after reopening, sign-out wipes the Windows credential | **PASS**, 7 of 7 |
+| Sign-in against a throwaway API (`scripts/c16/c11_signin_lab.py`): wrong password refused (401), sign-in, an authenticated call, session restored after reopening, a session revoked on the server, sign-in again, sign-out wipes the Windows credential, `data:` audio loads | **PASS**, 10 of 10 |
 | Same source built with the release policy: `http://127.0.0.1:8000` and `ws://127.0.0.1:8000` still blocked. In the development build, another loopback port (8001) is blocked too | **PASS** |
 | Sign-in with a second factor (MFA), and a voice call in the window | **NOT TESTED** |
 | Sign-in in a release build | **BLOCKED**: it needs an HTTPS backend, which the shell does not offer yet |
@@ -132,10 +132,14 @@ The owner chose to allow that address in development builds only. `devCsp` in `a
 again, or if the release policy allows anything but `https:` and `wss:`. For sign-in, the backend must also list the
 window's own address: `CORS_ALLOWED_ORIGINS` needs `http://tauri.localhost`, which is not in the default.
 
-Seen in the window and not fixed here:
-1. Both policies block `data:` audio (no `media-src`), which is how the shell plays voice replies: they would be silent.
-2. A refused sign-in shows "Sign-in failed: [object Object]" instead of the server's message.
-3. When a session cannot be renewed, the window leaves for `login.html`, a page the desktop app does not contain.
+Three defects seen in the window were then fixed. The new tests fail on the old code for each of them:
+1. Both policies blocked `data:` audio, which is how the shell plays voice replies. They now have `media-src 'self' data:`.
+2. A refused sign-in or MFA code showed "[object Object]". It now shows the server's message.
+3. When a session could not be renewed, the window left for `login.html`, which the native apps do not contain. It now stays on
+   its sign-in form and says the session has ended. The mobile app shares this code; it was not run on a device.
+
+Still there, with no effect seen: the policies also block Tauri's own message address (`http://ipc.localhost`). The window logs
+errors for it, but reading and wiping the stored credential still worked.
 
 **C10, Android**: `adb devices` is empty and no emulator is installed. The APK exists (4,150,710 bytes) and was not started.
 
