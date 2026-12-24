@@ -500,6 +500,20 @@ class PaymentService:
         )).scalar()
         return int(total or 0)
 
+    async def _refundable_intent(self, tenant_id: str, refund: RefundRequest) -> PaymentIntent:
+        """The payment a refund gives back: its linked intent, else the order's captured one. Never an invented id."""
+        intent = None
+        if refund.payment_intent_id:
+            intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one_or_none()
+        if intent is None:
+            intent = (await self.db.execute(select(PaymentIntent).where(and_(
+                PaymentIntent.order_id == refund.order_id, PaymentIntent.tenant_id == tenant_id,
+                PaymentIntent.status == "SUCCEEDED")))).scalars().first()
+        if intent is None:
+            raise PaymentError("Cannot refund: the order has no captured payment")
+        return intent
+
     async def approve_and_process_refund(
         self,
         tenant_id: str,
@@ -550,6 +564,9 @@ class PaymentService:
                     f"Approving would refund {completed + refund.amount_cents} cents, "
                     f"exceeding order total {order_lock.grand_total_cents} cents"
                 )
+            # Before any change to the refund: a caller may turn this refusal into an answer and still commit.
+            intent = await self._refundable_intent(tenant_id, refund)
+            refund.payment_intent_id = intent.id
             refund.approved_by_user_id = approved_by_user_id
 
         if not self._networked:
@@ -563,17 +580,6 @@ class PaymentService:
 
         # ---- phase 1: reserve the amount (SUBMITTING) and release every lock before any network I/O
         if not resuming:
-            intent = None
-            if refund.payment_intent_id:
-                intent = (await self.db.execute(select(PaymentIntent).where(and_(
-                    PaymentIntent.id == refund.payment_intent_id, PaymentIntent.tenant_id == tenant_id)))).scalar_one_or_none()
-            if intent is None:
-                intent = (await self.db.execute(select(PaymentIntent).where(and_(
-                    PaymentIntent.order_id == refund.order_id, PaymentIntent.tenant_id == tenant_id,
-                    PaymentIntent.status == "SUCCEEDED")))).scalars().first()
-            if intent is None:
-                raise PaymentError("No captured payment intent to refund at the provider")
-            refund.payment_intent_id = intent.id
             refund.status = "SUBMITTING"
             self.db.add(AuditEvent(
                 id=str(uuid.uuid4()), tenant_id=tenant_id, actor_id=approved_by_user_id,
@@ -666,13 +672,15 @@ class PaymentService:
                                provider_refund_id: str, raw_response_json: str) -> RefundRequest:
         """Marks a refund COMPLETED with its ledger transaction, order status and audit event."""
         completed = await self._committed_refund_cents(tenant_id, refund.order_id, statuses=("COMPLETED",))
+        if not refund.payment_intent_id:
+            refund.payment_intent_id = (await self._refundable_intent(tenant_id, refund)).id
         refund.status = "COMPLETED"
         refund.provider_refund_id = provider_refund_id
 
         # Record refund transaction
         tx = PaymentTransaction(
             tenant_id=tenant_id,
-            payment_intent_id=refund.payment_intent_id or refund.id,
+            payment_intent_id=refund.payment_intent_id,
             order_id=refund.order_id,
             transaction_type="REFUND",
             amount_cents=refund.amount_cents,
