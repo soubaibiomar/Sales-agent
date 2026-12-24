@@ -213,6 +213,16 @@ class AudioSocketServer:
             self.ivr_prompts = IvrPromptCache()
         return self.ivr_prompts.turn_timeout(language)
 
+    def _warm_speech_engines(self) -> None:
+        """C16: load Whisper before the first call, then the Piper voices through the fallback prompts. One thread,
+        one after the other: loading both at once doubles the memory peak."""
+        from src.backend.voice.speech_engines import SpeechToTextEngine
+        try:
+            SpeechToTextEngine.warm_up()
+        except Exception as exc:  # noqa: BLE001 - best effort; the call path reports the real failure
+            logger.warning("speech-to-text warm-up failed: %s", exc)
+        self._warm_timeout_prompts()
+
     def _warm_timeout_prompts(self) -> None:
         """Synthesise the fallback prompts before any call needs them: a turn times out precisely when the
         host is overloaded, which is the worst moment for a cold Piper synthesis."""
@@ -226,7 +236,7 @@ class AudioSocketServer:
     async def start(self) -> Tuple[str, int]:
         self._server = await asyncio.start_server(self._handle_client, self.host, self.port)
         if self.turn_handler is not None and self._warm_on_start:
-            asyncio.get_running_loop().run_in_executor(None, self._warm_timeout_prompts)
+            asyncio.get_running_loop().run_in_executor(None, self._warm_speech_engines)
         sock = self._server.sockets[0]
         addr = sock.getsockname()
         logger.info("AudioSocketServer listening on %s:%s", addr[0], addr[1])

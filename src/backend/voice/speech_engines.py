@@ -96,13 +96,25 @@ class SpeechToTextEngine:
         return cls._model
 
     @classmethod
+    def warm_up(cls) -> None:
+        """Loads the model and runs one inference, so the first caller does not pay for either. The noise is
+        transcribed without the speech filter (which would drop it and skip the encoder), then with it."""
+        model = cls._load()
+        noise = (np.random.default_rng(0).standard_normal(16000) * 0.01).astype(np.float32)
+        for vad in (False, True):
+            segments, _ = model.transcribe(noise, language="fr", beam_size=1, vad_filter=vad, max_new_tokens=8,
+                                           condition_on_previous_text=False, without_timestamps=True)
+            list(segments)
+
+    @classmethod
     def transcribe(cls, pcm_bytes: bytes, sample_rate: int = 16000, hint_language: Optional[str] = None) -> Transcription:
         audio = pcm16_to_float32(pcm_bytes, sample_rate)
         model = cls._load()
         try:
             segments, info = model.transcribe(
                 audio, language=APP_TO_WHISPER_LANG.get(hint_language or ""), beam_size=1,
-                vad_filter=True, condition_on_previous_text=False
+                vad_filter=True, condition_on_previous_text=False,
+                without_timestamps=_settings().stt_without_timestamps,
             )
             segments = list(segments)
         except Exception as exc:  # noqa: BLE001
