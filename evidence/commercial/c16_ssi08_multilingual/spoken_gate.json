@@ -1,0 +1,6 @@
+{
+ "checked_at": "2026-12-24T11:17:38.364283+00:00",
+ "free_ram_mb": 405,
+ "required_mb": 2048,
+ "status": "NOT TESTED: not enough free RAM, Whisper was not loaded"
+}

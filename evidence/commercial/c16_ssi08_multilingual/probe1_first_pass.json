@@ -1,0 +1,402 @@
+{
+ "note": "Written after the rules were frozen, by the same author. Not blind to the vocabulary, not from native speakers or real managers.",
+ "rules_sha256": {
+  "intent_patterns.py": "5e5c6e71a82033de63d6a06f36058693fcf40256fd8ab2a0defe408a216f225b",
+  "text_normalizer.py": "a14002cbd0520f39c638189fe0276c14efc61922344b5ab0ddc2d96ade6588da",
+  "sales_analytics.py": "c074f654a131266e2c9bd15929798ab219bfc29826761ab915eb204ffc3c5223"
+ },
+ "matched": 37,
+ "total": 99,
+ "wrong_intent": 1,
+ "by_language": {
+  "ar-MA": {
+   "matched": 10,
+   "total": 33
+  },
+  "ary-Arab": {
+   "matched": 14,
+   "total": 33
+  },
+  "ary-Latn": {
+   "matched": 13,
+   "total": 33
+  }
+ },
+ "negatives_refused": 30,
+ "negatives_total": 30,
+ "negatives_hijacked": [],
+ "misses": [
+  {
+   "language": "ar-MA",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "ما هي أفضل خطوة أقوم بها الآن مع هذا العميل؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "اقترح علي الإجراء المناسب لهذا الزبون"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "كيف أتصرف مع هذا العميل؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "كيفاش نتصرف مع هاد الزبون دابا؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "من بعد هادشي شنو الخطوة؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "chno lkhotwa ljaya"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "kifach ntserref m3a had lprospect"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "COACHING",
+   "got": null,
+   "text": "ما هي أخطاء الوكيل في المكالمات؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "COACHING",
+   "got": null,
+   "text": "شنو هوما الغلطات اللي كيدير الوكيل فالمكالمات؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "COACHING",
+   "got": null,
+   "text": "عطيني نصائح باش الفريق يخدم حسن"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "COACHING",
+   "got": null,
+   "text": "chno les erreurs li kaydir l'agent f les appels"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "COACHING",
+   "got": null,
+   "text": "bach l'équipe t7essen chno khasha"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "ما الذي يجعل هذا العميل ساخنا؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "على أي أساس صنف هذا العميل ساخنا؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "شنو اللي خلا هاد الكليان يكون سخون؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "chno li khella had lprospect ykoun skhoun"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "من هم العملاء الواعدون أكثر؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "رتب لي العملاء المحتملين حسب التأهيل"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "أي العملاء الأقرب إلى الشراء؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "شكون الكليان اللي قراب يشريو؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "عطيني لائحة الكليان السخونين"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "chkoun les clients li 9rab ychriw"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "3tini la liste dyal les prospects skhounin"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "chkoun homa les meilleurs clients potentiels"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "OBJECTIONS",
+   "got": null,
+   "text": "شنو كيقولو الكليان ملي ما كيبغيوش يشريو؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "OBJECTIONS",
+   "got": null,
+   "text": "3lach lklian kay3tardo"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "QUOTES_AWAITING",
+   "got": null,
+   "text": "أي عروض الأسعار لم يحسم فيها العميل بعد؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "QUOTES_AWAITING",
+   "got": null,
+   "text": "ما هي العروض التي لم يوافق عليها العملاء بعد؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "QUOTES_AWAITING",
+   "got": null,
+   "text": "فين وصلو الدوفيات اللي صيفطنا للكليان؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "هل هناك عملاء ينتظرون مكالمة مني؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "ذكرني بالعملاء الذين يجب التواصل معهم"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "شكون خاصني نهضر معاه اليوم من الكليان؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "شكون الكليان اللي نسينا ما عيطناش ليهم؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "chkoun li khassni nhder m3ah lyoum mn les clients"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "chkoun lklian li ma 3eyetnach lihom"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "لماذا لم نربح هذه الصفقات؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "ما الأسباب التي تجعل العملاء يغادرون؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "لماذا نفقد الفرص؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "علاش ما ربحناش هاد الصفقات؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "علاش الكليان كيمشيو علينا؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "شنو سباب الصفقات الخاسرة؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "3lach ma rbe7nach had les affaires"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "3lach lklian kaymchiw 3lina"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "ما هي المنتجات الأكثر شعبية؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "ما المنتج الذي يسأل عنه العملاء كثيرا؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "أي منتج يجذب الزبائن؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "شنو المنتوج اللي باغيين الكليان؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "شنو كيطلبو الكليان كثر من المنتوجات؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "chno lproduit li baghyin lklian"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "chno les produits li kay3ejbo les clients"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "ما هي الصفقات المتعثرة؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "ATTENTION",
+   "got": "LOST_REASONS",
+   "text": "أي الفرص قد نخسرها إذا لم نتحرك؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "شنو اللي خاصني نرد ليه البال اليوم؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "chno li khassni nred lih lbal lyoum"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "chmen opportunité mhedda"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "كم ستبلغ مبيعاتنا الشهر المقبل؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "هل سنحقق هدف المبيعات هذا الشهر؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "شحال غتكون المبيعات الشهر الجاي؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "واش غادي نوصلو للهدف ديال المبيعات؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "chhal ghatkoun les ventes chher jay"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "wach ghadi nwslo l'objectif dyal les ventes"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "chno mtwe93 f les ventes had l3am"
+  }
+ ]
+}
