@@ -8,3 +8,4 @@
 .tool-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .tool-list code { font-size: 0.72rem; background: var(--s-surface-2); border-radius: 6px; padding: 2px 6px; }
 .agent-grid > .data-state { grid-column: 1 / -1; }
+@media (max-width: 760px) { .px .agent-filters { margin-bottom: 10px; } }

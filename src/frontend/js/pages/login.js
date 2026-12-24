@@ -14,6 +14,11 @@
   var tempToken = null;
 
   function show(text) { message.textContent = text || ''; }
+  // Not a wrong password or code: saying so would send the user to change a password that works.
+  function refusal(res) {
+    if (res.status === 429) { return 'Trop de tentatives. Réessayez dans quelques minutes.'; }
+    return res.status >= 500 ? 'Service momentanément indisponible. Réessayez dans un instant.' : '';
+  }
 
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -32,9 +37,9 @@
       } else if (res.ok) {
         window.location.replace(next);
       } else if (res.status === 403) {
-        show('Compte temporairement verrouillé ou désactivé.');
+        show('Accès restreint : compte temporairement verrouillé ou désactivé.');
       } else {
-        show('E-mail ou mot de passe incorrect.');
+        show(refusal(res) || 'E-mail ou mot de passe incorrect.');
       }
     }).catch(function () {
       show('Service indisponible. Réessayez dans un instant.');
@@ -46,7 +51,7 @@
     var code = document.getElementById('mfaCode').value.trim();
     if (!/^[0-9]{6}$/.test(code)) { show('Le code doit contenir 6 chiffres.'); return; }
     window.SalesApi.verifyMfa(tempToken, code).then(function (res) {
-      if (res.ok) { window.location.replace(next); } else { show('Code invalide.'); }
+      if (res.ok) { window.location.replace(next); } else { show(refusal(res) || 'Code invalide.'); }
     }).catch(function () { show('Service indisponible.'); });
   });
 })();

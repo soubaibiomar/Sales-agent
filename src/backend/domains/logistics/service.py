@@ -466,6 +466,7 @@ class LogisticsService:
             Shipment.created_at.desc()
         ).limit(limit).offset(offset).options(
             selectinload(Shipment.items),
+            selectinload(Shipment.tracking_events),
             selectinload(Shipment.delivery_proof)
         )
         res = await self.db.execute(stmt)

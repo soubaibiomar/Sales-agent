@@ -53,6 +53,16 @@
     if (tbody) { tbody.innerHTML = '<tr><td colspan="' + Number(colspan) + '" class="data-state">' + restrictedHtml() + '</td></tr>'; }
   }
 
+  /** Block shown in place of data that could not be loaded: a refusal is named as one, anything else is an error. */
+  function failHtml(res) {
+    return res.status === 403 ? restrictedHtml() : '<p class="data-state data-state--error" role="alert">' + esc(errorText(res)) + '</p>';
+  }
+
+  /** The same inside a table body. */
+  function failRow(tbody, colspan, res) {
+    if (res.status === 403) { restrictedRow(tbody, colspan); } else { rowState(tbody, colspan, 'error', errorText(res)); }
+  }
+
   /** Why the server refused an action. A 403 is not always the role: it can be a missing second factor or the
    *  four-eyes rule, and the user needs to know which one to fix. */
   function actionError(res, messages) {
@@ -168,6 +178,6 @@
     return [];
   }
 
-  window.SalesViews = { esc: esc, money: money, amount: amount, sumMad: sumMad, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText, restrictedHtml: restrictedHtml, restrictedRow: restrictedRow, actionError: actionError,
+  window.SalesViews = { esc: esc, money: money, amount: amount, sumMad: sumMad, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText, restrictedHtml: restrictedHtml, restrictedRow: restrictedRow, failHtml: failHtml, failRow: failRow, actionError: actionError,
     initials: initials, tone: tone, pill: pill, statusLabel: statusLabel, delta: delta, list: list };
 })();

@@ -1,7 +1,9 @@
 # Web chat sessions
 
 Implementation: `src/backend/api/channels.py` (routes), `src/backend/core/webchat_tokens.py` (token),
-`src/backend/schemas/webchat.py` (body). Tests: `tests/security/test_webchat_sessions.py`.
+`src/backend/schemas/webchat.py` (body), `src/backend/api/webchat_cors.py` (CORS),
+`src/frontend/webchat_widget/selia-webchat.js` (widget). Tests: `tests/security/test_webchat_sessions.py`,
+`tests/security/test_c16_webchat_cors.py`, `tests/frontend/test_webchat_widget.mjs`.
 
 ## Why a signed session
 
@@ -35,6 +37,37 @@ VALUES (gen_random_uuid()::text, '<tenant id>', 'WEB_CHAT', '<public widget id>'
 
 Without `allowed_origins` the widget is refused. Use `https` origins only.
 
+## Putting the widget on a site
+
+```html
+<script src="https://<your Selia address>/app/webchat_widget/selia-webchat.js" data-widget-id="<public widget id>" async></script>
+```
+
+Optional: `data-lang` (`fr`, `en`, `ar`), `data-title`, `data-position="left"`, `data-api`. The file has no
+dependency and runs in a Shadow DOM. It holds no secret: the one-hour token stays in `sessionStorage` for that
+tab. If the site has its own Content-Security-Policy, it must allow the Selia address in `script-src` and
+`connect-src`.
+
+The widget only collects messages. No API route returns replies to a visitor, so its text asks for an e-mail or
+a phone number and says the team will answer that way.
+
+To try it on another origin, add `http://127.0.0.1:8788` to a test widget's `allowed_origins`, then run
+`node scripts/c16/webchat_embed_server.mjs --api http://127.0.0.1:8000 --widget <public widget id>`.
+
+## CORS
+
+These two routes have their own rule, separate from `CORS_ALLOWED_ORIGINS`, which covers the whole API and
+allows credentials. Never add customer sites to that list.
+
+- A caller on another origin adds `?widget_id=<public widget id>` to the URL, because a preflight has no body.
+  It only selects the allowlist to check; the tenant still comes from the server.
+- The exact origin is returned in `Access-Control-Allow-Origin` only when it is on the allowlist of that active
+  widget. Never `*`, never `Access-Control-Allow-Credentials`.
+- An unknown or disabled widget, or an origin that is not listed, gets no `Access-Control-*` header. The browser
+  hides the answer from the page, so the widget can only say that the chat does not respond.
+- A browser may reuse a preflight answer for 10 minutes. Disabling a widget still takes effect at once, because
+  the routes check it on every call.
+
 ## Message body
 
 Unknown fields are refused, including `tenant_id` and `session_id`.
@@ -54,7 +87,6 @@ Rate limits: see [RATE_LIMIT_POLICY.md](RATE_LIMIT_POLICY.md).
 ## Known limits
 
 - **A script can forge `Origin`.** The allowlist stops other websites from using a widget through their
-  visitors' browsers. Scripted abuse is only bounded by the rate limits.
-- **A widget on the tenant's own domain also needs CORS.** `CORS_ALLOWED_ORIGINS` applies to the whole API and
-  allows credentials, so do not add customer sites to it. These two routes need their own CORS rule, without
-  credentials, before a cross-origin widget ships. No widget exists in this repository yet.
+  visitors' browsers. Scripted abuse is only bounded by the rate limits. Possible future hardening: a
+  challenge such as Cloudflare Turnstile, verified by the server before `/session` issues a token.
+- **No replies in the widget.** The visitor is answered by e-mail or phone, not in the panel.

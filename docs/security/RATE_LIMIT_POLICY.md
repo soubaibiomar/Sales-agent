@@ -15,13 +15,15 @@ through the Caddy proxy).
 | Opening a web chat session | client IP | 30 / minute | Redis |
 | Web chat messages | client IP, refused requests included | 60 / minute | Redis |
 | Web chat messages | tenant + signed session | 20 / minute | Redis |
+| Web chat origin lookups (CORS) | client IP | 240 / minute; 60 / minute per process while Redis is down | Redis |
 
 Successful authentications never count. Once a cap is reached the client gets `429` with
 `Retry-After: 300`.
 
 Web chat (`tests/security/test_webchat_sessions.py`) answers `429` with `Retry-After: 60`. The address
 limit is checked first, before the token or the body is read. It is higher than the session limit so that
-several visitors behind one office NAT can chat at once. See [WEB_CHAT_SESSIONS.md](WEB_CHAT_SESSIONS.md).
+several visitors behind one office NAT can chat at once. Origin lookups have their own, higher limit because each
+reads the database before the other limits apply; past it the answer has no CORS header. See [WEB_CHAT_SESSIONS.md](WEB_CHAT_SESSIONS.md).
 
 **Shared networks.** Guessing one account from an office NAT blocks only that account from that
 address (subject cap), not colleagues behind the same IP. Password spraying across many accounts

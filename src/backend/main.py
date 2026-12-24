@@ -183,6 +183,9 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"]
 )
+# Outermost: the web chat widget's two routes have their own per-widget rule, without credentials.
+from src.backend.api.webchat_cors import WebChatCorsMiddleware
+app.add_middleware(WebChatCorsMiddleware)
 
 # Integrity errors are client conflicts, not server faults: a duplicate code/SKU used to
 # surface as a 500. Constraint and table names are not echoed.

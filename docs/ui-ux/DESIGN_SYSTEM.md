@@ -109,7 +109,7 @@ States: `offline · connecting · idle · listening · thinking · speaking · i
 - ≥ 1200 px: 3-column voice layout; ≤ 1200 px: 2 columns; ≤ 900 px: single column, mobile dock, hero actions full
   width, decorative marks hidden. No horizontal overflow at 375 px (verified).
 
-## Precision layer (C16, Phase A)
+## Precision layer (C16)
 
 Working pages are solid; glass is kept for layers that float (top bar, palette, drawer, dock, sheets) and the dark AI stage, with one blur per
 stack. To move a page to this layer:
@@ -124,8 +124,14 @@ stack. To move a page to this layer:
 | Action the role or record does not allow | `SeliaPrecision.gate(el, permission, reason)`, `lockAttrs(reason)`: visible, focusable, explained, blocked |
 | Detail panel | `SeliaPrecision.openDrawer({title, sub, body})`; in a list page, `onOpen` with `tr[data-open]` |
 | Show at once, undo on refusal | `SeliaPrecision.optimistic({apply, call, commit, rollback})` |
-| Refused read (403) | `SalesViews.restrictedRow(tbody, cols)`; on flagship pages `SeliaFX.failure(res, title)` |
+| Failed read, 403 or outage | `SalesViews.failRow(tbody, cols, res)`, `failHtml(res)`: "Accès restreint" on 403, an error otherwise; `restrictedRow(tbody, cols)`; on flagship pages `SeliaFX.failure(res, title)` |
 | Refused action | `SalesViews.actionError(res, {409: '…'})`: tells missing code, four-eyes rule and role apart |
+| Second list on a page | `onSide(ctx, names)` and `ctx.<key>Res` in `SeliaList.mount`; a figure that could not be read is `—`, never 0 |
+| Block with no meaning when refused | `data-panel`, hidden by the page script |
 | Totals | `SalesViews.sumMad(rows, key)`: never adds two currencies |
 
-Checks: `tests/frontend/test_c16_phase_a.mjs`, and `scripts/c16/live_ui_check.mjs` against a stack seeded by `scripts/c16/seed_ui_stack.py`.
+Phase A covers the 8 commercial pages, Phase B the 20 secondary ones. `login` and `quote_view` have no shell, so they load the CSS only.
+Motion stays in `js/motion.js`: transform and opacity only, off under reduced motion.
+
+Checks: `tests/frontend/test_c16_phase_a.mjs`, `test_c16_phase_b.mjs`, and `scripts/c16/live_ui_check.mjs` against a stack seeded by
+`scripts/c16/seed_ui_stack.py`, then `seed_phase_b.py` for Phase B.

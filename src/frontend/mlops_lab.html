@@ -1,148 +1,88 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <script src="js/api_client.js"></script>
+  <script src="js/data_views.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — MLOps &amp; Intelligence Prédictive</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_precision.css">
   <link rel="stylesheet" href="css/pages/mlops_lab.css">
 </head>
-<body class="mlops-theme">
+<body>
   <div class="app-container">
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
-        <div class="mlops-hero">
-          <div class="mlops-hero-text">
-            <span class="mlops-eyebrow">SELIA PREDICTIVE INTELLIGENCE · AUTHENTICATED BRIDGE</span>
-            <h1>MLOps &amp; Intelligence Prédictive</h1>
-            <p>Scoring leads, prévision des ventes, churn client, suivi MLflow, Feast, Evidently, Prometheus et Grafana via identité RS256 Selia.</p>
-          </div>
-          <div class="mlops-hero-controls">
-            <div class="mlops-field">
-              <span>Tenant Authentifié</span>
-              <output id="mlopsTenantBadge">—</output>
-            </div>
-            <div class="mlops-field">
-              <span>Utilisateur</span>
-              <output id="mlopsUserBadge">—</output>
-            </div>
-            <button type="button" class="btn-lime" id="btnRefreshOverview">Actualiser</button>
-          </div>
+      <main class="content-wrapper px" id="main">
+        <div class="page-header">
+          <div class="page-title-group"><h1>MLOps &amp; Intelligence Prédictive</h1><p>Score des leads, prévision des ventes et risque de départ des clients. Modèles entraînés sur des données synthétiques.</p></div>
+          <div class="page-actions"><button type="button" class="btn btn-outline" id="btnRefreshOverview" data-icon="arrow">Actualiser</button></div>
         </div>
+        <p class="px-note mlops-identity">Organisation <output id="mlopsTenantBadge">—</output> · Utilisateur <output id="mlopsUserBadge">—</output></p>
 
-        <nav class="mlops-tool-links" aria-label="Outils MLOps locaux">
-          <button type="button" class="tool-pill" data-tool-port="5050" data-tool-path="/">MLflow UI (:5050)</button>
-          <button type="button" class="tool-pill" data-tool-port="9091" data-tool-path="/targets">Prometheus (:9091)</button>
-          <button type="button" class="tool-pill" data-tool-port="3030" data-tool-path="/">Grafana (:3030)</button>
-          <button type="button" class="tool-pill" data-tool-port="4200" data-tool-path="/">Prefect UI (:4200)</button>
-          <button type="button" class="tool-pill" data-tool-port="8090" data-tool-path="/docs">FastAPI Swagger (:8090)</button>
-        </nav>
+        <div id="mlopsBanner" class="mlops-banner" role="status" aria-live="polite" hidden></div>
+        <section class="kpi-grid kpi-grid--compact" id="mlopsKpis" aria-label="Indicateurs MLOps"><p class="data-state" role="status">Chargement…</p></section>
 
-        <div id="mlopsBanner" class="mlops-banner" role="status" aria-live="polite"></div>
-
-        <section class="mlops-kpis" id="mlopsKpis" aria-label="Indicateurs MLOps"></section>
-
-        <div class="mlops-grid">
-          <section class="mlops-card">
-            <div class="mlops-card-head">
-              <h2>Scoring Lead Temps Réel (FastAPI + MLflow)</h2>
-              <span class="mlops-tag">SYNTHETIC CRM</span>
-            </div>
-            <form id="leadScoreForm" class="mlops-form">
+        <div class="mlops-grid" data-panel>
+          <section class="card">
+            <div class="card-header"><h2 class="card-title">Scorer un lead</h2><span class="status-pill pill-info">Données synthétiques</span></div>
+            <form id="leadScoreForm">
               <div class="mlops-form-row">
-                <label>Montant estimé (MAD)<input type="number" id="fAmount" value="95000" min="100" step="100"></label>
-                <label>Remise (%)<input type="number" id="fDiscount" value="8" min="0" max="60" step="0.5"></label>
-                <label>Interactions<input type="number" id="fInteractions" value="9" min="0" max="500"></label>
-                <label>Temps réponse (h)<input type="number" id="fResponse" value="1.5" min="0" max="240" step="0.1"></label>
+                <div class="field"><label for="fAmount">Montant estimé (MAD)</label><input class="form-control" type="number" id="fAmount" value="95000" min="100" step="100"></div>
+                <div class="field"><label for="fDiscount">Remise (%)</label><input class="form-control" type="number" id="fDiscount" value="8" min="0" max="60" step="0.5"></div>
+                <div class="field"><label for="fInteractions">Interactions</label><input class="form-control" type="number" id="fInteractions" value="9" min="0" max="500"></div>
+                <div class="field"><label for="fResponse">Temps de réponse (h)</label><input class="form-control" type="number" id="fResponse" value="1.5" min="0" max="240" step="0.1"></div>
+                <div class="field"><label for="fDays">Jours dans l’étape</label><input class="form-control" type="number" id="fDays" value="6" min="0" max="365"></div>
+                <div class="field"><label for="fTenure">Ancienneté (mois)</label><input class="form-control" type="number" id="fTenure" value="24" min="0" max="360"></div>
+                <div class="field"><label for="fChannel">Canal</label><select class="form-control" id="fChannel"><option value="voice">Téléphone</option><option value="whatsapp">WhatsApp</option><option value="web">Web</option><option value="email">E-mail</option></select></div>
+                <div class="field"><label for="fSegment">Segment</label><select class="form-control" id="fSegment"><option value="enterprise">Grande entreprise</option><option value="mid_market">Entreprise moyenne</option><option value="smb">Petite entreprise</option></select></div>
               </div>
-              <div class="mlops-form-row">
-                <label>Jours dans étape<input type="number" id="fDays" value="6" min="0" max="365"></label>
-                <label>Ancienneté (mois)<input type="number" id="fTenure" value="24" min="0" max="360"></label>
-                <label>Canal
-                  <select id="fChannel">
-                    <option value="voice">voice</option>
-                    <option value="whatsapp">whatsapp</option>
-                    <option value="web">web</option>
-                    <option value="email">email</option>
-                  </select>
-                </label>
-                <label>Segment
-                  <select id="fSegment">
-                    <option value="enterprise">enterprise</option>
-                    <option value="mid_market">mid_market</option>
-                    <option value="smb">smb</option>
-                  </select>
-                </label>
-              </div>
-              <div class="mlops-form-actions">
-                <button type="submit" class="btn-lime">Prédire (Payload)</button>
-                <button type="button" class="btn-carbon" id="btnFeastPredict">Prédire via Feast (LEAD-10000)</button>
+              <div class="mlops-actions">
+                <button type="submit" class="btn btn-primary">Calculer le score</button>
+                <button type="button" class="btn btn-outline" id="btnFeastPredict">Scorer LEAD-10000 (Feast)</button>
               </div>
             </form>
-            <pre class="mlops-output" id="leadScoreOutput">En attente d'une prédiction...</pre>
+            <pre class="mlops-output" id="leadScoreOutput" tabindex="0" aria-label="Réponse du modèle" aria-live="polite">Aucun score calculé.</pre>
           </section>
 
-          <section class="mlops-card">
-            <div class="mlops-card-head">
-              <h2>Comparaison des Modèles (MLflow Experiments)</h2>
-              <span class="mlops-tag">Train / Val / Test</span>
-            </div>
-            <div class="mlops-table-wrap">
-              <table class="mlops-table" id="experimentsTable">
-                <thead>
-                  <tr>
-                    <th>Algorithme</th>
-                    <th>Val ROC-AUC</th>
-                    <th>Val F1</th>
-                    <th>Val Brier</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
+          <section class="card">
+            <div class="card-header"><h2 class="card-title">Dérive et résultats réels</h2><button type="button" class="btn btn-outline btn-sm" id="btnSimDrift">Simuler une dérive</button></div>
+            <div id="driftMetricsBox" class="px-note"></div>
+            <div id="delayedEvalBox" class="px-note"></div>
             <div class="mlops-submodels" id="submodelsBox"></div>
           </section>
-
-          <section class="mlops-card">
-            <div class="mlops-card-head">
-              <h2>Surveillance Drift (Evidently + PSI/KS) &amp; Vérité Terrain</h2>
-              <button type="button" class="btn-carbon" id="btnSimDrift">Simuler Drift (Admin MFA)</button>
-            </div>
-            <div id="driftMetricsBox" class="mlops-metrics-box"></div>
-            <div id="delayedEvalBox" class="mlops-metrics-box"></div>
-          </section>
-
-          <section class="mlops-card">
-            <div class="mlops-card-head">
-              <h2>Historique des Prédictions (SQLite WAL)</h2>
-              <span class="mlops-tag" id="historyTenantTag">—</span>
-            </div>
-            <div class="mlops-table-wrap">
-              <table class="mlops-table" id="historyTable">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Lead</th>
-                    <th>Source</th>
-                    <th>Version</th>
-                    <th>Proba</th>
-                    <th>Latence</th>
-                    <th>Vérité</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </section>
         </div>
+
+        <section class="card list-card sub-card" data-panel>
+          <div class="card-header"><h2 class="card-title">Comparaison des modèles (MLflow)</h2></div>
+          <div class="table-responsive"><table class="data-table responsive-table" id="experimentsTable">
+            <thead><tr><th>Algorithme</th><th class="num">ROC-AUC (validation)</th><th class="num">F1 (validation)</th><th class="num">Brier (validation)</th></tr></thead>
+            <tbody id="experimentRows"></tbody></table></div>
+        </section>
+
+        <section class="card list-card sub-card" data-panel>
+          <div class="card-header"><h2 class="card-title">Historique des prédictions</h2><span class="card-subtitle" id="historyTenantTag">—</span></div>
+          <div class="table-responsive"><table class="data-table responsive-table" id="historyTable">
+            <thead><tr><th>Prédiction</th><th>Lead</th><th>Source</th><th>Version</th><th class="num">Résultat</th><th class="num">Latence</th><th>Résultat réel</th></tr></thead>
+            <tbody id="historyRows"></tbody></table></div>
+        </section>
+
+        <div class="section-head"><div><h2 class="section-title">Outils locaux</h2><p>Disponibles seulement sur le poste où la pile MLOps est démarrée.</p></div></div>
+        <nav class="mlops-actions" aria-label="Outils MLOps locaux">
+          <button type="button" class="btn btn-outline btn-sm" data-tool-port="5050" data-tool-path="/">MLflow (:5050)</button>
+          <button type="button" class="btn btn-outline btn-sm" data-tool-port="9091" data-tool-path="/targets">Prometheus (:9091)</button>
+          <button type="button" class="btn btn-outline btn-sm" data-tool-port="3030" data-tool-path="/">Grafana (:3030)</button>
+          <button type="button" class="btn btn-outline btn-sm" data-tool-port="4200" data-tool-path="/">Prefect (:4200)</button>
+          <button type="button" class="btn btn-outline btn-sm" data-tool-port="8090" data-tool-path="/docs">API (:8090)</button>
+        </nav>
       </main>
     </div>
   </div>
-  <script src="js/api_client.js"></script>
-  <script src="js/data_views.js"></script>
   <script src="js/app_shell.js"></script>
+  <script src="js/precision.js"></script>
+  <script src="js/list_page.js"></script>
   <script src="js/pages/mlops_lab.js"></script>
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/motion.js"></script>
