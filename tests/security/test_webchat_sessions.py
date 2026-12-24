@@ -384,9 +384,10 @@ def test_free_form_bodies_are_refused(world):
 
 
 # ------------------------------------------------------------------------------ attachment safety
-def test_an_attachment_is_safe_only_when_the_adapter_checked_it(world):
+def test_an_attachment_is_not_safe_because_the_adapter_says_so(world):
     """The conversation service used to store is_safe=true for any plausible declared metadata,
-    even when the channel adapter had flagged the file (for example a WhatsApp URL failing the SSRF check)."""
+    even when the channel adapter had flagged the file (for example a WhatsApp URL failing the SSRF check).
+    Later it trusted an adapter that said "safe"; now only a scan of the real bytes counts (control 21)."""
     from src.backend.core.database import bind_tenant_context
     from src.backend.domains.conversations.service import ConversationService
     from src.backend.integrations.base import NormalizedInboundEvent
@@ -403,7 +404,7 @@ def test_an_attachment_is_safe_only_when_the_adapter_checked_it(world):
             await ConversationService.process_normalized_event(session=session, event=event)
             await session.commit()
         assert dict(world.su.execute("SELECT file_name, is_safe FROM message_attachments WHERE tenant_id=%s", (world.a,)).fetchall()) == {
-            "checked.pdf": True, "flagged.pdf": False, "unknown.pdf": False, "bad-type.exe": False}
+            "checked.pdf": False, "flagged.pdf": False, "unknown.pdf": False, "bad-type.exe": False}
     run(body)
 
 

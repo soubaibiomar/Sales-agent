@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, List
 from sqlalchemy import (
-    Column, String, Boolean, DateTime, ForeignKey, Integer, BigInteger, Numeric, Text, Table, UniqueConstraint, JSON, Float, Date
+    CheckConstraint, Column, String, Boolean, DateTime, ForeignKey, Integer, BigInteger, Numeric, Text, Table, UniqueConstraint, JSON, Float, Date
 )
 from sqlalchemy.orm import declarative_base, relationship, synonym
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
@@ -300,9 +300,20 @@ class MessageAttachment(Base):
     file_size_bytes = Column(Integer, nullable=False)
     storage_path = Column(String(500), nullable=False)
     is_safe = Column(Boolean, nullable=False, default=False)  # True only after a real scan
+    # Verdict of core/attachment_scanner.py (migration 033). It is valid only for the bytes with this hash.
+    scan_status = Column(String(20), nullable=False, default="unscanned", server_default="unscanned")
+    scan_engine = Column(String(50), nullable=True)
+    scanned_at = Column(DateTime(timezone=True), nullable=True)
+    sha256 = Column(String(64), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     message = relationship("ConversationMessage", back_populates="attachments")
+
+    __table_args__ = (
+        CheckConstraint("scan_status IN ('unscanned', 'clean', 'infected', 'rejected', 'error')", name="chk_attachment_scan_status"),
+        CheckConstraint("NOT is_safe OR (scan_status = 'clean' AND scan_engine IS NOT NULL AND scanned_at IS NOT NULL "
+                        "AND sha256 IS NOT NULL)", name="chk_attachment_safe_needs_clean_scan"),
+    )
 
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"

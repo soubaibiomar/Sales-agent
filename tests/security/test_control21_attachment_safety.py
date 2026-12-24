@@ -1,6 +1,7 @@
 """
-Control 21: no inbound channel may record a file as safe unless it was really scanned. No scanner
-exists, so every attachment of WhatsApp, email and web chat must be stored with is_safe = false.
+Control 21: no inbound channel may record a file as safe unless it was really scanned. The channels
+receive no file bytes, so every attachment of WhatsApp, email and web chat must be stored with
+is_safe = false. The scanner itself is tested in test_control21_attachment_scanner.py.
 Before this, email always claimed "safe", and WhatsApp did so for media without a URL and for any
 public URL. The signed webhooks run here against real PostgreSQL as the unprivileged role.
 """

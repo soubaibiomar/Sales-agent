@@ -1,7 +1,7 @@
 """
 Backend System Configuration & Security Environment Settings.
 """
-from typing import List
+from typing import List, Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -79,6 +79,14 @@ class Settings(BaseSettings):
     # appear in a page, a widget or a response.
     webchat_shared_token: str = Field(default="dev_webchat_token_change_in_prod", min_length=32)
     webchat_session_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
+
+    # Attachment scanning (control 21, core/attachment_scanner.py). disabled: every file stays quarantined.
+    # clamd has no authentication or encryption: keep it on a private network or a unix socket.
+    attachment_scanner_mode: Literal["disabled", "clamd"] = "disabled"
+    clamd_host: str = "127.0.0.1"
+    clamd_port: int = Field(default=3310, ge=1, le=65535)
+    clamd_socket_path: str = ""  # set = unix socket instead of TCP
+    clamd_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
     # Payments: development-only fallback. Production secrets are stored per tenant in
     # tenant_channel_integrations (channel_type 'PAYMENT_<PROVIDER>').
