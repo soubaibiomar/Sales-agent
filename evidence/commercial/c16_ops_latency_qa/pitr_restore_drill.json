@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-23T15:58:31.615806+00:00",
+  "commit_base": "418d675",
+  "image": "postgres:16-alpine",
+  "configured": {
+    "archive_timeout_s": 60.0,
+    "wal_ship_interval_s": 60,
+    "source": "infra/docker-compose.pitr.yml"
+  },
+  "primary": {
+    "commits_acknowledged": 1045,
+    "segments_archived": 5,
+    "ships": [
+      {
+        "at_s": 61.9,
+        "exit": 0
+      }
+    ],
+    "killed_s_after_base_backup": 112.2,
+    "killed_s_after_last_archive_switch": 52.1,
+    "accident_deleted_rows": 50
+  },
+  "wal": {
+    "shipped_encrypted": 5,
+    "still_in_spool": 0,
+    "encrypted_bytes_total": 5876494
+  },
+  "base_backup": {
+    "format": "SAIBK2 (pg_basebackup tar.gz, AES-256-GCM)",
+    "file": "base_20261223T160004Z.tar.gz.enc",
+    "created_at": "20261223T160004Z",
+    "size_bytes": 5464657,
+    "wal_start_segment": "000000010000000000000002",
+    "postgres_version": "16.15",
+    "duration_s": 1.314
+  },
+  "wrong_key_rejected": true,
+  "recoveries": {
+    "data_volume_lost": {
+      "wal_files": 5,
+      "last_recovered_commit": 554,
+      "rto_s": {
+        "decrypt_and_load": 2.33,
+        "start_and_replay": 1.48,
+        "verify": 0.36,
+        "total": 4.17
+      },
+      "checks": {
+        "row_count_mismatches": {},
+        "tables_compared": 93,
+        "security_catalog": {
+          "rls_forced_tables": 90,
+          "policies": 90,
+          "functions": 241
+        },
+        "security_catalog_equal": true,
+        "recovered_commits_have_no_gap": true,
+        "rls_as_app_user": {
+          "unbound_rows": 0,
+          "bound_rows": 554,
+          "other_tenant_rows": 0
+        },
+        "rls_ok": true,
+        "accidentally_deleted_rows_present": 0,
+        "accident_state_ok": true
+      },
+      "rpo_s": 52.13,
+      "commits_lost": 491,
+      "ok": true
+    },
+    "host_lost": {
+      "wal_files": 5,
+      "last_recovered_commit": 554,
+      "rto_s": {
+        "decrypt_and_load": 2.63,
+        "start_and_replay": 1.97,
+        "verify": 0.37,
+        "total": 4.97
+      },
+      "checks": {
+        "row_count_mismatches": {},
+        "tables_compared": 93,
+        "security_catalog": {
+          "rls_forced_tables": 90,
+          "policies": 90,
+          "functions": 241
+        },
+        "security_catalog_equal": true,
+        "recovered_commits_have_no_gap": true,
+        "rls_as_app_user": {
+          "unbound_rows": 0,
+          "bound_rows": 554,
+          "other_tenant_rows": 0
+        },
+        "rls_ok": true,
+        "accidentally_deleted_rows_present": 0,
+        "accident_state_ok": true
+      },
+      "rpo_s": 52.13,
+      "commits_lost": 491,
+      "ok": true
+    },
+    "before_accident": {
+      "wal_files": 5,
+      "last_recovered_commit": 268,
+      "rto_s": {
+        "decrypt_and_load": 2.34,
+        "start_and_replay": 2.39,
+        "verify": 0.21,
+        "total": 4.94
+      },
+      "checks": {
+        "row_count_mismatches": {},
+        "tables_compared": 93,
+        "security_catalog": {
+          "rls_forced_tables": 90,
+          "policies": 90,
+          "functions": 241
+        },
+        "security_catalog_equal": true,
+        "recovered_commits_have_no_gap": true,
+        "rls_as_app_user": {
+          "unbound_rows": 0,
+          "bound_rows": 268,
+          "other_tenant_rows": 0
+        },
+        "rls_ok": true,
+        "accidentally_deleted_rows_present": 50,
+        "accident_state_ok": true
+      },
+      "recovery_target_time": "2026-12-23 16:00:36.261658+00",
+      "ok": true
+    }
+  },
+  "rpo": {
+    "data_volume_lost_s": 52.13,
+    "data_volume_lost_bound_s": 65.0,
+    "host_lost_s": 52.13,
+    "host_lost_bound_s": 125.0
+  },
+  "result": "PASS",
+  "cleanup": {
+    "containers_left": 0,
+    "volumes_left": 0,
+    "temporary_files_deleted": true
+  }
+}
