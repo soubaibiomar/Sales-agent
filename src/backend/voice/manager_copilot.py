@@ -23,6 +23,7 @@ from src.backend.models.entities import (
     WorkflowExecution,
     Lead
 )
+from src.backend.sales_intel.intent_patterns import normalize, order_action
 from src.backend.voice.security import (
     VoicePIIRedactor,
     VoicePromptInjectionGuard,
@@ -90,19 +91,22 @@ class ManagerVoiceCopilot:
         is_cancel_request = "annule" in cmd_lower and ("commande" in cmd_lower or "order" in cmd_lower or "devis" in cmd_lower)
         is_bulk_action = "supprime" in cmd_lower or "supprimer" in cmd_lower
 
-        if is_po_approval or is_refund_request or is_discount_request or is_cancel_request or is_bulk_action:
-            # Enforce Invariant 6 & SAI-02: Spoken voice CANNOT directly execute high-risk mutations!
-            if is_po_approval:
-                action_type = "APPROVE_PURCHASE_ORDER"
-            elif is_refund_request:
-                action_type = "ISSUE_REFUND"
-            elif is_discount_request:
-                action_type = "APPLY_OVERRIDE_DISCOUNT"
-            elif is_cancel_request:
-                action_type = "CANCEL_ORDER"
-            else:
-                action_type = "BULK_DATA_MUTATION"
+        if is_po_approval:
+            action_type = "APPROVE_PURCHASE_ORDER"
+        elif is_refund_request:
+            action_type = "ISSUE_REFUND"
+        elif is_discount_request:
+            action_type = "APPLY_OVERRIDE_DISCOUNT"
+        elif is_cancel_request:
+            action_type = "CANCEL_ORDER"
+        elif is_bulk_action:
+            action_type = "BULK_DATA_MUTATION"
+        else:
+            # The same orders in Arabic, Darija and Arabizi: deterministic regex on the normalized text, no LLM.
+            action_type = order_action(normalize(command_text))
 
+        if action_type:
+            # Enforce Invariant 6 & SAI-02: Spoken voice CANNOT directly execute high-risk mutations!
             summary = f"Spoken request to {action_type} for command: '{command_text}'"
 
             preview = await self.action_guard.create_action_preview(
