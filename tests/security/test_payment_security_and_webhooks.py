@@ -203,15 +203,9 @@ async def test_financial_refund_requires_step_up_mfa_and_bounds_check():
     Refunds exceeding grand total are rejected.
     """
     async with get_test_payment_env() as (session_factory, tenant_id, order_id, provider_intent_id):
-        # First, mark order as PAID so it is eligible for refund
+        # First, capture the payment so the order is PAID and eligible for refund
         async with session_factory() as session:
-            order_service = OrderService(session)
-            await order_service.mark_order_paid(
-                tenant_id=tenant_id,
-                order_id=order_id,
-                expected_version=1,
-                transaction_id="tx_test_init"
-            )
+            await PaymentService(session).confirm_payment_intent(tenant_id=tenant_id, intent_id="pi_pay_sec")
             await session.commit()
 
         # 1. Attempt refund exceeding order amount (15000 cents > 12000 cents) -> Rejected
