@@ -1,5 +1,9 @@
-# Alert rules (inspection finding F-26). Route them with Alertmanager (not included here:
-# the receiver - e-mail, Slack, PagerDuty - is an operator decision).
+# Alert rules (inspection finding F-26; thresholds aligned in C16 with the SLOs declared before the C14 runs:
+# evidence/commercial/c14_engineering_acceptance/declared_thresholds.json).
+#   * Every metric here is exported by the API: scripts/c16/metric_name_audit.py checks them against a live /metrics.
+#   * Every rule has a firing and a quiet case in alerts_test.yml: promtool test rules alerts_test.yml
+#   * Routing needs Alertmanager. It is not included: the receiver (e-mail, Slack, PagerDuty) is an operator
+#     decision. Until one exists, alerts are visible only in Prometheus and Grafana (infra/observability/README.md).
 groups:
   - name: sales-ai-availability
     rules:
@@ -9,6 +13,12 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "API scrape failing for 2 minutes"
+      - alert: ApiNotReady
+        expr: salesai_ready == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "/ready answers 503: a required dependency is down"
       - alert: DatabaseNotReady
         expr: salesai_dependency_up{dependency="database"} == 0
         for: 1m
@@ -21,20 +31,138 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "Ollama unreachable: AI turns degrade to no-evidence replies"
+
   - name: sales-ai-latency-errors
     rules:
-      - alert: High5xxRate
+      # At least 0.2 requests/s, so one failure on an idle night does not page anybody.
+      - alert: HighErrorRate
         expr: |
           sum(rate(salesai_http_requests_total{status="5xx"}[5m]))
-            / clamp_min(sum(rate(salesai_http_requests_total[5m])), 1e-9) > 0.02
+            / sum(rate(salesai_http_requests_total[5m])) > 0.01
+          and sum(rate(salesai_http_requests_total[5m])) > 0.2
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests fail with 5xx (limit 1%)"
+      - alert: ReadLatencyP95High
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(salesai_http_request_duration_seconds_bucket{method="GET",route!~"/api/v1/(voice|ai).*|/metrics|/ready|/health"}[5m]))) > 0.25
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "API read p95 is {{ $value | humanizeDuration }} (limit 250 ms)"
+      - alert: WriteLatencyP95High
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(salesai_http_request_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE",route!~"/api/v1/(voice|ai).*"}[5m]))) > 0.4
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "API write p95 is {{ $value | humanizeDuration }} (limit 400 ms)"
+
+  - name: sales-ai-redis
+    rules:
+      # The counter catches stalls shorter than a scrape interval, such as the 3 s one of the C14 soak.
+      - alert: RedisStall
+        expr: increase(salesai_rate_limiter_redis_errors_total[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Redis did not answer the rate limiter in time: requests are refused under fail_closed"
+      - alert: RedisDown
+        expr: salesai_dependency_up{dependency="redis"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Redis readiness check failing"
+      - alert: RedisSlow
+        expr: salesai_dependency_check_seconds{dependency="redis"} > 0.25
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis connect + ping takes {{ $value | humanizeDuration }}; the limiter gives up at 500 ms"
+
+  - name: sales-ai-outbox
+    rules:
+      - alert: OutboxLagHigh
+        expr: salesai_outbox_oldest_pending_seconds > 120
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Oldest unsent message is {{ $value | humanizeDuration }} old: is the worker running?"
+      - alert: OutboxBacklogHigh
+        expr: salesai_outbox_backlog > 200
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} outbox events waiting"
+      - alert: OutboxLeasesExpired
+        expr: salesai_outbox_expired_leases > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} outbox events are held by a worker that stopped"
+      - alert: DeadLettersGrowing
+        expr: delta(salesai_outbox_dead_letters[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Messages were given up after every retry in the last 15 minutes"
+
+  - name: sales-ai-database
+    rules:
+      - alert: DatabaseConnectionsHigh
+        expr: salesai_db_connections > 25
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} application connections (limit 25; one API process can open 30)"
+      - alert: DatabaseConnectionsNearServerLimit
+        expr: salesai_db_connections / salesai_db_max_connections > 0.8
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "The application uses {{ $value | humanizePercentage }} of max_connections"
+      - alert: OperationalMetricsBlind
+        expr: salesai_ops_metrics_up == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Outbox, connection and WAL gauges are not being refreshed: their alerts cannot fire"
+
+  - name: sales-ai-backups
+    rules:
+      # A backup that never ran exports 0 and therefore fires too.
+      - alert: BackupStale
+        expr: time() - salesai_backup_last_success_timestamp_seconds{kind="logical"} > 26 * 3600
         for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "More than 2% of requests fail with 5xx"
-      - alert: ApiLatencyP95AboveTarget
+          summary: "No successful encrypted backup for more than 26 hours"
+      - alert: BaseBackupStale
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(salesai_http_request_duration_seconds_bucket{route!~"/api/v1/voice.*|/api/v1/ai.*"}[10m]))) > 0.2
-        for: 10m
+          time() - salesai_backup_last_success_timestamp_seconds{kind="base"} > 26 * 3600
+          and on (instance) salesai_wal_archive_enabled == 1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "WAL archiving is on without a base backup from the last 26 hours"
+      - alert: WalShippingStale
+        expr: |
+          time() - salesai_backup_last_success_timestamp_seconds{kind="wal"} > 600
+          and on (instance) salesai_wal_archive_enabled == 1
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "WAL not shipped for over 10 minutes: the RPO is growing and so is the spool"
+      - alert: WalArchiveFailing
+        expr: salesai_wal_archive_failing == 1
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "PostgreSQL archive_command is failing: WAL piles up on the database disk"
+
+  - name: sales-ai-voice
+    rules:
+      - alert: VoiceTurnTimeouts
+        expr: sum(increase(salesai_voice_turn_timeouts_total[10m])) > 2
         labels: { severity: warning }
         annotations:
-          summary: "Non-AI API p95 latency above the 200 ms target SLO"
+          summary: "Callers are hearing the 'please repeat' fallback"

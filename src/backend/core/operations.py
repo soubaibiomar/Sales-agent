@@ -130,7 +130,8 @@ HTTP_REQUESTS = Counter(
 HTTP_LATENCY = Histogram(
     "salesai_http_request_duration_seconds", "HTTP request latency by route template",
     ["method", "route"], registry=REGISTRY,
-    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30),
+    # 0.25 and 0.4 s are the read and write p95 targets: the alerts compare against exact bucket bounds.
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.4, 0.5, 1, 2.5, 5, 10, 30),
 )
 DEPENDENCY_UP = Gauge(
     "salesai_dependency_up", "1 when the last readiness check of a dependency succeeded",
@@ -143,6 +144,11 @@ DEPENDENCY_LATENCY = Gauge(
 VOICE_TURN_TIMEOUTS = Counter(
     "salesai_voice_turn_timeouts_total", "Caller turns cut off by the per-turn deadline (C14)",
     ["channel", "stage"], registry=REGISTRY,
+)
+READY = Gauge("salesai_ready", "1 when /ready answers 200 (every required dependency is up)", registry=REGISTRY)
+# A counter, because a 3 s Redis stall (C14 soak) falls between two scrapes of the dependency gauges.
+RATE_LIMIT_REDIS_ERRORS = Counter(
+    "salesai_rate_limiter_redis_errors_total", "Rate-limit decisions Redis did not answer in time", registry=REGISTRY,
 )
 
 
@@ -256,6 +262,7 @@ async def readiness(timeout: float = 3.0) -> Dict[str, Any]:
     results = dict(await asyncio.gather(*(run(n, fn) for n, (fn, _) in CHECKS.items())))
     required = {n: _is_required(flag) for n, (_, flag) in CHECKS.items()}
     ready = all(results[n]["status"] == "UP" for n in CHECKS if required[n])
+    READY.set(1 if ready else 0)
     return {
         "status": "READY" if ready else "NOT_READY",
         "checked_at": datetime.now(timezone.utc).isoformat(),

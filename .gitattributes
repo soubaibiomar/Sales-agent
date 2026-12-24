@@ -6,3 +6,5 @@ evidence/local-pipeline/20261222T163745Z-73c5143/** -text
 evidence/local-pipeline/20261223T105106Z-4159ca0/** -text
 security/evidence/final-control-matrix.md -text
 reports/final-release-acceptance.md -text
+# Runs inside Linux containers: CRLF would break the shell.
+infra/postgres/*.sh text eol=lf

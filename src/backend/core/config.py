@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     # CTranslate2 intra-op threads for CPU ASR; 0 = library default (4). 8 measured ~4 % faster on the i7-13620H
     # (ssi_asr_config_benchmark.json) but competes with the LLM host process, so it stays opt-in.
     stt_cpu_threads: int = Field(default=0, ge=0, le=32)
+    # Whisper without segment times: about 2 % faster, but it changed 5 of 25 transcripts (mean WER 0.292 -> 0.300,
+    # evidence/commercial/c16_ops_latency_qa/c04_asr.json), so it stays off.
+    stt_without_timestamps: bool = False
+    # C16: Piper speaks the first clause of a long first sentence while the rest is synthesized. The whole sentence
+    # is verified first; only already-verified text is split.
+    tts_first_clause_split: bool = True
     piper_voices_dir: str = Field(default_factory=lambda: __import__("os").path.join(
         __import__("os").environ.get("LOCALAPPDATA", __import__("os").path.expanduser("~/.local/share")), "sales-ai", "piper-voices"))
 
@@ -140,6 +146,8 @@ class Settings(BaseSettings):
     # F-26: operator token for GET /metrics (Prometheus scrape). Required outside
     # development; in development /metrics is open on the loopback interface.
     metrics_token: str = ""
+    # Written by scripts/ops/scheduled_backup.py, read by /metrics (backup age). Missing file = "never backed up".
+    backup_status_file: str = "backups/ops/status/status.json"
 
     # F-29: what the shared rate limiter does when Redis is unreachable (see
     # core/rate_limit.py and docs/security/RATE_LIMIT_POLICY.md).
