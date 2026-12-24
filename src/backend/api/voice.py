@@ -5,10 +5,12 @@ Real-Time WebSocket Streaming, and Telephony/SIP Inbound Gateway.
 Step 10: Complete Customer Voice AI & Manager Voice AI Copilot
 (Controls 04-07, 28, 35, 39-40, 48-49, 55, 63-67, 70; SAI-01 to SAI-05, SAI-09 to SAI-12)
 """
+import asyncio
 import base64
 import json
 import time
 import logging
+from functools import partial
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Header, WebSocket, WebSocketDisconnect, Query, Request
 from sqlalchemy import select, and_
@@ -578,116 +580,134 @@ async def websocket_voice_streaming(
     })
 
     vad = VoiceActivityDetector(energy_threshold=400.0, silence_timeout_ms=500.0)
-    barge_in_mgr = BargeInManager()
-    is_active_playback = False
-    speech_buffer = bytearray()
+    # 6 frames of 20 ms: as long as the VAD needs to call it speech, so a click does not cut the reply.
+    barge_in_mgr = BargeInManager(consecutive_frames_required=6)
+    # Two tasks: read_client never waits for a turn, so interruptions and keep-alives work during a long one.
+    # run_jobs is the only user of the database session and runs one job at a time, in order.
+    jobs: asyncio.Queue = asyncio.Queue(maxsize=8)
+    turn_running = False
+    silence_reply = False  # interrupted before the reply was ready: send its text without audio
+    client_gone = False
 
-    try:
+    async def send(frame: Dict[str, Any]) -> None:
+        if not client_gone:
+            await websocket.send_json(frame)
+
+    async def run_turn(**turn_input) -> None:
+        nonlocal turn_running, silence_reply
+        turn_running, silence_reply = True, False
+        try:
+            turn_res = await service.process_turn(tenant_id=t_id, session_id=session_id, **turn_input)
+            await db.commit()
+            await bind_tenant_context(db, t_id)
+        finally:
+            turn_running = False
+        await send({
+            "type": "TURN_COMPLETED",
+            "turn_index": turn_res["turn_index"],
+            "user_transcript": turn_res["user_transcript"],
+            "agent_response": turn_res["agent_response_text"],
+            "audio_base64": None if silence_reply else turn_res.get("audio_base64"),
+            "interrupted": silence_reply,
+            "detected_language": turn_res.get("detected_language")
+        })
+
+    async def verify_caller(otp_code: str) -> None:
+        v_res = await service.verify_caller_identity(t_id, session_id, otp_code)
+        await db.commit()
+        await bind_tenant_context(db, t_id)
+        await send({"type": "CALLER_VERIFIED", "verified": v_res["verified"], "message": v_res["message"]})
+
+    async def request_otp() -> None:
+        try:
+            await service.issue_caller_otp(t_id, session_id)
+            await send({"type": "OTP_SENT", "session_id": session_id})
+        except OtpDeliveryUnavailableError:
+            await send({"type": "OTP_UNAVAILABLE", "session_id": session_id})
+
+    async def run_jobs() -> None:
+        while (job := await jobs.get()) is not None:
+            await job()
+
+    async def read_client() -> None:
+        nonlocal silence_reply
+        speech_buffer = bytearray()
+        speech_announced = False
         while True:
             message = await websocket.receive()
             if message.get("type") == "websocket.disconnect":
                 # normal client close: receiving again would raise RuntimeError and be logged as a failure
                 logger.info(f"WebSocket client disconnected for voice session {session_id}")
-                break
+                return
             if "bytes" in message and message["bytes"]:
                 pcm_data = message["bytes"]
                 chunk = AudioChunk(pcm_data)
                 vad_result = vad.process_chunk(chunk)
 
-                # Check barge-in during active agent playback
-                if is_active_playback:
-                    interrupted, cancel_token = barge_in_mgr.process_chunk(chunk)
-                    if interrupted:
-                        is_active_playback = False
-                        await websocket.send_json({
-                            "type": "BARGE_IN_TRIGGERED",
-                            "session_id": session_id,
-                            "cancel_token": cancel_token
-                        })
-                        continue
+                # Only while the client reports that a reply is playing (PLAYBACK_STARTED / PLAYBACK_ENDED).
+                interrupted, cancel_token = barge_in_mgr.process_chunk(chunk)
+                if interrupted:
+                    speech_announced = True  # the interruption already says that the caller speaks
+                    await send({"type": "BARGE_IN_TRIGGERED", "session_id": session_id, "cancel_token": cancel_token})
 
-                # Accumulate speech frames
+                # Accumulate speech frames (the ones that interrupted the reply are the caller's first words)
                 if vad_result["is_speech_frame"]:
                     speech_buffer.extend(pcm_data)
-                    if vad_result["in_speech_turn"] and len(speech_buffer) == len(pcm_data):
-                        await websocket.send_json({"type": "VAD_SPEECH_START"})
+                    if vad_result["in_speech_turn"] and not speech_announced:
+                        speech_announced = True
+                        await send({"type": "VAD_SPEECH_START"})
 
                 # On turn complete: process turn through service
                 if vad_result["turn_completed"] and len(speech_buffer) > 0:
-                    await websocket.send_json({"type": "VAD_SPEECH_STOP"})
-                    audio_turn_chunk = AudioChunk(bytes(speech_buffer))
+                    await send({"type": "VAD_SPEECH_STOP"})
+                    speech_announced = False
+                    await jobs.put(partial(run_turn, audio_chunk=AudioChunk(bytes(speech_buffer))))
                     speech_buffer.clear()
-
-                    turn_res = await service.process_turn(
-                        tenant_id=t_id,
-                        session_id=session_id,
-                        audio_chunk=audio_turn_chunk
-                    )
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    is_active_playback = True
-
-                    await websocket.send_json({
-                        "type": "TURN_COMPLETED",
-                        "turn_index": turn_res["turn_index"],
-                        "user_transcript": turn_res["user_transcript"],
-                        "agent_response": turn_res["agent_response_text"],
-                        "audio_base64": turn_res.get("audio_base64"),
-                        "detected_language": turn_res.get("detected_language")
-                    })
 
             elif "text" in message and message["text"]:
                 data = json.loads(message["text"])
                 msg_type = data.get("type", "TEXT_TURN").upper()
 
                 if msg_type == "TEXT_TURN":
-                    text_input = data.get("text", "")
-                    turn_res = await service.process_turn(
-                        tenant_id=t_id,
-                        session_id=session_id,
-                        input_text=text_input
-                    )
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    is_active_playback = True
-                    await websocket.send_json({
-                        "type": "TURN_COMPLETED",
-                        "turn_index": turn_res["turn_index"],
-                        "user_transcript": turn_res["user_transcript"],
-                        "agent_response": turn_res["agent_response_text"],
-                        "audio_base64": turn_res.get("audio_base64"),
-                        "detected_language": turn_res.get("detected_language")
-                    })
+                    await jobs.put(partial(run_turn, input_text=data.get("text", "")))
+
+                elif msg_type == "PLAYBACK_STARTED":
+                    barge_in_mgr.set_ai_speaking(True)
+
+                elif msg_type == "PLAYBACK_ENDED":
+                    barge_in_mgr.set_ai_speaking(False)
 
                 elif msg_type == "BARGE_IN":
-                    is_active_playback = False
                     barge_in_mgr.abort()
-                    await websocket.send_json({
+                    silence_reply = turn_running
+                    await send({
                         "type": "BARGE_IN_CONFIRMED",
                         "session_id": session_id,
                         "status": "PLAYBACK_CANCELLED"
                     })
 
                 elif msg_type == "VERIFY_CALLER":
-                    otp_code = data.get("otp_code", "")
-                    v_res = await service.verify_caller_identity(t_id, session_id, otp_code)
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    await websocket.send_json({
-                        "type": "CALLER_VERIFIED",
-                        "verified": v_res["verified"],
-                        "message": v_res["message"]
-                    })
+                    await jobs.put(partial(verify_caller, data.get("otp_code", "")))
 
                 elif msg_type == "REQUEST_OTP":
-                    try:
-                        await service.issue_caller_otp(t_id, session_id)
-                        await websocket.send_json({"type": "OTP_SENT", "session_id": session_id})
-                    except OtpDeliveryUnavailableError:
-                        await websocket.send_json({"type": "OTP_UNAVAILABLE", "session_id": session_id})
+                    await jobs.put(request_otp)
 
                 elif msg_type == "PING":
-                    await websocket.send_json({"type": "PONG", "timestamp": time.time()})
+                    await send({"type": "PONG", "timestamp": time.time()})
+
+    reader, worker = asyncio.create_task(read_client()), asyncio.create_task(run_jobs())
+    try:
+        await asyncio.wait({reader, worker}, return_when=asyncio.FIRST_COMPLETED)
+        if reader.done():
+            # The turn in progress is finished and saved, as it may have changed a quote; the waiting ones are dropped.
+            client_gone = reader.exception() is None
+            while not jobs.empty():
+                jobs.get_nowait()
+            jobs.put_nowait(None)
+            await worker
+            await reader
+        else:
+            await worker  # raises what stopped it
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected cleanly for voice session {session_id}")
@@ -701,6 +721,10 @@ async def websocket_voice_streaming(
             await websocket.close(code=1011)
         except Exception:  # noqa: BLE001 - the socket may already be gone
             pass
+    finally:
+        for task in (reader, worker):
+            task.cancel()
+        await asyncio.gather(reader, worker, return_exceptions=True)
 
 
 # =============================================================================

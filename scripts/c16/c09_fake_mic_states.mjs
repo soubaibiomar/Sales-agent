@@ -2,7 +2,7 @@
  *
  *   granted   fake device playing a spoken phrase: listening + VU meter, server VAD, Whisper, speaking,
  *             interrupted (button), handoff, offline
- *   barge_in  the caller talks over the reply: the server's own VAD should interrupt it
+ *   barge_in  the caller talks over the reply: their voice interrupts it and their words become the next turn
  *   denied    permission refused: the page says the microphone is unavailable and keeps typed turns
  *
  * States are read from the page as they happen (MutationObserver), never set by this script. A screenshot of each
@@ -134,15 +134,13 @@ await scenario('barge_in', { wav: BARGE, grant: true }, async h => {
   await h.page.waitForTimeout(8000); // the reply (about 10 s of audio) must be playing when the caller speaks, 15 s in
   await typed(h);
   await h.state('speaking');
-  await h.page.evaluate(() => {
-    window.__spokeOver = 0;
-    setInterval(() => { if (document.getElementById('agentSphere').dataset.state === 'speaking' && document.querySelectorAll('#levelMeter .on').length >= 2) window.__spokeOver += 1; }, 30);
-  });
-  await h.page.waitForFunction(() => window.__spokeOver >= 5, null, { timeout: 30000 });
-  await h.shoot('caller_speaks_over_reply');
-  await h.page.waitForTimeout(3000);
-  h.out.checks.caller_spoke_while_the_reply_played = true;
-  h.out.checks.reply_interrupted_by_the_callers_voice = await h.page.evaluate(() => window.__log.some(e => e.state === 'interrupted'));
+  await h.reached('interrupted'); // nobody clicks the button in this scenario
+  await h.shoot('interrupted');
+  h.out.checks.reply_interrupted_by_the_callers_voice = !(await h.read()).transcript.some(t => /CLIENT .*(question|attendez)/i.test(t));
+  h.out.checks.meter_lit_while_the_reply_played = await h.page.evaluate(() => window.__vu.speaking.max >= 2);
+  // what the caller said over the reply is not lost: it becomes the next turn
+  await h.page.waitForFunction(() => document.getElementById('ctxTurns').textContent === '2', null, { timeout: 60000 });
+  h.out.checks.callers_words_answered_next = /question|attendez/i.test((await h.read()).transcript.join(' '));
 });
 
 await scenario('denied', { grant: false }, async h => {

@@ -10,7 +10,7 @@ projects' containers and test runs during this work.
 | Point-in-time recovery, measured data loss | **PASS** |
 | Alert rules and dashboard | **PASS** as configuration. **Nobody is notified yet**: no Alertmanager receiver exists |
 | Voice latency (C04) | Improved, still **FAIL** against the 600 ms target |
-| Web voice page (C09) | **PARTIAL**: every state works; speaking over the reply does not interrupt it |
+| Web voice page (C09) | **PASS** with a fake microphone, after fixing two defects. A real microphone next to real speakers: **NOT TESTED** |
 | Windows app (C11) | **PARTIAL**: the window works; its security policy blocks the backend, so sign-in cannot work |
 | Android app (C10) | **NOT VERIFIED**: no device, no emulator image |
 | Linux app | **PARTIAL**: the build file could not have worked; fixed, full compile not run |
@@ -107,13 +107,24 @@ spoken phrase, against the real API, Whisper and Piper. Software WebGL2, LLM off
 | --- | --- |
 | Microphone allowed: listening, level meter 0 to 8 bars, transcribing, speaking, interrupted (button), handoff, end | **PASS** |
 | Microphone refused: the page says so, never claims to listen, typed turns still work | **PASS** |
-| Caller speaks over the reply | **FAIL** |
+| Caller speaks over the reply: it stops, and their words are answered next | **FAIL** at first, **PASS** after the fix |
 
-Two defects in `src/backend/api/voice.py`, not fixed here because they change live call behaviour:
-1. The stream never tells its barge-in detector that a reply is playing (`set_ai_speaking` is not called), so only the
-   button interrupts. The fix also needs the end of playback, or every later sentence would be shown as an interruption.
-2. While a turn is processed the stream does not read the socket. With the microphone streaming, a turn longer than about
-   40 s loses its keep-alive and drops the call. Seen once on the page, and reproduced in isolation with a shorter keep-alive.
+**Two defects found here and then fixed** (`src/backend/api/voice.py`, the web page and the app shell):
+
+1. *Speaking over a reply did not interrupt it.* The server was never told that a reply was playing. The page and the app
+   shell now report when playback really starts and ends, and 120 ms of voice during a reply stops it. What the caller
+   said is kept and becomes the next turn.
+2. *A long turn dropped the call.* The server did not read the socket during a turn, so with the microphone streaming the
+   keep-alive failed after about 40 s. Reading and turns are now two tasks. The interrupt button therefore also works
+   while the answer is being prepared: the reply is then shown as text, without audio.
+
+Hanging up during a turn still finishes and saves that turn; turns waiting behind it are dropped.
+`tests/voice/test_c16_web_voice_interruption.py` (7 tests) includes a real server with a 1 s + 1 s keep-alive and a 5 s
+turn: the old code closes with `keepalive ping timeout`, the new code answers. `tests/frontend/test_voice_playback_reports.mjs`
+(5 tests) covers both clients. On an overloaded machine a call on the page also survived a 62 s turn with the microphone streaming.
+
+Not tested: a real microphone that hears the reply from loudspeakers. Echo cancellation is on in the web page; if some echo
+remains, the reply could interrupt itself. The packaged Windows and Android apps contain the change only after a rebuild.
 
 **C11, Windows app** (`c11_webview2_smoke.json`, screenshots in `c11/`). The release build of 13 December was
 driven through the WebView2 debugging port. Start in 2.1 s, native credential store, signed-out state, refused empty sign-in, refused
@@ -145,6 +156,9 @@ Run on throwaway PostgreSQL, Redis and object storage. Every test passes, but no
 | Voice | 118 of 121, 0 skipped | 2 AudioSocket tests that wait a fixed 0.15 s: 3 of 3 in their file, three times. 1 web voice test was given the wrong database by the test command: passes with its own default |
 | Security | 817 passed, 1 failed, 5 errors | no object storage was running, and a model lease file is shared with other sessions: 16 of 16 with their own |
 | Frontend | 60 of 60 | |
+
+After the two web voice fixes, one clean run on fresh databases: 635 of 635 (the whole voice suite and three related security
+files, 0 skipped) and 65 of 65 frontend tests.
 
 An earlier voice run was stopped by its time limits while memory was short, and is not counted. The integration, e2e and
 other suites were not run for this change.

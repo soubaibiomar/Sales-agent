@@ -12,6 +12,8 @@
  *   TEXT_TURN sent .......................... thinking       (typed turn: no ASR, reasoning until TURN_COMPLETED)
  *   TURN_COMPLETED .......................... listening / idle (sphereReady), then speaking once audio plays
  *   audio element 'playing' / 'ended' ....... speaking / back to sphereReady
+ *                                             (also sent to the server as PLAYBACK_STARTED / PLAYBACK_ENDED: it can
+ *                                             only hear an interruption while it knows that a reply is playing)
  *   BARGE_IN_TRIGGERED / _CONFIRMED ......... interrupted
  *   POST /handoff accepted .................. handoff
  *   socket 'error' / unexpected 'close' / ERROR frame ... error
@@ -99,9 +101,15 @@
       player = new Audio(playerUrl);
       player.muted = muted;
       var thisPlayer = player;
-      player.addEventListener('playing', function () { if (session && player === thisPlayer) { sphere.set('speaking', muted ? 'Réponse en cours (son coupé)' : ''); } });
+      player.addEventListener('playing', function () {
+        if (!session || player !== thisPlayer) { return; }
+        sphere.set('speaking', muted ? 'Réponse en cours (son coupé)' : '');
+        send({ type: 'PLAYBACK_STARTED' });
+      });
       player.addEventListener('ended', function () {
+        if (player !== thisPlayer) { return; }
         stopPlayback();
+        send({ type: 'PLAYBACK_ENDED' });
         if (session) { sphereReady(); }
       });
       player.play().catch(function () { /* autoplay blocked: transcript is still shown, nothing is speaking */ });
@@ -141,6 +149,8 @@
         if (msg.audio_base64) { playWav(msg.audio_base64); }
         break;
       case 'BARGE_IN_TRIGGERED':
+        if (!player) { break; } // the reply ended while the message was on its way: nothing was cut
+        // falls through
       case 'BARGE_IN_CONFIRMED':
         stopPlayback();
         sphere.set('interrupted');
