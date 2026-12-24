@@ -12,6 +12,8 @@ from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted
 from src.backend.models.entities import (
     SupportTicket, TicketMessage, WarrantyClaim, ReturnAuthorization, ReturnItem,
     SalesOrder, OrderItem, Warehouse, InventoryItem, StockMovement, AuditEvent
@@ -236,7 +238,9 @@ class SupportService:
         count_stmt = select(func.count()).select_from(WarrantyClaim).where(
             WarrantyClaim.tenant_id == tenant_id
         )
-        res_count = await self.db.execute(count_stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res_count = await self.db.execute(count_stmt)
         seq = (res_count.scalar() or 0) + 1
         claim_number = f"WAR-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{seq:04d}"
 
@@ -313,7 +317,9 @@ class SupportService:
         count_stmt = select(func.count()).select_from(ReturnAuthorization).where(
             ReturnAuthorization.tenant_id == tenant_id
         )
-        res_count = await self.db.execute(count_stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res_count = await self.db.execute(count_stmt)
         seq = (res_count.scalar() or 0) + 1
         rma_number = f"RMA-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{seq:04d}"
 
@@ -475,9 +481,10 @@ class SupportService:
         await self.db.flush()
         return await self.get_rma(tenant_id, rma.id)
 
-    async def get_rma(self, tenant_id: str, rma_id: str) -> ReturnAuthorization:
+    async def get_rma(self, tenant_id: str, rma_id: str, scope: AccessScope = TENANT_WIDE) -> ReturnAuthorization:
         stmt = select(ReturnAuthorization).where(
-            and_(ReturnAuthorization.tenant_id == tenant_id, ReturnAuthorization.id == rma_id)
+            and_(ReturnAuthorization.tenant_id == tenant_id, ReturnAuthorization.id == rma_id,
+                 *scope.of_order(ReturnAuthorization.order_id))
         ).options(
             selectinload(ReturnAuthorization.items),
             selectinload(ReturnAuthorization.order),
@@ -495,9 +502,10 @@ class SupportService:
         status: Optional[str] = None,
         order_id: Optional[str] = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
+        scope: AccessScope = TENANT_WIDE
     ) -> List[ReturnAuthorization]:
-        conditions = [ReturnAuthorization.tenant_id == tenant_id]
+        conditions = [ReturnAuthorization.tenant_id == tenant_id, *scope.of_order(ReturnAuthorization.order_id)]
         if status:
             conditions.append(ReturnAuthorization.status == status.upper())
         if order_id:

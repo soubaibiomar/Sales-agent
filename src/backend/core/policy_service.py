@@ -17,7 +17,8 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "tenant:read", "tenant:update", "users:read", "users:write",
         "roles:assign", "sites:read", "sites:write", "audit:read",
         "catalog:read", "catalog:write", "quotes:read", "quotes:write",
-        "orders:read", "orders:write", "inventory:read", "inventory:write",
+        "orders:read", "orders:read_all", "orders:write", "inventory:read", "inventory:write",
+        "sites:access_all",  # the owner is never limited to one site
         "conversations:read", "conversations:write", "conversations:handoff",
         "workflows:read", "workflows:manage", "notifications:manage", "integrations:manage",
         # F-34: domain permissions required by the API (previously super_admin only)
@@ -38,7 +39,7 @@ DEFAULT_ROLE_PERMISSIONS: Dict[str, List[str]] = {
         "users:read", "sites:read", "catalog:read", "catalog:write",
         "quotes:read", "quotes:create", "quotes:write", "quotes:approve", "quotes:discount_override",
         "refunds:approve", "invoices:credit_note",  # kept from the former quotes:approve coupling
-        "orders:read", "orders:write", "inventory:read", "copilot:access",
+        "orders:read", "orders:read_all", "orders:write", "inventory:read", "copilot:access",
         "audit:read", "conversations:read", "conversations:write", "conversations:handoff",
         "crm:read", "crm:write", "orders:manage", "logistics:read", "scheduling:read",
         "scheduling:manage", "support:read", "ai:agents", "ai:copilot", "ai:rag", "voice:copilot",

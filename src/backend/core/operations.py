@@ -144,6 +144,10 @@ VOICE_TURN_TIMEOUTS = Counter(
     "salesai_voice_turn_timeouts_total", "Caller turns cut off by the per-turn deadline (C14)",
     ["channel", "stage"], registry=REGISTRY,
 )
+AUTHZ_REFUSALS = Counter(
+    "salesai_authz_refusals_total", "403 answers by audit outcome (recorded, throttled, failed, unattributed)",
+    ["outcome"], registry=REGISTRY,
+)
 
 
 class MetricsMiddleware:

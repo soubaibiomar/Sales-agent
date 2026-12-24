@@ -12,6 +12,8 @@ from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted
 from src.backend.models.entities import (
     Shipment, ShipmentItem, ShipmentTrackingEvent, DeliveryProof,
     SalesOrder, OrderItem, Warehouse, StockMovement, InventoryItem, AuditEvent
@@ -144,7 +146,9 @@ class LogisticsService:
 
         # 3. Generate shipment number
         count_stmt = select(func.count()).select_from(Shipment).where(Shipment.tenant_id == tenant_id)
-        res_count = await self.db.execute(count_stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res_count = await self.db.execute(count_stmt)
         seq = (res_count.scalar() or 0) + 1
         shipment_number = f"SHP-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{seq:04d}"
 
@@ -434,9 +438,9 @@ class LogisticsService:
     # -------------------------------------------------------------------------
     # 6. RETRIEVAL HELPERS
     # -------------------------------------------------------------------------
-    async def get_shipment(self, tenant_id: str, shipment_id: str) -> Shipment:
+    async def get_shipment(self, tenant_id: str, shipment_id: str, scope: AccessScope = TENANT_WIDE) -> Shipment:
         stmt = select(Shipment).where(
-            and_(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id)
+            and_(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id, *scope.of_order(Shipment.order_id))
         ).options(
             selectinload(Shipment.items),
             selectinload(Shipment.tracking_events),
@@ -454,9 +458,10 @@ class LogisticsService:
         status: Optional[str] = None,
         order_id: Optional[str] = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
+        scope: AccessScope = TENANT_WIDE
     ) -> List[Shipment]:
-        conditions = [Shipment.tenant_id == tenant_id]
+        conditions = [Shipment.tenant_id == tenant_id, *scope.of_order(Shipment.order_id)]
         if status:
             conditions.append(Shipment.status == status.upper())
         if order_id:
@@ -466,6 +471,7 @@ class LogisticsService:
             Shipment.created_at.desc()
         ).limit(limit).offset(offset).options(
             selectinload(Shipment.items),
+            selectinload(Shipment.tracking_events),
             selectinload(Shipment.delivery_proof)
         )
         res = await self.db.execute(stmt)
