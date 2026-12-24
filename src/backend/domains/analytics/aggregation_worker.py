@@ -9,11 +9,11 @@ import logging
 from datetime import datetime, date, timedelta, timezone
 from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_, case
+from sqlalchemy import select, func, and_
 
+from src.backend.domains.analytics.revenue import paid_revenue
 from src.backend.models.entities import (
     SalesOrder,
-    RefundRequest,
     Opportunity,
     AnalyticsDailySales,
     AnalyticsPipelineSnapshot,
@@ -30,52 +30,32 @@ class AnalyticsAggregationWorker:
 
     async def aggregate_daily_sales_for_date(self, target_date: date, currency: str = "MAD") -> AnalyticsDailySales:
         """
-        Aggregates sales orders and refunds for a single calendar day into `analytics_daily_sales`.
+        Aggregates the orders placed on one calendar day (UTC), with the refunds made on those orders,
+        into `analytics_daily_sales`. Same definition as the live figures (revenue.py).
         Idempotent: updates existing record or creates a new one.
         """
         start_dt = datetime.combine(target_date, datetime.min.time(), tzinfo=timezone.utc)
-        end_dt = datetime.combine(target_date, datetime.max.time(), tzinfo=timezone.utc)
+        end_dt = start_dt + timedelta(days=1)
 
-        # 1. Orders and Confirmed Revenue
-        order_stmt = select(
-            func.coalesce(func.sum(SalesOrder.grand_total_cents), 0).label("gross_revenue"),
-            func.count(SalesOrder.id).label("total_orders"),
-            func.coalesce(func.sum(
-                case((SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]), SalesOrder.grand_total_cents), else_=0)
-            ), 0).label("confirmed_revenue"),
-            func.coalesce(func.count(
-                case((SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]), 1))
-            ), 0).label("confirmed_orders")
-        ).where(
-            and_(
-                SalesOrder.tenant_id == self.tenant_id,
-                SalesOrder.currency == currency,
-                SalesOrder.created_at >= start_dt,
-                SalesOrder.created_at <= end_dt
+        # 1. Every order placed that day, whatever its status
+        total_orders = int((await self.session.execute(
+            select(func.count(SalesOrder.id)).where(
+                and_(
+                    SalesOrder.tenant_id == self.tenant_id,
+                    SalesOrder.currency == currency,
+                    SalesOrder.created_at >= start_dt,
+                    SalesOrder.created_at < end_dt
+                )
             )
-        )
-        order_res = (await self.session.execute(order_stmt)).one()
-        gross_rev = int(order_res.confirmed_revenue)
-        confirmed_orders = int(order_res.confirmed_orders)
-        total_orders = int(order_res.total_orders)
+        )).scalar() or 0)
 
-        # 2. Approved Refunds for this date
-        refund_stmt = select(
-            func.coalesce(func.sum(RefundRequest.amount_cents), 0).label("refund_cents"),
-            func.count(RefundRequest.id).label("refund_count")
-        ).where(
-            and_(
-                RefundRequest.tenant_id == self.tenant_id,
-                RefundRequest.status.in_(["APPROVED", "COMPLETED"]),
-                RefundRequest.created_at >= start_dt,
-                RefundRequest.created_at <= end_dt
-            )
-        )
-        ref_res = (await self.session.execute(refund_stmt)).one()
-        refund_cents = int(ref_res.refund_cents)
-        refund_count = int(ref_res.refund_count)
-
-        net_rev = max(0, gross_rev - refund_cents)
+        # 2. Paid orders and their settled refunds
+        revenue = await paid_revenue(self.session, self.tenant_id, currency, start=start_dt, end=end_dt)
+        gross_rev = revenue.gross_cents
+        confirmed_orders = revenue.orders_count
+        refund_cents = revenue.refund_cents
+        refund_count = revenue.refund_count
+        net_rev = revenue.net_cents
         aov = (gross_rev // confirmed_orders) if confirmed_orders > 0 else 0
 
         # 3. Check for existing record
@@ -174,7 +154,8 @@ class AnalyticsAggregationWorker:
     async def reconcile_watermark(self, lookback_days: int = 3, currency: str = "MAD") -> int:
         """
         Reconciles the past N days to guarantee that late cancellations, refunds, or delayed state transitions
-        are accurately incorporated into the read models.
+        are accurately incorporated into the read models. Refunds belong to the day of their order, so a refund
+        on an older order needs a lookback that reaches that day. The live figures never depend on this.
         """
         today = date.today()
         count = 0

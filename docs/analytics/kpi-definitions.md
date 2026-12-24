@@ -30,16 +30,33 @@ This document establishes the authoritative business definitions, source tables,
 
 ## 2. SALES ANALYTICS KPIS
 
+### 2.0 Paid orders (shared definition, 2026-12-24)
+- **Counted statuses:** `PAID`, `PROCESSING`, `PARTIALLY_FULFILLED`, `FULFILLED` (the paid states of the order state
+  machine), plus `CONFIRMED`, `SHIPPED`, `DELIVERED`, `COMPLETED`, which no service writes but old or imported
+  rows can still carry.
+- **Not counted:** `DRAFT`, `PENDING_PAYMENT`, `PAYMENT_AUTHORIZED`, `CANCELLED`, `REFUNDED`.
+- **Single source in code:** `src/backend/domains/orders/statuses.py` (statuses) and
+  `src/backend/domains/analytics/revenue.py` (query), used by the overview, daily series, representatives, funnel,
+  read model, voice copilot, sales-intelligence forecast inputs and ML features.
+
 ### 2.1 Gross Revenue
-- **Business Definition:** Total monetary value of completed commercial sales orders placed within the time window.
-- **Formula:** $\sum \text{total\_cents}$ for orders where $\text{status} \in \{\text{'CONFIRMED'}, \text{'DELIVERED'}, \text{'COMPLETED'}\}$.
+- **Business Definition:** Total monetary value of paid orders placed within the time window.
+- **Formula:** $\sum \text{grand\_total\_cents}$ for paid orders (2.0).
 - **Source Table:** `sales_orders`
-- **Granularity:** Daily, Weekly, Monthly
+- **Granularity:** Daily, Weekly, Monthly, by the day the order was placed
 - **Currency:** Integer cents in order currency (default `MAD`).
 
 ### 2.2 Net Revenue
-- **Business Definition:** Gross sales revenue minus approved customer refunds and chargebacks.
-- **Formula:** $\text{Gross Revenue} - \sum \text{refund\_amount\_cents}$ where refund status is `'APPROVED'` or `'COMPLETED'`.
+- **Business Definition:** Gross revenue minus the refunds paid back on those same orders.
+- **Formula:** $\text{Gross Revenue} - \sum \text{refund\_amount\_cents}$ where refund status is `'APPROVED'` or `'COMPLETED'`
+  and the order is counted in gross revenue.
+- **Each refund counts once:**
+  - *Full refund:* the order becomes `REFUNDED` and leaves gross revenue, the order count and the representative's
+    total. Its refund is not subtracted a second time. The overview reports it as `fully_refunded_cents`.
+  - *Partial refund:* the order stays a sale at its full amount in gross revenue; the refund is subtracted from net
+    revenue on the day the order was placed (`refund_total_cents`).
+  - *Refund on a cancelled order:* subtracts nothing, because the order is not in gross revenue.
+  - *Refund requested or in progress at the provider:* not subtracted until it completes.
 - **Source Tables:** `sales_orders`, `refund_requests`
 - **Granularity:** Daily, Weekly, Monthly
 
@@ -50,7 +67,7 @@ This document establishes the authoritative business definitions, source tables,
   2. **Qualified Leads:** Leads with $\text{status} \in \{\text{'QUALIFIED'}, \text{'CONVERTED'}\}$.
   3. **Quotations Issued:** Total quotes generated ($\text{count}(\text{quotes})$).
   4. **Negotiation / In-Review:** Quotes with $\text{status} = \text{'IN_REVIEW'}$.
-  5. **Won Orders:** Confirmed sales orders ($\text{count}(\text{sales\_orders})$).
+  5. **Won Orders:** Paid orders (2.0) ($\text{count}(\text{sales\_orders})$).
 - **Stage Conversion Rate ($k \rightarrow k+1$):**
   $$\text{Conversion Rate} = \frac{\text{Count}(\text{Stage}_{k+1})}{\text{Count}(\text{Stage}_k)} \times 100\%$$
 - **Source Tables:** `leads`, `quotes`, `sales_orders`
@@ -93,7 +110,7 @@ This document establishes the authoritative business definitions, source tables,
 ### 2.8 Sales Representative Performance
 - **Metrics Tracked per Rep:**
   - Total Won Deals Count
-  - Total Closed Revenue (`cents`)
+  - Total Closed Revenue (`revenue_cents`, gross; `net_revenue_cents` also deducts partial refunds)
   - Quotation Win Rate (%)
   - Average Deal Cycle (days)
 - **Source Tables:** `sales_orders`, `quotes`, `users`
@@ -105,7 +122,7 @@ This document establishes the authoritative business definitions, source tables,
 ### 3.1 Order Volume & Fulfillment Rate
 - **Order Volume:** Total count of orders placed within period.
 - **Fulfillment Rate:**
-  $$\text{Fulfillment Rate} = \frac{\text{Count}(\text{status} = \text{'DELIVERED'})}{\text{Count}(\text{status} \in \{\text{'CONFIRMED'}, \text{'SHIPPED'}, \text{'DELIVERED'}\})} \times 100\%$$
+  $$\text{Fulfillment Rate} = \frac{\text{Count}(\text{status} \in \{\text{'FULFILLED'}, \text{'DELIVERED'}, \text{'COMPLETED'}\})}{\text{Count}(\text{paid orders, 2.0})} \times 100\%$$
 - **Source Table:** `sales_orders`
 
 ### 3.2 Payment Collection Rate
