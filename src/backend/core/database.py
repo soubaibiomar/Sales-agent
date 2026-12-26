@@ -4,7 +4,7 @@ Guarantees that tenant context never leaks across recycled connections.
 """
 import contextvars
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, Optional, Tuple
 from sqlalchemy.ext.asyncio import (
     create_async_engine, async_sessionmaker, AsyncSession, AsyncEngine
 )
@@ -16,6 +16,15 @@ from src.backend.models.entities import Base
 current_tenant_id_ctx: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "current_tenant_id", default=None
 )
+
+# Row limits of the authenticated user (control 05, migration 032): (site_id, order_owner_id).
+# Set by get_security_context from the verified user, never from client input. None = no limit.
+current_access_limits_ctx: contextvars.ContextVar[Tuple[Optional[str], Optional[str]]] = contextvars.ContextVar(
+    "current_access_limits", default=(None, None)
+)
+
+_SET_ACCESS_LIMITS = text("SELECT set_config('app.scope_site_id', :site, true), "
+                          "set_config('app.scope_order_owner_id', :owner, true)")
 
 def create_engine_instance(url: Optional[str] = None) -> AsyncEngine:
     db_url = url or settings.database_url
@@ -132,6 +141,27 @@ async def bind_tenant_context(session: AsyncSession, tenant_id: str) -> None:
         )
 
 
+def _access_limit_params(limits: Tuple[Optional[str], Optional[str]]) -> dict:
+    return {"site": limits[0] or "", "owner": limits[1] or ""}
+
+
+@asynccontextmanager
+async def access_limits_lifted(session: AsyncSession) -> AsyncGenerator[None, None]:
+    """
+    Suspends the site and order-owner row limits of this session for one server-side check, such as
+    "does this quote already have an order?". The tenant boundary stays in force. Never return what
+    is read here to the caller.
+    """
+    if _dialect_name(session) != "postgresql":
+        yield
+        return
+    await session.execute(_SET_ACCESS_LIMITS, _access_limit_params((None, None)))
+    try:
+        yield
+    finally:
+        await session.execute(_SET_ACCESS_LIMITS, _access_limit_params(current_access_limits_ctx.get()))
+
+
 async def resolve_login_tenants(session: AsyncSession, email: str, tenant_id: Optional[str] = None) -> list:
     """
     Pre-authentication lookup (F-09). Under FORCE RLS the application role cannot see
@@ -207,6 +237,7 @@ async def assert_rls_enforced_connection(eng: Optional[AsyncEngine] = None) -> O
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Dependency injection helper for FastAPI endpoints."""
     active_tenant = current_tenant_id_ctx.get()
+    limits = _access_limit_params(current_access_limits_ctx.get())
     async with AsyncSessionLocal() as session:
         if active_tenant:
             bind = session.bind or engine
@@ -222,6 +253,7 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
                 def _rebind_tenant(_sess, _transaction, connection):
                     connection.execute(text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
                                        {"tenant_id": _tenant})
+                    connection.execute(_SET_ACCESS_LIMITS, limits)
 
                 await session.execute(
                     text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),

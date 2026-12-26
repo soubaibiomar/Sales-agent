@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import require_order_access
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.domains.payments.service import (
     PaymentService, PaymentError, InvalidWebhookSignatureError,
@@ -73,6 +74,7 @@ async def create_payment_intent(
     ctx: SecurityContext = Depends(require_permission("orders:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await require_order_access(db, ctx, req.order_id, ctx.operations_scope)
     service = PaymentService(db)
     try:
         intent = await service.create_payment_intent(
@@ -165,6 +167,7 @@ async def create_refund_request(
     ctx: SecurityContext = Depends(require_permission("orders:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await require_order_access(db, ctx, req.order_id, ctx.operations_scope)
     service = PaymentService(db)
     try:
         refund = await service.create_refund_request(
@@ -219,8 +222,10 @@ async def list_transactions(
     ctx: SecurityContext = Depends(require_permission("orders:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
-    stmt = select(PaymentTransaction).where(PaymentTransaction.tenant_id == ctx.tenant_id)
+    stmt = select(PaymentTransaction).where(PaymentTransaction.tenant_id == ctx.tenant_id,
+                                            *ctx.scope.of_order(PaymentTransaction.order_id))
     if order_id:
+        await require_order_access(db, ctx, order_id)
         stmt = stmt.where(PaymentTransaction.order_id == order_id)
     stmt = stmt.order_by(PaymentTransaction.created_at.desc())
     res = await db.execute(stmt)

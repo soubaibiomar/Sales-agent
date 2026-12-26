@@ -71,6 +71,7 @@ class User(Base):
     mfa_last_used_step = Column(BigInteger, nullable=True)  # last consumed TOTP step (anti-replay)
     failed_login_attempts = Column(Integer, nullable=False, default=0)
     locked_until = Column(DateTime(timezone=True), nullable=True)
+    site_id = Column(String(36), ForeignKey("organization_sites.id"), nullable=True)  # None = every site (migration 032)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -538,6 +539,7 @@ class Quote(Base):
     issued_at = Column(DateTime(timezone=True), nullable=True)
     accepted_at = Column(DateTime(timezone=True), nullable=True)
     created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    site_id = Column(String(36), ForeignKey("organization_sites.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -732,6 +734,7 @@ class SalesOrder(Base):
     billing_address_json = Column(Text, nullable=False, default="{}")
     idempotency_key = Column(String(255), nullable=True, index=True)
     created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    site_id = Column(String(36), ForeignKey("organization_sites.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

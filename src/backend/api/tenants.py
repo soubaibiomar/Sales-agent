@@ -15,12 +15,12 @@ from src.backend.core.auth_middleware import (
     get_security_context, SecurityContext, require_permission, require_privileged_mfa
 )
 from src.backend.schemas.identity import (
-    TenantCreateRequest, TenantResponse
+    OrganizationSiteCreateRequest, OrganizationSiteResponse, TenantCreateRequest, TenantResponse
 )
 from src.backend.schemas.auth import (
     TenantSwitchRequest, TokenResponse, UserSummary
 )
-from src.backend.models.entities import Tenant, UserRole, Role, User
+from src.backend.models.entities import AuditEvent, OrganizationSite, Tenant, UserRole, Role, User
 
 router = APIRouter(prefix="/tenants", tags=["Tenancy"])
 
@@ -66,6 +66,39 @@ async def create_tenant(
     await db.commit()
     await db.refresh(tenant)
     return tenant
+
+def _site_response(s: OrganizationSite) -> OrganizationSiteResponse:
+    return OrganizationSiteResponse(id=s.id, tenant_id=s.tenant_id, name=s.name, code=s.code, timezone=s.timezone,
+                                    currency=s.currency, is_active=s.is_active, created_at=s.created_at)
+
+@router.get("/current/sites", response_model=List[OrganizationSiteResponse])
+async def list_sites(
+    context: SecurityContext = Depends(require_permission("sites:read")),
+    db: AsyncSession = Depends(get_db_session)
+):
+    """Sites of the current tenant. A user limited to a site sees only that one."""
+    stmt = select(OrganizationSite).where(OrganizationSite.tenant_id == context.tenant_id)
+    if context.site_id:
+        stmt = stmt.where(OrganizationSite.id == context.site_id)
+    return [_site_response(s) for s in (await db.execute(stmt.order_by(OrganizationSite.code))).scalars()]
+
+@router.post("/current/sites", response_model=OrganizationSiteResponse, status_code=status.HTTP_201_CREATED)
+async def create_site(
+    req: OrganizationSiteCreateRequest,
+    context: SecurityContext = Depends(require_permission("sites:write")),
+    _mfa: SecurityContext = Depends(require_privileged_mfa),
+    db: AsyncSession = Depends(get_db_session)
+):
+    """Adds a site to the current tenant. Users are assigned with PUT /users/{user_id}/site."""
+    site = OrganizationSite(tenant_id=context.tenant_id, name=req.name, code=req.code.upper(),
+                            timezone=req.timezone, currency=req.currency)
+    db.add(site)
+    await db.flush()
+    db.add(AuditEvent(tenant_id=context.tenant_id, actor_id=context.user_id, event_type="SITE_CREATED",
+                      resource_type="ORGANIZATION_SITE", resource_id=site.id, action="CREATE", status="SUCCESS",
+                      payload={"code": site.code}))
+    await db.flush()
+    return _site_response(site)
 
 @router.post("/switch", response_model=TokenResponse)
 async def switch_tenant(

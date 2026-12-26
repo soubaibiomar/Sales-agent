@@ -184,6 +184,10 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+# Every 403 is written to the tenant's audit log (control 05).
+from src.backend.core.refusal_audit import install_refusal_audit
+install_refusal_audit(app)
+
 # Integrity errors are client conflicts, not server faults: a duplicate code/SKU used to
 # surface as a 500. Constraint and table names are not echoed.
 from sqlalchemy.exc import IntegrityError

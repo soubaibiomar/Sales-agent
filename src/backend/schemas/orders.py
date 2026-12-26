@@ -52,6 +52,7 @@ class OrderCreateRequest(BaseModel):
     shipping_address_json: Optional[str] = "{}"
     billing_address_json: Optional[str] = "{}"
     idempotency_key: Optional[str] = None
+    site_id: Optional[str] = Field(None, max_length=36)
 
 
 class QuoteAcceptOrderRequest(BaseModel):
@@ -83,6 +84,7 @@ class OrderResponse(BaseModel):
     billing_address_json: str
     idempotency_key: Optional[str] = None
     created_by_user_id: Optional[str] = None
+    site_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     items: List[OrderItemResponse] = []
