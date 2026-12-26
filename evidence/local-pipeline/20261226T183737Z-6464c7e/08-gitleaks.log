@@ -1,0 +1,13 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\scripts\local\checks\gitleaks_scan.py --out C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\evidence\local-pipeline\20261226T183737Z-6464c7e\gitleaks.json
+# started 2026-12-26T18:38:45Z timeout=900s
+Scanning 172 regular commits reachable from --all
+6:39PM INF 171 commits scanned.
+6:39PM INF scanned ~44111419 bytes (44.11 MB) in 16.1s
+6:39PM INF no leaks found
+Scanning 17 merge commits reachable from --all
+6:39PM INF 17 commits scanned.
+6:39PM INF scanned ~11485768 bytes (11.49 MB) in 4.9s
+6:39PM INF no leaks found
+Gitleaks PASS: no secrets in the reachable history, merge commits included
+
+# finished 2026-12-26T18:39:07Z exit=0 timed_out=False

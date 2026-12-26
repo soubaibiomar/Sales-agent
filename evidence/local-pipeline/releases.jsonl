@@ -11,3 +11,7 @@
 {"time_utc": "2026-12-26T11:01:18Z", "action": "deploy", "image": "selia/sales-ai-platform:2139f6e", "run_id": "20261226T104809Z-2139f6e", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
 {"time_utc": "2026-12-26T11:01:39Z", "action": "rollback", "image": "selia/sales-ai-platform:4159ca0", "run_id": "rollback", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
 {"time_utc": "2026-12-26T11:01:59Z", "action": "rollback", "image": "selia/sales-ai-platform:2139f6e", "run_id": "rollback", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
+{"time_utc": "2026-12-26T18:58:40Z", "action": "rollback", "image": "selia/sales-ai-platform:2139f6e", "run_id": "rollback", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
+{"time_utc": "2026-12-26T18:59:08Z", "action": "deploy", "image": "selia/sales-ai-platform:6464c7e", "run_id": "20261226T183737Z-6464c7e", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
+{"time_utc": "2026-12-26T18:59:30Z", "action": "rollback", "image": "selia/sales-ai-platform:2139f6e", "run_id": "rollback", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}
+{"time_utc": "2026-12-26T18:59:53Z", "action": "rollback", "image": "selia/sales-ai-platform:6464c7e", "run_id": "rollback", "compose_exit": 0, "smoke_exit": 0, "result": "SUCCESS"}

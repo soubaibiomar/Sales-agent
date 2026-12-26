@@ -1,0 +1,39 @@
+{
+ "measured": [
+  {
+   "language": "fr-FR",
+   "voice": "fr_FR-siwis-medium",
+   "audio_s": 3.46,
+   "tts_ms": 7395,
+   "stt_ms": 10555,
+   "transcript": "Bonjour, je voudrais suivre ma commande numéro 42.",
+   "detected": "fr-FR",
+   "word_recall": 0.78
+  },
+  {
+   "language": "en-US",
+   "voice": "en_US-lessac-medium",
+   "audio_s": 3.39,
+   "tts_ms": 8079,
+   "stt_ms": 4425,
+   "transcript": "Hello, I would like to track my order number 42.",
+   "detected": "en-US",
+   "word_recall": 0.82
+  },
+  {
+   "language": "ar-MA",
+   "voice": "ar_JO-kareem-medium",
+   "audio_s": 3.7,
+   "tts_ms": 8772,
+   "stt_ms": 4528,
+   "transcript": "مرحبا أريد تتبع طلب من فضلكة",
+   "detected": "ar-MA",
+   "word_recall": 0.67
+  }
+ ],
+ "not_covered_by_tts": [
+  "ary-Arab (Darija)",
+  "ary-Latn (Arabizi)"
+ ],
+ "note": "Measured on CPU on this host for this run; not SLO targets."
+}

@@ -9,6 +9,7 @@ evidence/local-pipeline/20261226T101025Z-e751d0b/** -text
 evidence/local-pipeline/20261226T102759Z-5e17de4/** -text
 evidence/local-pipeline/20261226T103805Z-2139f6e/** -text
 evidence/local-pipeline/20261226T104809Z-2139f6e/** -text
+evidence/local-pipeline/20261226T183737Z-6464c7e/** -text
 security/evidence/final-control-matrix.md -text
 reports/final-release-acceptance.md -text
 # Runs inside Linux containers: CRLF would break the shell.

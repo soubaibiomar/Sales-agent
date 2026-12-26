@@ -1,7 +1,7 @@
 {
  "probe": "C15 live controls",
- "image": "selia/sales-ai-platform:2139f6e",
- "time_utc": "2026-12-26T11:02:07+00:00",
+ "image": "selia/sales-ai-platform:6464c7e",
+ "time_utc": "2026-12-26T19:00:19+00:00",
  "ok": 10,
  "not_ok": 1,
  "checks": [

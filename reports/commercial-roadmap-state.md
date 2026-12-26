@@ -3,7 +3,7 @@
 - **Commercial Integration Branch:** `feat/selia-commercial-production`
 - **Preserved Academic Demo Branch (Untouched):** `feat/academic-mlops-devops` (`aa3d4a1`)
 - **Historical Commercial Remediation Ancestor:** `fix/group-a-p0-remediation` (`5efb963` — direct linear ancestor of `aa3d4a1`)
-- **Last Updated:** 2026-12-26 (C16 merged, qualified and signed on `2139f6e`)
+- **Last Updated:** 2026-12-26 (audit fixes merged, C16 qualified and signed again on `6464c7e`)
 
 ---
 
@@ -26,7 +26,7 @@
 | **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PASS (Local Wire Lab)** / Meta WABA, SMS aggregator, Stripe/CMI, SPF/DKIM domain **BLOCKED (owner)** | Five adapters (Stripe-shaped payments, WhatsApp Cloud, Twilio-shaped SMS + voice OTP, SMTP, signed n8n) wire-verified on local sockets with dev PostgreSQL; four defects fixed (fake DELIVERED, Bearer/SPF-DKIM email auth, salted dedup hash, in-memory opt-outs); migration 028 (`c13_external_providers_wire_live.json`, 2026-12-19, commit `af42cbc`). Telephony trunk stays under C06. |
 | **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PARTIAL (Local Lab)** | Commit `5ec63dd`. Thresholds declared before execution and never changed; re-measured on the final code 2026-12-22. **PASS:** HTTP load (read p95 217 ms vs 250, write p95 109 ms, liveness; 0 errors), LLM 64 tok/s / TTFT p50 417 ms, 20 concurrent AudioSocket calls, 30-min soak (+3.1 MB RSS, 0.081 % errors, 0 stuck leases), isolated encrypted DR into a new container (RTO 5.43 s on the dev DB; RPO not measured = backup interval, no schedule/PITR), 4/4 outage drills (PostgreSQL, Redis, hung model runtime, provider). Read p95 has little headroom: 262 ms (FAIL) on 2026-12-19 and invalid under heavy contention on 2026-12-21. **Spoken SSI-08:** en 11/11 PASS, fr 9/11 PARTIAL, ar/ary 0/11 **FAIL** (no Arabic intent patterns). Suites: 1,184 Python + 51 frontend, 0 failed. Carry-overs fixed: AudioSocket turn deadline + localized fallback, three-phase refund outside the row lock, masked/HMAC DLQ recipient, real spoken-copilot ASR. Defects found and fixed: refused refunds lost on rollback, Redis `localhost` stall, Redis missing from `/ready`, commit-then-refresh under RLS (`reports/c14-engineering-acceptance.md`). The November 19 Step 12 load and DR evidence (`evidence/step-12/load/load_test_report.json`, `reports/step-12-report.md`) is **SUPERSEDED** by C14. Query plans and pgvector HNSW evaluation **NOT TESTED**. |
 | **C15** | Local Production Qualification | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | First release `73c5143`. **PASS:** pipeline 21/21 with 1,361 tests, SBOM, local OpenSSL signature, upgrade with backup, rollback v2 → v1 (31.9 s, 19.4 s of downtime). **PARTIAL:** incident response (16 steps worked, 7 did not; no alerting). 82 controls: 48 PASS, 29 PARTIAL, 1 FAIL, 1 NOT VERIFIED, 3 N/A. **Re-graded and signed 2026-12-23** on `4159ca0`: pipeline 21/21 with 1,495 tests; 49 PASS, 29 PARTIAL, 0 FAIL, 1 NOT VERIFIED, 3 N/A; drills not repeated. Report: `reports/final-release-acceptance.md`; details below. |
-| **C16** | Final consolidation: access rules, attachment scan, spoken Copilot, all pages, web chat widget, backups and alerts | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | Release `2139f6e`. **PASS:** pipeline 21/21 with 2,492 tests, 161 frontend tests, upgrade 28.0 s, rollback 17.9 s (3.8 s of downtime). **PARTIAL:** incident response (18 steps worked, 3 did not; no alert receiver). 82 controls: 50 PASS, 28 PARTIAL, 1 NOT VERIFIED, 3 N/A. See the C16 section. |
+| **C16** | Final consolidation: access rules, attachment scan, spoken Copilot, all pages, web chat widget, backups and alerts | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | Release `6464c7e`. **PASS:** pipeline 21/21 with 2,541 tests, 161 frontend tests, upgrade 24.5 s, rollback 20.1 s (3.8 s of downtime). **PARTIAL:** incident response (19 steps worked, 2 did not; no alert receiver). 82 controls: 50 PASS, 28 PARTIAL, 1 NOT VERIFIED, 3 N/A. See the C16 section. |
 
 ---
 
@@ -67,7 +67,7 @@
 | Live microphone audio (`listening` + VU meter) | **NOT TESTED** |
 | Browser end-to-end `speaking` / `interrupted` / `handoff` | **NOT TESTED** (unit-level only) |
 | Android WebView, WebView2, Safari/WebKit | **NOT TESTED** |
-| Full-history gitleaks (pinned v8.30.1) | **PASS** since C15 (2026-12-22): the owner reviewed the 8 old test and demo fixtures, now listed as exact fingerprints in `.gitleaksignore` |
+| Full-history gitleaks (pinned v8.30.1) | **PASS** on `6464c7e`: 171 regular and 17 merge commits read, 0 leaks. **Correction:** the pipeline runs from 2026-12-03 to `2139f6e` read 0 commits and still passed. The owner reviewed the old test and demo fixtures in C15; they are listed as exact fingerprints in `.gitleaksignore` |
 
 **Backend data issues found during live UI verification — fixed in the Backend & Telephony sprint (2026-12-17):**
 1. `GET /api/v1/analytics/sales` — `conversion_funnel.win_rate_pct` was `won orders / quotes issued` and `overall_conversion_pct` was `won orders / leads`; orders need not come from a quote or a lead, so both could exceed 100 % (observed 1 600 %). **Fixed:** every rate is now a subset over its own set (win rate = accepted / decided quotes; overall = converted leads / leads; Closed Won step = accepted quotes that became a won order / accepted quotes), an empty denominator returns `null`, and the response carries `win_rate_basis`. Documented in `docs/analytics/kpi-definitions.md` §2.3.
@@ -181,9 +181,9 @@ callback list (`4159ca0`). Evidence: `evidence/local-pipeline/20261223T105106Z-4
 
 ---
 
-## C16 — Final Consolidation (2026-12-26, commit `2139f6e`)
+## C16 — Final Consolidation (2026-12-26, commit `6464c7e`)
 
-Evidence: `evidence/local-pipeline/20261226T104809Z-2139f6e/` and `evidence/commercial/c16_final_qualification/`. Report: `reports/final-release-acceptance.md`.
+Evidence: `evidence/local-pipeline/20261226T183737Z-6464c7e/` and `evidence/commercial/c16_final_qualification/`. Report: `reports/final-release-acceptance.md`.
 
 | Item | Before (`418d675`) | Now |
 |---|---|---|
@@ -193,8 +193,11 @@ Evidence: `evidence/local-pipeline/20261226T104809Z-2139f6e/` and `evidence/comm
 | Control 42, missing audit logs | PARTIAL | **PASS** |
 | Control 43, no security monitoring or alerts | PARTIAL | **PARTIAL** |
 | Control 44, no tested backup / restore plan | PARTIAL | **PARTIAL** |
+| Control 57, business-logic abuse | PARTIAL | **PARTIAL** |
+| Control 64, missing resource limits | PARTIAL | **PARTIAL** |
 | 82 controls (PASS / PARTIAL / NOT VERIFIED / N/A) | 49 / 29 / 1 / 3 | 50 / 28 / 1 / 3 |
-| Rollback and incident drills | on `73c5143` | repeated on `2139f6e` |
+| Rollback and incident drills | on `73c5143` | repeated on `6464c7e`, after migration 034 |
+| Defects of `2139f6e` found by the audit of 2026-12-26 and the incident drill | not known | 8 fixed and tested; 5 limits left open (below) |
 | Spoken Copilot, Arabic and Darija (synthetic voices) | FAIL (0/11 each) | Arabic 11/11, Darija 8/11; real speakers **NOT VERIFIED** |
 | Pages in the new design (C08) | 5 done | 13 main and 20 secondary pages done |
 | Web chat widget | none | embeddable, exact origins only |
@@ -204,13 +207,22 @@ Evidence: `evidence/local-pipeline/20261226T104809Z-2139f6e/` and `evidence/comm
 
 **Open follow-ups**
 
-1. `mark_order_paid` still accepts a `CANCELLED` order.
-2. No code moves an order to `FULFILLED`, so the return rate always shows 0.
-3. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
-4. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
-5. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
-6. The backup tasks are not registered, and no alert has a recipient.
-7. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested.
+Left open on purpose by the fixes above:
+
+1. A product stocked in two warehouses makes an order that names no warehouse fail with 500.
+2. Quote numbers still use 6 hex digits, so two quotes can draw the same number. Order numbers now use 10 and are drawn again when taken.
+3. Voice turns over REST and telephone still hold a database connection while the model answers. Only the live web stream was fixed.
+4. The 25-connection limit counts on one API process. A second one adds up to 20: lower the pool size or raise the alert limit first.
+5. With payments disabled, approving a refund answers 502 (refused by the provider). 503 (service unavailable) would be correct.
+
+Also open:
+
+6. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
+7. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
+8. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
+9. The backup tasks are not registered, and no alert has a recipient.
+10. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested.
+11. Speed under load: the audit measured about 80 requests per second on one API process of `2139f6e`. The response-time targets were met with 5 users and missed with 25 (orders read in 384 ms at p95, target 250 ms). Not measured again.
 
 ---
 
