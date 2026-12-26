@@ -93,7 +93,7 @@ async def seed(url: str) -> dict:
             out["quotes"][key] = {"number": q.quote_number, "id": q.id, "status": q.status}
 
         orders, payments = OrderService(s), PaymentService(s)
-        made, paid_by = [], {}
+        made = []
         for i, (n, qty) in enumerate(((0, 4), (1, 1), (2, 2), (4, 2), (0, 1))):
             p = products[n]
             made.append(await orders.create_order(tid, accounts[i % 4].id, contacts[i % 4].id, "MAD", [
@@ -101,7 +101,6 @@ async def seed(url: str) -> dict:
         for o in made[:3]:
             intent = await payments.create_payment_intent(tid, o.id)
             intent.status = "SUCCEEDED"
-            paid_by[o.id] = intent.id
             await orders.mark_order_paid(tid, o.id, o.version, f"txn_{o.order_number}", user_id=ids["manager"])
             s.add(PaymentTransaction(tenant_id=tid, payment_intent_id=intent.id, order_id=o.id, amount_cents=o.grand_total_cents, currency="MAD",
                                      provider_transaction_id=f"txn_{o.order_number}"))
@@ -109,9 +108,6 @@ async def seed(url: str) -> dict:
         await orders.cancel_order(tid, made[4].id, made[4].version, "Le client a choisi un autre modèle", user_id=ids["rep"])
         theirs = await payments.create_refund_request(tid, made[1].id, 120000, "Plateau livré rayé", requested_by_user_id=ids["manager"])
         mine = await payments.create_refund_request(tid, made[2].id, 42000, "Lampe défectueuse", requested_by_user_id=ids["admin"])
-        # Linked by hand: create_refund_request leaves payment_intent_id empty, and the simulator approval then stores the refund's
-        # own id as a payment id, which PostgreSQL refuses (422). Provider mode looks the payment up and is not affected.
-        theirs.payment_intent_id, mine.payment_intent_id = paid_by[made[1].id], paid_by[made[2].id]
         out["refunds"] = {"theirs": theirs.id, "own": mine.id}
         out["orders"] = {"history": made[0].id, "history_number": made[0].order_number}
 
