@@ -75,7 +75,14 @@
   }
 
   function goToLogin() {
-    clearSession();
+    var cleared = clearSession();
+    if (isNativeRuntime()) {
+      // The native apps have no login.html: their sign-in form is on the page already open
+      cleared.then(function () {
+        if (typeof window.SalesApi.onSessionEnded === 'function') { window.SalesApi.onSessionEnded(); }
+      });
+      return;
+    }
     if (currentPage() !== LOGIN_PAGE) {
       window.location.href = LOGIN_PAGE + '?next=' + encodeURIComponent(currentPage() + window.location.search);
     }

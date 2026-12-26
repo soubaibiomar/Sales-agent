@@ -1,7 +1,7 @@
 {
- "at": "2026-12-24T11:37:43.639Z",
- "exe_sha256": "47791dccda9d1510d62e0e922afa56199a2906fa27f379e7e778d9962997817f",
- "exe_built": "2026-12-13T23:01:00.609Z",
+ "at": "2026-12-24T15:43:14.908Z",
+ "exe_sha256": "30aee1ee562dcc79122f689f07fca82b7c7b85ccdbe0268ca6498bbc5faf032c",
+ "exe_built": "2026-12-24T15:43:01.339Z",
  "checks": {
   "native_platform_detected": true,
   "windows_credential_store_available": true,
@@ -10,9 +10,9 @@
   "voice_needs_a_session": true,
   "profile_switch_answers": true,
   "unknown_storage_key_refused": true,
-  "security_policy_allows_the_configured_backend": false
+  "security_policy_allows_the_configured_backend": true
  },
- "first_ready_ms": 2082,
+ "first_ready_ms": 1735,
  "webview2": "159.0.4402.78",
  "url": "http://tauri.localhost/",
  "diagnostics": {
@@ -22,9 +22,8 @@
   "origin": "http://127.0.0.1:8000"
  },
  "backend_call": {
-  "allowed": false,
-  "directive": "connect-src",
-  "policy": "script-src 'self' 'sha256-+o2TM7dpXHXLGM8CVOvQ/WgWyezaYI23lyBL+wXFYCk=' 'sha256-TlfEER5gPXyeuOMw/NO/kn8rPpB2gO6q2ziHDFKfT+A=' 'sha256-VGihm4idI0E1uqrWezWsiScB9F/jMosn7qs6pPSkeac=' 'sha256-tDS82k6B95k6TZIfTE28KzAZ1/Vd+lN0hiK+wTDPzTc='; connect-src 'self' https: wss:;  ; style-src 'self'; img-src 'self' data:; default-src 'self'"
+  "allowed": true,
+  "note": "request failed"
  },
- "result": "FAIL"
+ "result": "PASS"
 }

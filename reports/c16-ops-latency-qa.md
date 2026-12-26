@@ -11,7 +11,7 @@ projects' containers and test runs during this work.
 | Alert rules and dashboard | **PASS** as configuration. **Nobody is notified yet**: no Alertmanager receiver exists |
 | Voice latency (C04) | Improved, still **FAIL** against the 600 ms target |
 | Web voice page (C09) | **PASS** with a fake microphone, after fixing two defects. A real microphone next to real speakers: **NOT TESTED** |
-| Windows app (C11) | **PARTIAL**: the window works; its security policy blocks the backend, so sign-in cannot work |
+| Windows app (C11) | **PARTIAL**: sign-in works in the development build; the release build still has no HTTPS backend |
 | Android app (C10) | **NOT VERIFIED**: no device, no emulator image |
 | Linux app | **PARTIAL**: the build file could not have worked; fixed, full compile not run |
 
@@ -126,12 +126,31 @@ turn: the old code closes with `keepalive ping timeout`, the new code answers. `
 Not tested: a real microphone that hears the reply from loudspeakers. Echo cancellation is on in the web page; if some echo
 remains, the reply could interrupt itself. The packaged Windows and Android apps contain the change only after a rebuild.
 
-**C11, Windows app** (`c11_webview2_smoke.json`, screenshots in `c11/`). The release build of 13 December was
-driven through the WebView2 debugging port. Start in 2.1 s, native credential store, signed-out state, refused empty sign-in, refused
-voice call without a session, profile switch and refused unknown storage key: **PASS**. The policy in
-`apps/desktop/src-tauri/tauri.conf.json` allows only `https:` and `wss:`, while the shell only accepts
-`http://127.0.0.1:8000`: **every backend call is blocked**. Sign-in and voice in the window are therefore **NOT VERIFIED**. The fix needs a
-rebuild and a decision: allow the loopback address in development builds only, or give the app an HTTPS backend.
+**C11, Windows app** (`c11_webview2_smoke.json`, `c11_webview2_signin.json`, screenshots in `c11/`). The release build of
+13 December could not sign in: its policy allowed only `https:` and `wss:`, while the shell only accepts `http://127.0.0.1:8000`.
+The owner chose to allow that address in development builds only. `devCsp` in `apps/desktop/src-tauri/tauri.conf.json` adds
+`http://127.0.0.1:8000` and `ws://127.0.0.1:8000`; the release policy (`csp`) still allows only encrypted backends.
+
+| Check, on a development build of 24 December (`cargo build`) | Result |
+| --- | --- |
+| Smoke check through the WebView2 debugging port, including the backend connection that failed before | **PASS**, 8 of 8 |
+| Sign-in against a throwaway API (`scripts/c16/c11_signin_lab.py`): wrong password refused (401), sign-in, an authenticated call, session restored after reopening, a session revoked on the server, sign-in again, sign-out wipes the Windows credential, `data:` audio loads | **PASS**, 10 of 10 |
+| Same source built with the release policy: `http://127.0.0.1:8000` and `ws://127.0.0.1:8000` still blocked. In the development build, another loopback port (8001) is blocked too | **PASS** |
+| Sign-in with a second factor (MFA), and a voice call in the window | **NOT TESTED** |
+| Sign-in in a release build | **BLOCKED**: it needs an HTTPS backend, which the shell does not offer yet |
+
+`tests/frontend/test_desktop_backend_policy.mjs` runs the real shell and fails if the policy and the accepted backend disagree
+again, or if the release policy allows anything but `https:` and `wss:`. For sign-in, the backend must also list the
+window's own address: `CORS_ALLOWED_ORIGINS` needs `http://tauri.localhost`, which is not in the default.
+
+Three defects seen in the window were then fixed. The new tests fail on the old code for each of them:
+1. Both policies blocked `data:` audio, which is how the shell plays voice replies. They now have `media-src 'self' data:`.
+2. A refused sign-in or MFA code showed "[object Object]". It now shows the server's message.
+3. When a session could not be renewed, the window left for `login.html`, which the native apps do not contain. It now stays on
+   its sign-in form and says the session has ended. The mobile app shares this code; it was not run on a device.
+
+Still there, with no effect seen: the policies also block Tauri's own message address (`http://ipc.localhost`). The window logs
+errors for it, but reading and wiping the stored credential still worked.
 
 **C10, Android**: `adb devices` is empty and no emulator is installed. The APK exists (4,150,710 bytes) and was not started.
 
@@ -167,4 +186,4 @@ other suites were not run for this change.
 
 1. Register the backup tasks, with a second disk ([Backup and restore](../docs/BACKUP_AND_RESTORE.md)).
 2. Choose who receives alerts and add Alertmanager ([Alerts](../infra/observability/README.md)).
-3. Decide how the Windows app reaches its backend.
+3. Give the Windows release build an HTTPS backend. Development builds use `http://127.0.0.1:8000`.

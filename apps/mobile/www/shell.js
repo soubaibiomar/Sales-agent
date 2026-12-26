@@ -38,6 +38,19 @@
     transcriptEl.textContent = (transcriptEl.textContent === 'No active voice session.' ? '' : transcriptEl.textContent + '\n') + line;
   }
 
+  /** The server's own words: `detail` is a string, {error: ...}, or a list of field errors (422). */
+  function failureText(res) {
+    var data = res.data || {};
+    var detail = data.detail;
+    if (Array.isArray(detail)) {
+      detail = detail.map(function (d) { return d && d.msg; }).filter(Boolean).join('; ');
+    } else if (detail && typeof detail === 'object') {
+      detail = detail.error;
+    }
+    var text = [res.error, detail, data.error].filter(function (t) { return typeof t === 'string' && t; })[0];
+    return text || ('HTTP ' + res.status);
+  }
+
   function refreshDiagnostics() {
     if (p) { p.textContent = window.SeliaNative.detectPlatform(); }
     if (s) { s.textContent = window.SeliaNative.secureStorage.isAvailable() ? 'AVAILABLE (NATIVE)' : 'UNAVAILABLE (FAIL-CLOSED)'; }
@@ -173,6 +186,13 @@
     }
   });
 
+  // The server no longer accepts the session (expired or revoked): stay here, where the sign-in form is
+  window.SalesApi.onSessionEnded = function () {
+    stopVoiceCall();
+    setLog('Your session has ended — sign in again.');
+    refreshDiagnostics();
+  };
+
   // Default profile based on platform before attempting startup session restore
   var defaultProfile = window.SeliaNative.detectPlatform() === 'capacitor' ? 'android-emulator' : 'local-windows';
   if (envSelect) { envSelect.value = defaultProfile; }
@@ -218,7 +238,7 @@
           if (mfaPanel) { mfaPanel.hidden = true; }
           setLog('Authenticated via RS256 + native secure storage.');
         } else {
-          setLog('Sign-in failed: ' + (res.error || (res.data && res.data.detail) || ('HTTP ' + res.status)));
+          setLog('Sign-in failed: ' + failureText(res));
         }
         refreshDiagnostics();
       }).catch(function (err) {
@@ -241,7 +261,7 @@
           if (mfaInput) { mfaInput.value = ''; }
           setLog('MFA verified; session persisted in native secure storage.');
         } else {
-          setLog('MFA failed: ' + (res.error || (res.data && res.data.detail) || ('HTTP ' + res.status)));
+          setLog('MFA failed: ' + failureText(res));
         }
         refreshDiagnostics();
       });

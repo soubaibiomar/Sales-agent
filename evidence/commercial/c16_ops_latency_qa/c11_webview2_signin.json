@@ -1,0 +1,40 @@
+{
+ "at": "2026-12-24T15:43:49.882Z",
+ "exe_sha256": "30aee1ee562dcc79122f689f07fca82b7c7b85ccdbe0268ca6498bbc5faf032c",
+ "exe_built": "2026-12-24T15:43:01.339Z",
+ "checks": {
+  "starts_signed_out": true,
+  "wrong_password_refused_by_the_server": true,
+  "signed_in": true,
+  "refresh_token_in_windows_credential_store": true,
+  "authenticated_call_answers": true,
+  "session_restored_after_reopening": true,
+  "voice_reply_audio_plays_in_the_policy": true,
+  "ended_session_stays_on_the_sign_in_page": true,
+  "signs_in_again_afterwards": true,
+  "sign_out_wipes_the_credential": true
+ },
+ "page_errors": [
+  "Connecting to 'http://ipc.localhost/secure_storage_get' violates the following Content Security Policy directive: \"connect-src 'self' https: wss: http://127.0.0.1:8000 ws://127.0.0.1:8000\". The action has been blocked.",
+  "Connecting to 'http://ipc.localhost/secure_storage_get' violates the following Content Security Policy directive: \"connect-src 'self' https: wss: http://127.0.0.1:8000 ws://127.0.0.1:8000 http://10.0.2.2:8000 ws://10.0.2.2:8000\". The action has been blocked.",
+  "Fetch API cannot load http://ipc.localhost/secure_storage_get. Refused to connect because it violates the document's Content Security Policy.",
+  "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ],
+ "origin": "http://127.0.0.1:8000",
+ "url": "http://tauri.localhost/",
+ "wrong_password": {
+  "status": 401,
+  "message": "Sign-in failed: Invalid email or password"
+ },
+ "sign_in": {
+  "status": 200,
+  "message": "Authenticated via RS256 + native secure storage."
+ },
+ "authenticated_call_status": 200,
+ "reopened_message": "Session restored cleanly from native secure storage.",
+ "revoke_status": 200,
+ "call_after_revocation": 401,
+ "result": "PASS"
+}
