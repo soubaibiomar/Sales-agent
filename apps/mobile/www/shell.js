@@ -89,21 +89,29 @@
     if (btnEndVoice) { btnEndVoice.disabled = true; }
   }
 
+  function reportPlayback(type) {
+    if (voiceSocket && !voiceSocket.isClosed()) { voiceSocket.send(JSON.stringify({ type: type })); }
+  }
+
   function playBase64Wav(b64) {
     if (!b64) { return; }
     stopPlayback();
     var gen = playbackGeneration;
     var el = new Audio('data:audio/wav;base64,' + b64);
     activeAudioEl = el;
+    // The server can only hear an interruption while it knows that a reply is playing.
+    el.onplaying = function () { if (playbackGeneration === gen) { reportPlayback('PLAYBACK_STARTED'); } };
     el.onended = function () {
       if (playbackGeneration === gen) {
         activeAudioEl = null;
+        reportPlayback('PLAYBACK_ENDED');
         setLog('Voice response playback finished — listening...');
       }
     };
     el.onerror = function () {
       if (playbackGeneration === gen) {
         activeAudioEl = null;
+        reportPlayback('PLAYBACK_ENDED');
         setLog('Audio playback error: unable to decode/play synthesized WAV.');
       }
     };
@@ -291,7 +299,7 @@
                 appendTranscript('You: ' + (msg.user_transcript || ''));
                 appendTranscript('Selia: ' + (msg.agent_response || ''));
                 playBase64Wav(msg.audio_base64);
-              } else if (msg.type === 'BARGE_IN_CONFIRMED') {
+              } else if (msg.type === 'BARGE_IN_CONFIRMED' || (msg.type === 'BARGE_IN_TRIGGERED' && activeAudioEl)) {
                 stopPlayback();
                 appendTranscript('[Playback interrupted]');
                 setLog('Barge-in confirmed; ready for next utterance.');

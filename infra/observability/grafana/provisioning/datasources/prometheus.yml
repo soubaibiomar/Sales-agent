@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Selia Prometheus
+    uid: selia-prometheus
+    type: prometheus
+    access: proxy
+    url: http://sales-ai-prometheus:9090
+    isDefault: true
+    editable: false

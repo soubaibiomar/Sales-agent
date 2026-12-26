@@ -1,0 +1,219 @@
+{
+ "measurement": "first call after a process start (rules turn, fr-FR)",
+ "host_before": {
+  "at": "2026-12-24T12:03:56.226490+00:00",
+  "free_ram_mb": 2623,
+  "cpu_percent": 43.7,
+  "gpu_memory": "1209 MiB, 8188 MiB"
+ },
+ "host_after": {
+  "at": "2026-12-24T12:05:36.140596+00:00",
+  "free_ram_mb": 2564,
+  "cpu_percent": 27.0,
+  "gpu_memory": "1239 MiB, 8188 MiB"
+ },
+ "stages_ms": {
+  "before": {
+   "vad_wait": {
+    "n": 3,
+    "p50": 238,
+    "min": 233,
+    "max": 246
+   },
+   "asr": {
+    "n": 3,
+    "p50": 2274,
+    "min": 2264,
+    "max": 3007
+   },
+   "agent": {
+    "n": 3,
+    "p50": 45,
+    "min": 44,
+    "max": 52
+   },
+   "llm": {
+    "n": 0
+   },
+   "tts_first_audio": {
+    "n": 3,
+    "p50": 1934,
+    "min": 1883,
+    "max": 1989
+   },
+   "framing_and_send": {
+    "n": 3,
+    "p50": 109,
+    "min": 105,
+    "max": 127
+   },
+   "total": {
+    "n": 3,
+    "p50": 4596,
+    "min": 4563,
+    "max": 5390
+   },
+   "warm_up_before_the_call_ms": {
+    "n": 3,
+    "p50": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "after": {
+   "vad_wait": {
+    "n": 3,
+    "p50": 237,
+    "min": 237,
+    "max": 254
+   },
+   "asr": {
+    "n": 3,
+    "p50": 1194,
+    "min": 1144,
+    "max": 1211
+   },
+   "agent": {
+    "n": 3,
+    "p50": 47,
+    "min": 46,
+    "max": 51
+   },
+   "llm": {
+    "n": 0
+   },
+   "tts_first_audio": {
+    "n": 3,
+    "p50": 139,
+    "min": 127,
+    "max": 140
+   },
+   "framing_and_send": {
+    "n": 3,
+    "p50": 127,
+    "min": 108,
+    "max": 135
+   },
+   "total": {
+    "n": 3,
+    "p50": 1731,
+    "min": 1701,
+    "max": 1764
+   },
+   "warm_up_before_the_call_ms": {
+    "n": 3,
+    "p50": 10684,
+    "min": 10649,
+    "max": 10791
+   }
+  }
+ },
+ "turns": {
+  "before": [
+   {
+    "warm_up_before_the_call_ms": 0,
+    "language": "fr-FR",
+    "config": "before",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 232.9,
+    "asr": 3007.2,
+    "agent": 52.1,
+    "llm": null,
+    "tts_first_audio": 1989.2,
+    "framing_and_send": 109.1,
+    "total": 5390.5,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams."
+   },
+   {
+    "warm_up_before_the_call_ms": 0,
+    "language": "fr-FR",
+    "config": "before",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 237.5,
+    "asr": 2274.3,
+    "agent": 45.0,
+    "llm": null,
+    "tts_first_audio": 1933.7,
+    "framing_and_send": 105.4,
+    "total": 4595.8,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams."
+   },
+   {
+    "warm_up_before_the_call_ms": 0,
+    "language": "fr-FR",
+    "config": "before",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 245.5,
+    "asr": 2263.9,
+    "agent": 43.7,
+    "llm": null,
+    "tts_first_audio": 1883.2,
+    "framing_and_send": 126.8,
+    "total": 4562.9,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams."
+   }
+  ],
+  "after": [
+   {
+    "warm_up_before_the_call_ms": 10791,
+    "language": "fr-FR",
+    "config": "after",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 236.8,
+    "asr": 1193.7,
+    "agent": 46.3,
+    "llm": null,
+    "tts_first_audio": 127.3,
+    "framing_and_send": 126.6,
+    "total": 1730.6,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison,"
+   },
+   {
+    "warm_up_before_the_call_ms": 10684,
+    "language": "fr-FR",
+    "config": "after",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 236.8,
+    "asr": 1144.1,
+    "agent": 46.8,
+    "llm": null,
+    "tts_first_audio": 138.6,
+    "framing_and_send": 135.0,
+    "total": 1701.3,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison,"
+   },
+   {
+    "warm_up_before_the_call_ms": 10649,
+    "language": "fr-FR",
+    "config": "after",
+    "kind": "rules",
+    "turn": 1,
+    "vad_wait": 254.1,
+    "asr": 1210.8,
+    "agent": 50.8,
+    "llm": null,
+    "tts_first_audio": 140.2,
+    "framing_and_send": 108.3,
+    "total": 1764.2,
+    "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+    "reply_chars": 212,
+    "first_part": "Pour le panneau solaire 400w pour ma maison,"
+   }
+  ]
+ }
+}

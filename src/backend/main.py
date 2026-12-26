@@ -21,6 +21,7 @@ from src.backend.core.config import settings
 from contextlib import asynccontextmanager
 from src.backend.core.database import init_db, assert_rls_enforced_connection
 from src.backend.core.operations import configure_logging, MetricsMiddleware, readiness, render_metrics
+from src.backend.core.ops_metrics import refresh_operational_gauges
 from src.backend.api.auth import router as auth_router
 from src.backend.api.tenants import router as tenants_router
 from src.backend.api.users import router as users_router
@@ -236,6 +237,7 @@ async def metrics(request: Request):
         if not expected or not hmac.compare_digest(supplied.encode(), f"Bearer {expected}".encode()):
             return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"error": "unauthorized"})
     await readiness()  # refresh dependency gauges on every scrape
+    await refresh_operational_gauges()
     body, content_type = render_metrics()
     return Response(content=body, media_type=content_type)
 

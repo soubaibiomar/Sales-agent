@@ -92,6 +92,8 @@ class RateLimiter:
     def _degraded(self, exc: Exception) -> None:
         """Records the outage and enforces the policy: raises under fail_closed."""
         self.degraded_events += 1
+        from src.backend.core.operations import RATE_LIMIT_REDIS_ERRORS
+        RATE_LIMIT_REDIS_ERRORS.inc()
         if not self._degraded_logged:
             logger.error(f"Redis unavailable for rate limiting ({type(exc).__name__}); policy={self.policy}: "
                          + ("refusing authentication and call admission until it is back." if self.policy == FAIL_CLOSED

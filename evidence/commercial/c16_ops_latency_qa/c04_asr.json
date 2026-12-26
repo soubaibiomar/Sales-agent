@@ -1,0 +1,196 @@
+{
+ "measurement": "ASR configurations on identical telephone-band clips",
+ "model": "faster-whisper small int8 CPU",
+ "host_before": {
+  "at": "2026-12-24T11:51:42.500183+00:00",
+  "free_ram_mb": 4418,
+  "cpu_percent": 22.7,
+  "gpu_memory": "1143 MiB, 8188 MiB"
+ },
+ "host_after": {
+  "at": "2026-12-24T11:54:14.936167+00:00",
+  "free_ram_mb": 1655,
+  "cpu_percent": 25.1,
+  "gpu_memory": "1174 MiB, 8188 MiB"
+ },
+ "clips": 25,
+ "reps": 1,
+ "configs": {
+  "threads=default, without_timestamps=False": {
+   "ms": {
+    "n": 25,
+    "p50": 1527,
+    "min": 1128,
+    "max": 3627
+   },
+   "mean_wer": 0.2918,
+   "wer_by_language": {
+    "fr-FR": 0.1966,
+    "en-US": 0.0286,
+    "ar-MA": 0.2072,
+    "ary-Arab": 0.1834,
+    "ary-Latn": 0.8434
+   },
+   "texts": [
+    "Je cherche le panneau solaire 400W pour ma maison.",
+    "Quel est le prix pour d'une idée ?",
+    "Est-ce que l'installation abime la toiture ?",
+    "Je voudrais un devis pour deux ans du leur.",
+    "C'est trop cher. Vous pouvez faire une remise.",
+    "I'm looking for the 400W solar panel.",
+    "What is the price for 10 units?",
+    "How long does the installation usually take?",
+    "I would like a quote for two inverters.",
+    "Can I speak to a human advisor please?",
+    "أريد معرفة سعر الألواح الشمسية",
+    "هل لديكم الواحن شنسية متوفرة في المخزن؟",
+    "أريد عرض صعر لواحدةيني",
+    "متى يصل طلبي",
+    "أريد التحدث مع مستشاه",
+    "بغيت نعرف الثمن ديال اللوحة الشنسية",
+    "واش عندكم فالمخزن",
+    "وغية جوجا ديال الوحدات",
+    "غالي بزاف نقص شوية",
+    "بغيت نهضر مع مستشاه",
+    "Gippaneau solaire.",
+    "Chale ta mondiale joue.",
+    "Watch est l'installation cacé sax.",
+    "Gali Bezaf",
+    "Gindem 3 conseiller"
+   ],
+   "identical_transcripts_to_baseline": "25/25"
+  },
+  "threads=default, without_timestamps=True": {
+   "ms": {
+    "n": 25,
+    "p50": 1498,
+    "min": 1120,
+    "max": 3355
+   },
+   "mean_wer": 0.2998,
+   "wer_by_language": {
+    "fr-FR": 0.1966,
+    "en-US": 0.0286,
+    "ar-MA": 0.2472,
+    "ary-Arab": 0.1834,
+    "ary-Latn": 0.8434
+   },
+   "texts": [
+    "Je cherche le panneau solaire 400W pour ma maison.",
+    "Quel est le prix pour d'une idée ?",
+    "Est-ce que l'installation abime la toiture ?",
+    "Je voudrais un devis pour deux ans du leur.",
+    "C'est trop cher ! Vous pouvez faire une remise !",
+    "I'm looking for the 400W solar panel.",
+    "What is the price for 10 units?",
+    "How long does the installation usually take?",
+    "I would like a quote for two inverters.",
+    "Can I speak to a human advisor please?",
+    "أريد معرفة سعر الواحي الشمسية",
+    "هل لديكم الواحن شنسية متوفرة في المخزن؟",
+    "أريد عرض صعر لواحدةيني",
+    "متى يصل طلبي",
+    "أريد التحدث مع مستشاه",
+    "بغيت نعرف الثمن ديال اللوحة الشنسية",
+    "واش عندكم فالمخزن",
+    "وغية جوجا ديال الوحدات",
+    "غالي بزاف نقص شوية",
+    "بغيت نهضر مع مستشاه",
+    "Gippan au solaire.",
+    "Chale ta mondiale joue.",
+    "Watch est l'installation cacé sax.",
+    "Gali Bessas.",
+    "Guindem, toi conseiller."
+   ],
+   "identical_transcripts_to_baseline": "20/25"
+  },
+  "threads=8, without_timestamps=False": {
+   "ms": {
+    "n": 25,
+    "p50": 1067,
+    "min": 996,
+    "max": 2931
+   },
+   "mean_wer": 0.2918,
+   "wer_by_language": {
+    "fr-FR": 0.1966,
+    "en-US": 0.0286,
+    "ar-MA": 0.2072,
+    "ary-Arab": 0.1834,
+    "ary-Latn": 0.8434
+   },
+   "texts": [
+    "Je cherche le panneau solaire 400W pour ma maison.",
+    "Quel est le prix pour d'une idée ?",
+    "Est-ce que l'installation abime la toiture ?",
+    "Je voudrais un devis pour deux ans du leur.",
+    "C'est trop cher. Vous pouvez faire une remise.",
+    "I'm looking for the 400W solar panel.",
+    "What is the price for 10 units?",
+    "How long does the installation usually take?",
+    "I would like a quote for two inverters.",
+    "Can I speak to a human advisor please?",
+    "أريد معرفة سعر الألواح الشمسية",
+    "هل لديكم الواحن شنسية متوفرة في المخزن؟",
+    "أريد عرض صعر لواحدةيني",
+    "متى يصل طلبي",
+    "أريد التحدث مع مستشاه",
+    "بغيت نعرف الثمن ديال اللوحة الشنسية",
+    "واش عندكم فالمخزن",
+    "وغية جوجا ديال الوحدات",
+    "غالي بزاف نقص شوية",
+    "بغيت نهضر مع مستشاه",
+    "Gippaneau solaire.",
+    "Chale ta mondiale joue.",
+    "Watch est l'installation cacé sax.",
+    "Gali Bezaf",
+    "Gindem 3 conseiller"
+   ],
+   "identical_transcripts_to_baseline": "25/25"
+  },
+  "threads=8, without_timestamps=True": {
+   "ms": {
+    "n": 25,
+    "p50": 1040,
+    "min": 989,
+    "max": 3000
+   },
+   "mean_wer": 0.2998,
+   "wer_by_language": {
+    "fr-FR": 0.1966,
+    "en-US": 0.0286,
+    "ar-MA": 0.2472,
+    "ary-Arab": 0.1834,
+    "ary-Latn": 0.8434
+   },
+   "texts": [
+    "Je cherche le panneau solaire 400W pour ma maison.",
+    "Quel est le prix pour d'une idée ?",
+    "Est-ce que l'installation abime la toiture ?",
+    "Je voudrais un devis pour deux ans du leur.",
+    "C'est trop cher ! Vous pouvez faire une remise !",
+    "I'm looking for the 400W solar panel.",
+    "What is the price for 10 units?",
+    "How long does the installation usually take?",
+    "I would like a quote for two inverters.",
+    "Can I speak to a human advisor please?",
+    "أريد معرفة سعر الواحي الشمسية",
+    "هل لديكم الواحن شنسية متوفرة في المخزن؟",
+    "أريد عرض صعر لواحدةيني",
+    "متى يصل طلبي",
+    "أريد التحدث مع مستشاه",
+    "بغيت نعرف الثمن ديال اللوحة الشنسية",
+    "واش عندكم فالمخزن",
+    "وغية جوجا ديال الوحدات",
+    "غالي بزاف نقص شوية",
+    "بغيت نهضر مع مستشاه",
+    "Gippan au solaire.",
+    "Chale ta mondiale joue.",
+    "Watch est l'installation cacé sax.",
+    "Gali Bezaf",
+    "Guindem, toi conseiller."
+   ],
+   "identical_transcripts_to_baseline": "21/25"
+  }
+ }
+}
