@@ -247,7 +247,14 @@ CREATE TABLE IF NOT EXISTS message_attachments (
     file_size_bytes INT NOT NULL,
     storage_path VARCHAR(500) NOT NULL,
     is_safe BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+    scan_status VARCHAR(20) NOT NULL DEFAULT 'unscanned',
+    scan_engine VARCHAR(50),
+    scanned_at TIMESTAMPTZ,
+    sha256 VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    CONSTRAINT chk_attachment_scan_status CHECK (scan_status IN ('unscanned', 'clean', 'infected', 'rejected', 'error')),
+    CONSTRAINT chk_attachment_safe_needs_clean_scan CHECK (NOT is_safe OR (scan_status = 'clean'
+        AND scan_engine IS NOT NULL AND scanned_at IS NOT NULL AND sha256 IS NOT NULL))
 );
 
 -- Transactional Outbox Events Table

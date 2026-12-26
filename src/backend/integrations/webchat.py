@@ -44,7 +44,7 @@ class WebChatAdapter(BaseChannelAdapter):
                 "mime_type": att.get("mime_type", "application/octet-stream"),
                 "file_size": att.get("file_size", 0),
                 "url": att.get("url"),
-                "is_safe": False  # the visitor only declares a file; nothing has fetched or scanned it
+                "is_safe": False  # the visitor only declares a file; core/attachment_scanner.py decides (control 21)
             })
 
         event = NormalizedInboundEvent(

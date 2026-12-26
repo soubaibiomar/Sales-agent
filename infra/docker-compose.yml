@@ -86,6 +86,29 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Optional antivirus engine (control 21). Off by default: the signatures need about 1.5 GB of RAM.
+  #   docker compose -f infra/docker-compose.yml ... --profile clamav up -d     with ATTACHMENT_SCANNER_MODE=clamd
+  # No published port: clamd has no authentication, so only containers on this network may reach it.
+  sales-ai-clamav:
+    image: clamav/clamav:1.5.5-debian-unprivileged@sha256:b3270869eb25ca2d1688186d10b6a5d0552bb7c675216eab7c41c5b1d3c8ae08
+    profiles: ["clamav"]
+    restart: unless-stopped
+    environment:
+      CLAMD_CONF_StreamMaxLength: 16M          # above the application's 15 MB ceiling
+      CLAMD_CONF_AlertExceedsMax: "yes"        # by default clamd answers OK for a file it could not scan completely
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"  # a reload would otherwise hold two copies of the signatures
+    volumes:
+      - clamav_db:/var/lib/clamav
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2048M
+    networks:
+      - sales_ai_internal
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   sales_ai_internal:
     name: sales_ai_internal
@@ -95,3 +118,4 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  clamav_db:

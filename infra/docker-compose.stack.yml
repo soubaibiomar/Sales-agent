@@ -36,6 +36,10 @@ x-app-env: &app-env
   CARRIER_WEBHOOK_SECRET: ${CARRIER_WEBHOOK_SECRET:?}
   N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?}
   METRICS_TOKEN: ${METRICS_TOKEN:?}
+  # Control 21: disabled keeps every attachment quarantined. clamd needs `--profile clamav` as well.
+  ATTACHMENT_SCANNER_MODE: ${ATTACHMENT_SCANNER_MODE:-disabled}
+  CLAMD_HOST: ${CLAMD_HOST:-sales-ai-clamav}
+  CLAMD_PORT: ${CLAMD_PORT:-3310}
   # C13 provider modes. The application default for payments is the development simulator, which production refuses
   # at startup, so the stack passes every mode explicitly and falls back to disabled (nothing is sent). sandbox/live
   # also need the matching *_OWNER_ACTIVATED=true and that provider's credentials, which are deliberately not wired

@@ -18,6 +18,8 @@ class NormalizedInboundEvent:
     event_type: str = "MESSAGE"  # MESSAGE, STATUS, CONSENT_STOP, HANDOFF_REQUEST
     attachments: List[Dict[str, Any]] = field(default_factory=list)
     raw_payload: Dict[str, Any] = field(default_factory=dict)
+    # Position in `attachments` -> the bytes this server itself received. Never filled from a sender's claim.
+    attachment_contents: Dict[int, bytes] = field(default_factory=dict)
     timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 class BaseChannelAdapter(ABC):
