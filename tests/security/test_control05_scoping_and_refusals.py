@@ -244,6 +244,22 @@ def test_history_and_refund_queue_follow_the_orders_scope(world, monkeypatch, db
     run(monkeypatch, body, db_role)
 
 
+def test_a_refused_order_history_is_recorded_like_a_refused_order(world, monkeypatch):
+    async def body(client):
+        async def status(who, name, tail):
+            return (await client.get(f"{API}/orders/{world.id('o_' + name)}{tail}", headers=world.headers(who))).status_code
+        for tail in ("", "/history"):
+            assert await status("amina", "amina", tail) == 200  # allowed: leaves no refusal
+            assert await status("amina", "bilal", tail) == 403
+            assert await status("rep_casa", "rabat", tail) == 403
+    run(monkeypatch, body)
+    rows = world.refusals()
+    expected = [(world.id("amina"), "ORDER_NOT_ASSIGNED", "DENIED"), (world.id("rep_casa"), "SITE_MISMATCH", "DENIED")]
+    for route in ("/{order_id}", "/{order_id}/history"):
+        assert [(r["actor"], r["reason"], r["status"]) for r in rows if r["route"].endswith(route)] == expected, route
+    assert len(rows) == 4 and world.chain() == (4, True, None)
+
+
 def test_the_database_limits_queries_that_forget_the_scope(world, monkeypatch):
     """A route that queries without any scope, as a future endpoint, report or AI tool might."""
     probe = FastAPI()
