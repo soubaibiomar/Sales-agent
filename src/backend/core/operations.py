@@ -149,6 +149,22 @@ AUTHZ_REFUSALS = Counter(
     "salesai_authz_refusals_total", "403 answers by audit outcome (recorded, throttled, failed, unattributed)",
     ["outcome"], registry=REGISTRY,
 )
+# Refusals and failures an attack produces. Labels are fixed words: never a tenant, user, e-mail or address.
+CROSS_TENANT_REASONS = ("TENANT_MISMATCH", "TENANT_SWITCH_DENIED", "CHANNEL_TENANT_MISMATCH")
+CROSS_TENANT_REFUSALS = Counter(
+    "salesai_cross_tenant_refusals_total", "403 answers to a caller that claimed or targeted another tenant",
+    ["reason"], registry=REGISTRY,
+)
+LOGIN_FAILURE_REASONS = ("invalid_credentials", "lockout", "account_locked", "invalid_mfa_code")
+LOGIN_FAILURES = Counter(
+    "salesai_login_failures_total", "Failed sign-ins (lockout: the failure that locked the account; account_locked: tried while locked)",
+    ["reason"], registry=REGISTRY,
+)
+# Start every series at 0: increase() cannot see the first event of a series that appears with it.
+for _reason in CROSS_TENANT_REASONS:
+    CROSS_TENANT_REFUSALS.labels(_reason)
+for _reason in LOGIN_FAILURE_REASONS:
+    LOGIN_FAILURES.labels(_reason)
 READY = Gauge("salesai_ready", "1 when /ready answers 200 (every required dependency is up)", registry=REGISTRY)
 # A counter, because a 3 s Redis stall (C14 soak) falls between two scrapes of the dependency gauges.
 RATE_LIMIT_REDIS_ERRORS = Counter(

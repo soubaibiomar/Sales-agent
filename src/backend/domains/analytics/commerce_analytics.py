@@ -6,7 +6,7 @@ Calculates order statuses, payment reconciliation, stockout risks, fulfillment S
 from datetime import datetime, timezone
 from typing import Dict, Any, List
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, or_
 
 from src.backend.domains.orders.statuses import FULFILLED_ORDER_STATUSES
 from src.backend.models.entities import (
@@ -159,10 +159,12 @@ class CommerceAnalyticsService:
             select(func.count(ReturnAuthorization.id)).where(ReturnAuthorization.tenant_id == self.tenant_id)
         )).scalar() or 0
 
-        # Total completed orders
+        # Total completed orders. A returned order that was then refunded in full is REFUNDED, but it was
+        # still delivered: without it the rate would drop as soon as the customer gets the money back.
         orders_count = (await self.session.execute(
             select(func.count(SalesOrder.id)).where(
-                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(FULFILLED_ORDER_STATUSES))
+                and_(SalesOrder.tenant_id == self.tenant_id, or_(SalesOrder.status.in_(FULFILLED_ORDER_STATUSES),
+                                                                 SalesOrder.fulfillment_status == "FULFILLED"))
             )
         )).scalar() or 0
 

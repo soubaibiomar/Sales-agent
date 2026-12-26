@@ -27,7 +27,7 @@ from src.backend.sales_intel.dialogue_state import (
 from src.backend.sales_intel.methodology import PLAYBOOKS
 from src.backend.sales_intel.qualification import ProspectQualificationEngine
 from src.backend.voice.security import (
-    PromptInjectionDetectedError, VoicePIIRedactor, VoicePromptInjectionGuard,
+    VoicePIIRedactor, VoicePromptInjectionGuard,
 )
 
 YES = re.compile(r"\b(oui|yes|d'accord|ok|okay|volontiers|allez-y|go ahead|wakha|iyeh|ah)\b|واخا|نعم|إيه", re.IGNORECASE)
@@ -150,9 +150,7 @@ def _match_need(catalog, need: str) -> Optional[Dict[str, Any]]:
 
 async def process_sales_turn(agent, session_id: str, user_utterance: str, is_caller_verified: bool,
                              language: str = "fr-FR", caller_id: Optional[str] = None) -> Dict[str, Any]:
-    is_safe, violation = VoicePromptInjectionGuard.inspect_transcript(user_utterance)
-    if not is_safe:
-        raise PromptInjectionDetectedError(f"Security Alert: {violation}")
+    VoicePromptInjectionGuard.refuse_injection(user_utterance, "customer_voice")
     if agent.supervisor.is_human_owned(session_id):
         return await agent._process_turn_core(session_id, user_utterance, is_caller_verified, language, caller_id)
 

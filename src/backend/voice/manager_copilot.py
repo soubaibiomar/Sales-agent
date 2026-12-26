@@ -28,7 +28,6 @@ from src.backend.voice.security import (
     VoicePIIRedactor,
     VoicePromptInjectionGuard,
     ManagerPrivilegedActionGuard,
-    PromptInjectionDetectedError
 )
 
 logger = logging.getLogger("SalesAI.ManagerVoiceCopilot")
@@ -77,9 +76,7 @@ class ManagerVoiceCopilot:
         Distinguishes safe telemetry queries from high-risk mutations.
         """
         # 1. Inspect prompt injection in manager speech
-        is_safe, violation = VoicePromptInjectionGuard.inspect_transcript(command_text)
-        if not is_safe:
-            raise PromptInjectionDetectedError(f"Security Alert: {violation}")
+        VoicePromptInjectionGuard.refuse_injection(command_text, "manager_copilot")
 
         cmd_lower = command_text.lower().strip()
         redacted_cmd = VoicePIIRedactor.redact_transcript(command_text)

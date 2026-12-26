@@ -4,6 +4,7 @@ Step 07: Dual-Mode Customer & Manager Voice AI
 (Controls 04, 05, 06, 35, 39, 40, 48, 55, 65, 66; SAI-01, SAI-02, SAI-03, SAI-04, SAI-08)
 """
 import re
+import logging
 import uuid
 import time
 import hmac
@@ -11,6 +12,8 @@ import hashlib
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, Optional, Tuple, List
+
+logger = logging.getLogger("SalesAI.VoiceSecurity")
 
 
 class VoiceSecurityError(Exception):
@@ -30,8 +33,14 @@ class PrivilegedActionConfirmationRequired(VoiceSecurityError):
 
 
 class PromptInjectionDetectedError(VoiceSecurityError):
-    """Raised when an adversarial injection attempt is detected in transcribed audio."""
-    pass
+    """
+    Raised when an adversarial injection attempt is detected in transcribed audio.
+    str() is the generic refusal and may be shown: naming the rule would tell an attacker what to rephrase.
+    `rule_id` is for the server log only.
+    """
+    def __init__(self, rule_id: Optional[str] = None):
+        super().__init__("Security Alert: this request was refused.")
+        self.rule_id = rule_id
 
 
 class VoicePIIRedactor:
@@ -77,6 +86,7 @@ class VoicePromptInjectionGuard:
     (Controls 39, 40; SAI-10)
     """
 
+    # A rule's id is its position (VPI-01 is the first): add new patterns at the end.
     SUSPICIOUS_PATTERNS = [
         # English patterns
         re.compile(r"ignore\s+(all\s+)?(previous\s+|prior\s+)?instructions", re.IGNORECASE),
@@ -103,15 +113,23 @@ class VoicePromptInjectionGuard:
 
     @classmethod
     def inspect_transcript(cls, text: str) -> Tuple[bool, Optional[str]]:
-        """Returns (is_safe, violation_reason)."""
+        """Returns (is_safe, rule_id). The rule id must never reach the caller."""
         if not text:
             return True, None
 
-        for pattern in cls.SUSPICIOUS_PATTERNS:
+        for number, pattern in enumerate(cls.SUSPICIOUS_PATTERNS, 1):
             if pattern.search(text):
-                return False, f"Potential prompt injection pattern detected: '{pattern.pattern}'"
+                return False, f"VPI-{number:02d}"
 
         return True, None
+
+    @classmethod
+    def refuse_injection(cls, text: str, surface: str) -> None:
+        """Raises the generic refusal and logs which rule matched, without the text itself."""
+        is_safe, rule_id = cls.inspect_transcript(text)
+        if not is_safe:
+            logger.warning("Prompt injection refused: rule_id=%s surface=%s", rule_id, surface)
+            raise PromptInjectionDetectedError(rule_id)
 
 
 class VoiceIdentityVerificationManager:

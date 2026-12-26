@@ -159,6 +159,33 @@ groups:
         annotations:
           summary: "PostgreSQL archive_command is failing: WAL piles up on the database disk"
 
+  # What to do: docs/runbooks/incident-response.md. The counters carry a reason, never a tenant, user or address.
+  - name: sales-ai-security
+    rules:
+      # One is enough: normal use never claims another tenant. Who did it is in audit_logs (AUTHZ_REFUSED).
+      - alert: CrossTenantAttempt
+        expr: sum(increase(salesai_cross_tenant_refusals_total[10m])) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "A caller tried to reach another tenant and was refused"
+          runbook: "docs/runbooks/incident-response.md"
+      # The per-address limit stops one address after 100 failures in 5 minutes: 20 is reached well before it.
+      - alert: LoginFailuresBurst
+        expr: sum(increase(salesai_login_failures_total[5m])) > 20
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanize }} failed sign-ins in 5 minutes (limit 20): password guessing or spraying"
+          runbook: "docs/runbooks/incident-response.md"
+      - alert: LoginLockouts
+        expr: sum(increase(salesai_login_failures_total{reason="lockout"}[15m])) > 2
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} accounts locked in 15 minutes after repeated wrong passwords"
+          runbook: "docs/runbooks/incident-response.md"
+
   - name: sales-ai-voice
     rules:
       - alert: VoiceTurnTimeouts

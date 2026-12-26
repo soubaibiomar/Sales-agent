@@ -14,7 +14,6 @@ from src.backend.voice.security import (
     VoicePIIRedactor,
     VoicePromptInjectionGuard,
     CallerUnverifiedError,
-    PromptInjectionDetectedError
 )
 from src.backend.domains.catalog.service import CatalogService
 from src.backend.domains.inventory.service import InventoryService
@@ -140,9 +139,7 @@ class CustomerVoiceAgent:
         and returns structured response with tool provenance.
         """
         # 1. Inspect for prompt injection in transcribed speech
-        is_safe, violation = VoicePromptInjectionGuard.inspect_transcript(user_utterance)
-        if not is_safe:
-            raise PromptInjectionDetectedError(f"Security Alert: {violation}")
+        VoicePromptInjectionGuard.refuse_injection(user_utterance, "customer_voice")
 
         # 2. Redact PII in user utterance for transcript storage
         redacted_user_utterance = VoicePIIRedactor.redact_transcript(user_utterance)

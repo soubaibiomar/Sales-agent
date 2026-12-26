@@ -3,7 +3,7 @@
 | File | Content |
 | --- | --- |
 | `prometheus.yml` | scrape configuration (the API's `/metrics` with the operator token) |
-| `alerts.yml` | 22 alert rules |
+| `alerts.yml` | 25 alert rules |
 | `alerts_test.yml` | promtool tests: one firing and one quiet case per rule |
 | `grafana/` | provisioned data source and the "Selia operations" dashboard |
 
@@ -24,6 +24,8 @@
 | | `OperationalMetricsBlind` | the gauges above could not be refreshed: their values are old |
 | Backups | `BackupStale` | last good logical backup older than 26 h, or none recorded |
 | | `BaseBackupStale`, `WalShippingStale`, `WalArchiveFailing` | only when WAL archiving is on |
+| Security | `CrossTenantAttempt` | any refused request that claimed or targeted another tenant in the last 10 min |
+| | `LoginFailuresBurst`, `LoginLockouts` | more than 20 failed sign-ins in 5 min; more than 2 accounts locked in 15 min |
 | Voice | `VoiceTurnTimeouts` | more than 2 caller turns cut off in 10 min |
 
 `RedisStall` uses a counter because the 3 s stall seen in the C14 soak falls between two scrapes of the up/down gauge.

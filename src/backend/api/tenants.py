@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session, bind_tenant_context, resolve_login_tenants
+from src.backend.core.refusal_audit import AccessRefused
 from src.backend.core.step_up import consume_totp
 from src.backend.core.security import SecurityService
 from src.backend.core.policy_service import policy_service
@@ -120,10 +121,9 @@ async def switch_tenant(
     """
     import uuid
     target_tenant_id = req.target_tenant_id
-    denied = HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail={"error": "Cross-tenant access denied: You do not have an active membership in the target tenant.",
-                "correlation_id": context.correlation_id})
+    denied = AccessRefused(
+        "TENANT_SWITCH_DENIED", "Cross-tenant access denied: You do not have an active membership in the target tenant.",
+        correlation_id=context.correlation_id, claimed_tenant=target_tenant_id)
     is_super_admin = policy_service.check_permission(context.roles, "*")
 
     if not is_super_admin and target_tenant_id not in await resolve_login_tenants(db, context.email, target_tenant_id):

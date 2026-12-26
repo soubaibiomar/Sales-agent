@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.config import settings
+from src.backend.core.operations import LOGIN_FAILURES
 from src.backend.core.step_up import consume_totp
 from src.backend.core.security import SecurityService
 from src.backend.core.database import (
@@ -55,6 +56,7 @@ async def login(
 
     if not user or not user.is_active:
         SecurityService.verify_dummy_password(req.password)
+        LOGIN_FAILURES.labels("invalid_credentials").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"error": "Invalid email or password", "correlation_id": correlation_id}
@@ -64,6 +66,7 @@ async def login(
     if user.locked_until:
         locked_time = user.locked_until if user.locked_until.tzinfo else user.locked_until.replace(tzinfo=timezone.utc)
         if locked_time > datetime.now(timezone.utc):
+            LOGIN_FAILURES.labels("account_locked").inc()
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": "Account is temporarily locked due to multiple failed login attempts.", "correlation_id": correlation_id}
@@ -72,8 +75,10 @@ async def login(
     # Verify password
     if not SecurityService.verify_password(req.password, user.hashed_password):
         user.failed_login_attempts += 1
-        if user.failed_login_attempts >= 5:
+        locks = user.failed_login_attempts >= 5
+        if locks:
             user.locked_until = datetime.now(timezone.utc) + timedelta(minutes=15)
+        LOGIN_FAILURES.labels("lockout" if locks else "invalid_credentials").inc()
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -233,6 +238,7 @@ async def verify_mfa(
     # Replay-safe: the code's time step is consumed, so a captured code cannot be reused.
     valid = await consume_totp(db, user, req.mfa_code)
     if not valid:
+        LOGIN_FAILURES.labels("invalid_mfa_code").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"error": "Invalid 6-digit MFA code", "correlation_id": correlation_id}

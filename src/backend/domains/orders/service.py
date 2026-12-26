@@ -17,14 +17,14 @@ def get_quote_lock(key: str) -> asyncio.Lock:
     if key not in _quote_locks:
         _quote_locks[key] = asyncio.Lock()
     return _quote_locks[key]
-from sqlalchemy import select, and_, or_
+from sqlalchemy import func, select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.backend.core.access_scope import AccessScope, TENANT_WIDE
 from src.backend.core.database import access_limits_lifted, current_access_limits_ctx
 from src.backend.models.entities import (
-    SalesOrder, OrderItem, Quote, QuoteItem, StockReservation, AuditEvent
+    SalesOrder, OrderItem, Quote, QuoteItem, Shipment, ShipmentItem, StockReservation, AuditEvent
 )
 from src.backend.domains.pricing.money import Money, calculate_tax, calculate_discount
 from src.backend.domains.pricing.service import PricingService
@@ -70,6 +70,7 @@ VALID_ORDER_TRANSITIONS: Dict[str, List[str]] = {
     "CANCELLED": [],
     "REFUNDED": []
 }
+PAYABLE_ORDER_STATUSES = tuple(s for s, following in VALID_ORDER_TRANSITIONS.items() if "PAID" in following)
 
 
 class OrderService:
@@ -477,11 +478,8 @@ class OrderService:
         transaction_id: str,
         user_id: Optional[str] = None
     ) -> SalesOrder:
-        stmt = select(SalesOrder).where(
-            and_(SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id)
-        ).options(selectinload(SalesOrder.items)).with_for_update()
-        res = await self.db.execute(stmt)
-        order = res.scalar_one_or_none()
+        """Only an order waiting for payment becomes PAID. An order that is already PAID is returned unchanged."""
+        order = await self._lock_order(tenant_id, order_id)
         if not order:
             raise OrderNotFoundError("Order not found")
 
@@ -489,6 +487,11 @@ class OrderService:
             raise OptimisticLockError(
                 f"Order version conflict: current={order.version}, expected={expected_version}"
             )
+
+        if order.status == "PAID":
+            return order
+        if order.status not in PAYABLE_ORDER_STATUSES:
+            raise InvalidOrderStateTransitionError(f"Cannot mark order as paid from status {order.status}")
 
         order.status = "PAID"
         order.payment_status = "PAID"
@@ -524,7 +527,39 @@ class OrderService:
         )
         self.db.add(audit)
         await self.db.flush()
+        await self.fulfill_if_delivered(tenant_id, order_id, user_id)  # goods can arrive before the payment does
         return order
+
+    async def fulfill_if_delivered(self, tenant_id: str, order_id: str, user_id: Optional[str] = None) -> bool:
+        """
+        Moves a paid order to FULFILLED once every ordered unit is in a DELIVERED shipment. An unpaid, cancelled
+        or refunded order keeps its status: the delivery happened, but it does not settle the order.
+        """
+        # Lock before counting: of two last parcels delivered at once, the second must see the first.
+        order = await self._lock_order(tenant_id, order_id)
+        if order is None or "FULFILLED" not in VALID_ORDER_TRANSITIONS.get(order.status, []):
+            return False
+        delivered = dict((await self.db.execute(
+            select(ShipmentItem.order_item_id, func.sum(ShipmentItem.quantity))
+            .join(Shipment, Shipment.id == ShipmentItem.shipment_id)
+            .where(Shipment.tenant_id == tenant_id, Shipment.order_id == order_id, Shipment.status == "DELIVERED")
+            .group_by(ShipmentItem.order_item_id))).tuples().all())
+        if not order.items or any(delivered.get(item.id, 0) < item.quantity for item in order.items):
+            return False
+        order.fulfillment_status = "FULFILLED"
+        for item in order.items:
+            item.fulfillment_status = "FULFILLED"
+        await self.transition_order_status(tenant_id, order_id, "FULFILLED", order.version,
+                                           reason="Livraison complète confirmée", user_id=user_id)
+        return True
+
+    async def _lock_order(self, tenant_id: str, order_id: str) -> Optional[SalesOrder]:
+        """The committed row, locked: a copy already loaded in this session could hide a cancellation."""
+        await self.db.flush()  # re-reading the row would drop changes this session has not written yet
+        return (await self.db.execute(select(SalesOrder).where(
+            and_(SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id)
+        ).options(selectinload(SalesOrder.items)).with_for_update()
+            .execution_options(populate_existing=True))).scalar_one_or_none()
 
     async def get_order_by_id(self, tenant_id: str, order_id: str,
                               scope: AccessScope = TENANT_WIDE) -> Optional[SalesOrder]:

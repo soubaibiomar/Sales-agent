@@ -25,13 +25,15 @@
 > form: `evidence/commercial/c16_final_qualification/incident_drill.json`. The drills ran on the staging stack; the commands
 > use the local production container names.
 
-**Nobody is alerted automatically.** There is no alert for login attacks or cross-tenant attempts, and no alert receiver.
-Someone has to look: `docker logs selia-prod-api`, the `audit_logs` table and Prometheus. Refused requests of a known user,
+**Nobody is notified automatically.** The alerts `CrossTenantAttempt`, `LoginFailuresBurst` and `LoginLockouts` fire in
+Prometheus and Grafana, but no receiver is configured: the owner has to choose one (`infra/observability/README.md`). Until
+then someone has to look: `docker logs selia-prod-api`, the `audit_logs` table and Prometheus. Refused requests of a known user,
 cross-tenant attempts included, are in `audit_logs` with event type `AUTHZ_REFUSED` *(SQL)*:
 ```sql
 SELECT timestamp, tenant_id, actor_id, action, resource_id FROM audit_logs WHERE event_type = 'AUTHZ_REFUSED' ORDER BY timestamp DESC LIMIT 50;
 ```
 A refusal without a known user (failed login, unsigned webhook) is only in the API log and in `salesai_authz_refusals_total`.
+Failed sign-ins are counted by reason in `salesai_login_failures_total`, without the account or the address.
 
 Commands marked *(SQL)* run with `docker exec -i selia-prod-postgres psql -U postgres -d sales_ai_db`.
 
@@ -64,7 +66,7 @@ Commands marked *(SQL)* run with `docker exec -i selia-prod-postgres psql -U pos
 
 ### Threat 2: Adversarial Prompt Injection or Jailbreak Attempt (Tampering / Spoofing)
 1. **Take the conversation over by hand** in the inbox. The platform refuses known injection phrases, but it does not silence
-   the conversation by itself.
+   the conversation by itself. The caller only gets a generic refusal; the rule that matched is in the API log as `rule_id=`.
 2. **Confirm that nothing was changed** *(SQL)*: compare `sales_orders`, `quotes` and `refund_requests` created during the
    conversation with what a person approved.
 3. **Keep the transcript** and add the wording to the adversarial tests.

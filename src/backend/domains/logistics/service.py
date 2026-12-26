@@ -18,6 +18,7 @@ from src.backend.models.entities import (
     Shipment, ShipmentItem, ShipmentTrackingEvent, DeliveryProof,
     SalesOrder, OrderItem, Warehouse, StockMovement, InventoryItem, AuditEvent
 )
+from src.backend.domains.orders.service import OrderService
 from src.backend.integrations.carriers.base import (
     CarrierAdapter, CarrierRateQuote, CarrierTrackingEvent
 )
@@ -350,9 +351,11 @@ class LogisticsService:
         if not shipment:
             raise ShipmentNotFoundError(f"Shipment with tracking number '{tracking_number}' not found.")
 
+        delivered = False
         for ev in events:
             # Check monotonic invariant
-            self._apply_monotonic_status(shipment, ev.status)
+            applied = self._apply_monotonic_status(shipment, ev.status)
+            delivered = delivered or (applied and ev.status == "DELIVERED")
 
             tracking_ev = ShipmentTrackingEvent(
                 id=str(uuid.uuid4()),
@@ -368,6 +371,8 @@ class LogisticsService:
             saved_events.append(tracking_ev)
 
         await self.db.flush()
+        if delivered:
+            await OrderService(self.db).fulfill_if_delivered(tenant_id, shipment.order_id)
         return saved_events
 
     def _apply_monotonic_status(self, shipment: Shipment, new_status: str) -> bool:
@@ -399,7 +404,8 @@ class LogisticsService:
         recipient_name: str,
         signature_image_url: Optional[str] = None,
         photo_url: Optional[str] = None,
-        location_coordinates: Optional[str] = None
+        location_coordinates: Optional[str] = None,
+        user_id: Optional[str] = None
     ) -> DeliveryProof:
         shipment = await self.get_shipment(tenant_id, shipment_id)
 
@@ -425,7 +431,7 @@ class LogisticsService:
         self.db.add(proof)
 
         # Transition status to DELIVERED monotonically
-        self._apply_monotonic_status(shipment, "DELIVERED")
+        delivered = self._apply_monotonic_status(shipment, "DELIVERED")
         self._record_tracking_event(
             shipment,
             "DELIVERED",
@@ -433,6 +439,8 @@ class LogisticsService:
             f"Delivered and signed by {recipient_name}"
         )
         await self.db.flush()
+        if delivered:
+            await OrderService(self.db).fulfill_if_delivered(tenant_id, shipment.order_id, user_id)
         return proof
 
     # -------------------------------------------------------------------------
