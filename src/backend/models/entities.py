@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, List
 from sqlalchemy import (
-    CheckConstraint, Column, String, Boolean, DateTime, ForeignKey, Integer, BigInteger, Numeric, Text, Table, UniqueConstraint, JSON, Float, Date
+    CheckConstraint, Column, String, Boolean, DateTime, ForeignKey, Index, Integer, BigInteger, Numeric, Text, Table, UniqueConstraint, JSON, Float, Date, text
 )
 from sqlalchemy.orm import declarative_base, relationship, synonym
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
@@ -761,7 +761,12 @@ class SalesOrder(Base):
     support_tickets = relationship("SupportTicket", back_populates="order")
     warranty_claims = relationship("WarrantyClaim", back_populates="order")
     return_authorizations = relationship("ReturnAuthorization", back_populates="order")
-    __table_args__ = (UniqueConstraint("tenant_id", "order_number", name="uq_tenant_order_number"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "order_number", name="uq_tenant_order_number"),
+        # migration 034: one order per request, whatever arrives at the same time
+        Index("uq_sales_orders_tenant_idempotency", "tenant_id", "idempotency_key", unique=True,
+              postgresql_where=text("idempotency_key IS NOT NULL")),
+    )
 
 
 class OrderItem(Base):

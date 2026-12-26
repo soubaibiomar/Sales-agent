@@ -34,6 +34,10 @@ class InsufficientStockError(InventoryError):
     pass
 
 
+class UnknownSkuError(InventoryError):
+    """The tenant stocks no product with this SKU."""
+
+
 class ReservationNotFoundError(InventoryError):
     pass
 
@@ -213,7 +217,7 @@ class InventoryService:
             item = res.scalar_one_or_none()
 
             if not item:
-                raise InventoryError(f"No inventory record found for SKU {sku}")
+                raise UnknownSkuError(f"No inventory record found for SKU {sku}")
 
             # Compute Available-to-Promise: on_hand - reserved - allocated
             atp = item.on_hand_quantity - item.reserved_quantity - item.allocated_quantity

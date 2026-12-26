@@ -27,7 +27,7 @@ from src.backend.sales_intel.dialogue_state import (
 from src.backend.sales_intel.methodology import PLAYBOOKS
 from src.backend.sales_intel.qualification import ProspectQualificationEngine
 from src.backend.voice.security import (
-    PromptInjectionDetectedError, VoicePIIRedactor, VoicePromptInjectionGuard,
+    VoicePIIRedactor, VoicePromptInjectionGuard,
 )
 
 YES = re.compile(r"\b(oui|yes|d'accord|ok|okay|volontiers|allez-y|go ahead|wakha|iyeh|ah)\b|واخا|نعم|إيه", re.IGNORECASE)
@@ -92,7 +92,7 @@ async def _load_state(agent, session_id: str) -> Tuple[Dict[str, Any], Any]:
     # barge-in retry) cannot overwrite the other's dialogue state (verified on PostgreSQL; no-op on SQLite).
     row = (await agent.db.execute(select(VoiceSession).where(and_(
         VoiceSession.tenant_id == agent.tenant_id, VoiceSession.session_id == session_id))
-        .with_for_update())).scalar_one_or_none()
+        .with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
     stored = (row.metadata_json or {}).get("sales_state") if row is not None else _MEMORY_STATES.get((agent.tenant_id, session_id))
     if stored and stored.get("tenant_id") == agent.tenant_id and stored.get("session_id") == session_id:
         return stored, row
@@ -148,11 +148,23 @@ def _match_need(catalog, need: str) -> Optional[Dict[str, Any]]:
     return best
 
 
+class _TurnOvertaken(Exception):
+    """Another turn of the same call was saved while this one waited for the model."""
+
+
 async def process_sales_turn(agent, session_id: str, user_utterance: str, is_caller_verified: bool,
                              language: str = "fr-FR", caller_id: Optional[str] = None) -> Dict[str, Any]:
-    is_safe, violation = VoicePromptInjectionGuard.inspect_transcript(user_utterance)
-    if not is_safe:
-        raise PromptInjectionDetectedError(f"Security Alert: {violation}")
+    agent._model_reply = None
+    try:
+        return await _sales_turn(agent, session_id, user_utterance, is_caller_verified, language, caller_id)
+    except _TurnOvertaken:
+        # Redone on the state the other turn left, with the reply in hand: the row stays locked, so once is enough.
+        return await _sales_turn(agent, session_id, user_utterance, is_caller_verified, language, caller_id)
+
+
+async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_verified: bool,
+                      language: str, caller_id: Optional[str]) -> Dict[str, Any]:
+    VoicePromptInjectionGuard.refuse_injection(user_utterance, "customer_voice")
     if agent.supervisor.is_human_owned(session_id):
         return await agent._process_turn_core(session_id, user_utterance, is_caller_verified, language, caller_id)
 
@@ -161,6 +173,8 @@ async def process_sales_turn(agent, session_id: str, user_utterance: str, is_cal
     catalog = await _catalog(agent)
     t_catalog = time.perf_counter()
     state, row = await _load_state(agent, session_id)
+    loaded_turn = state["turn"]
+    agent._released = False
     await _apply_tenant_playbook(agent, state)
     t_load = time.perf_counter()
     tracker = DialogueStateTracker(catalog)
@@ -216,6 +230,11 @@ async def process_sales_turn(agent, session_id: str, user_utterance: str, is_cal
         finally:
             agent._turn_guidance = ""
             agent._sales_ctx = None
+        if agent._released and row is not None:
+            # The row lock ended while the model wrote the reply: take it again and check nobody saved a turn.
+            latest, row = await _load_state(agent, session_id)
+            if latest["turn"] != loaded_turn:
+                raise _TurnOvertaken()
         if decision.question_slot:
             state["asked"][decision.question_slot] = state["turn"]
         if result.get("semantic_extraction") is not None:

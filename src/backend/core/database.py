@@ -34,8 +34,8 @@ def create_engine_instance(url: Optional[str] = None) -> AsyncEngine:
     }
     # Only pass pool sizing for non-sqlite
     if "sqlite" not in db_url:
-        engine_kwargs["pool_size"] = 10
-        engine_kwargs["max_overflow"] = 20
+        engine_kwargs["pool_size"] = settings.database_pool_size
+        engine_kwargs["max_overflow"] = settings.database_max_overflow
 
     eng = create_async_engine(db_url, **engine_kwargs)
 
@@ -139,6 +139,33 @@ async def bind_tenant_context(session: AsyncSession, tenant_id: str) -> None:
             text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
             {"tenant_id": str(tenant_id)}
         )
+
+
+def bind_tenant_per_transaction(session: AsyncSession, tenant_id: str) -> None:
+    """
+    For long-lived sessions (voice streams): the tenant is bound when a transaction begins, not now, so the
+    session holds no pooled connection between transactions and `release_connection` can give it back.
+    Same rule as bind_tenant_context: only a tenant established server-side.
+    """
+    current_tenant_id_ctx.set(tenant_id)
+    session.info["releases_connection"] = True
+    if _dialect_name(session) == "postgresql":
+        @event.listens_for(session.sync_session, "after_begin")
+        def _bind_tenant(_sess, _transaction, connection):
+            connection.execute(text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+                               {"tenant_id": str(tenant_id)})
+
+
+async def release_connection(session: AsyncSession) -> bool:
+    """
+    Commits and gives the connection back before a slow step (speech recognition, model, speech synthesis, waiting
+    for the client). Only for sessions set up by bind_tenant_per_transaction; for any other one it does nothing,
+    because its caller owns the transaction. Row locks end here: re-read what must not have changed.
+    """
+    if not session.info.get("releases_connection"):
+        return False
+    await session.commit()
+    return True
 
 
 def _access_limit_params(limits: Tuple[Optional[str], Optional[str]]) -> dict:

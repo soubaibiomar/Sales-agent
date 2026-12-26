@@ -25,6 +25,9 @@ x-app-env: &app-env
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
   MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?}
   VOICE_SESSION_SECRET: ${VOICE_SESSION_SECRET:?}
+  VOICE_WS_IDLE_TIMEOUT_SECONDS: ${VOICE_WS_IDLE_TIMEOUT_SECONDS:-180}
+  VOICE_WS_MAX_PER_USER: ${VOICE_WS_MAX_PER_USER:-5}
+  VOICE_WS_MAX_PER_TENANT: ${VOICE_WS_MAX_PER_TENANT:-50}
   QUOTE_LINK_SECRET: ${QUOTE_LINK_SECRET:?}
   INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY:?}
   WHATSAPP_WEBHOOK_SECRET: ${WHATSAPP_WEBHOOK_SECRET:?}
@@ -93,7 +96,11 @@ services:
   sales-ai-worker:
     image: ${APP_IMAGE:-sales-ai-platform:local}
     command: ["python", "-m", "src.backend.worker"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # The worker handles one tenant after the other. API 10 + 10 and worker 2 + 3 = 25, the DatabaseConnectionsHigh limit.
+      DATABASE_POOL_SIZE: "2"
+      DATABASE_MAX_OVERFLOW: "3"
     healthcheck: { disable: true }
     depends_on:
       sales-ai-migrate: { condition: service_completed_successfully }

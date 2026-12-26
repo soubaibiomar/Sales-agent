@@ -12,11 +12,11 @@ from src.backend.core.access_scope import order_hidden_or_missing, require_order
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.domains.orders.service import (
     OrderService, OrderError, OptimisticLockError,
-    InvalidOrderStateTransitionError, QuoteNotAcceptableError, OrderNotFoundError, OrderOutOfScopeError
+    IdempotencyConflictError, InvalidOrderStateTransitionError, QuoteNotAcceptableError, OrderNotFoundError, OrderOutOfScopeError
 )
 from src.backend.core.refusal_audit import AccessRefused
 from src.backend.domains.orders.history import get_order_status_history
-from src.backend.domains.inventory.service import InsufficientStockError
+from src.backend.domains.inventory.service import InsufficientStockError, InventoryError, UnknownSkuError
 from src.backend.schemas.orders import (
     OrderCreateRequest, QuoteAcceptOrderRequest, OrderResponse,
     OrderItemResponse, OrderCancelRequest, OrderStatusHistoryResponse
@@ -102,9 +102,11 @@ async def create_order(
             site_id=site_id
         )
         return map_order_to_response(order)
-    except InsufficientStockError as e:
+    except (InsufficientStockError, IdempotencyConflictError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-    except OrderError as e:
+    except UnknownSkuError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except (OrderError, InventoryError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
@@ -129,13 +131,11 @@ async def create_order_from_quote(
         return map_order_to_response(order)
     except OrderOutOfScopeError:
         raise AccessRefused("ORDER_NOT_ASSIGNED", correlation_id=ctx.correlation_id)
-    except OptimisticLockError as e:
+    except (OptimisticLockError, InsufficientStockError, IdempotencyConflictError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-    except InsufficientStockError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-    except QuoteNotAcceptableError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except OrderError as e:
+    except UnknownSkuError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except (OrderError, InventoryError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 

@@ -14,6 +14,7 @@ sandbox confirm endpoint is refused, and paid state comes ONLY from the signed w
 import hmac
 import hashlib
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
@@ -25,7 +26,9 @@ from src.backend.models.entities import (
     PaymentIntent, PaymentTransaction, RefundRequest, SalesOrder,
     InboundRawEvent, AuditEvent
 )
-from src.backend.domains.orders.service import OrderService
+from src.backend.domains.orders.service import PAYABLE_ORDER_STATUSES, OrderService
+
+logger = logging.getLogger("SalesAI.Payments")
 
 
 def utc_now() -> datetime:
@@ -209,6 +212,13 @@ class PaymentService:
             if existing_tx:
                 return existing_tx
 
+        order_stmt = select(SalesOrder).where(SalesOrder.id == intent.order_id).with_for_update()
+        order_res = await self.db.execute(order_stmt)
+        order = order_res.scalar_one()
+        # Before any capture is written: a caller may turn this refusal into an answer and still commit.
+        if order.status not in PAYABLE_ORDER_STATUSES:
+            raise PaymentError(f"Cannot confirm payment for order in status {order.status}")
+
         # Evaluate sandbox token
         if payment_method_token == "tok_sandbox_fail_card":
             intent.status = "FAILED"
@@ -249,10 +259,6 @@ class PaymentService:
         self.db.add(tx)
 
         # Transition order to PAID and commit stock holds
-        order_stmt = select(SalesOrder).where(SalesOrder.id == intent.order_id).with_for_update()
-        order_res = await self.db.execute(order_stmt)
-        order = order_res.scalar_one()
-
         await self.order_service.mark_order_paid(
             tenant_id=tenant_id,
             order_id=order.id,
@@ -371,12 +377,15 @@ class PaymentService:
                 order_res = await self.db.execute(order_stmt)
                 order = order_res.scalar_one()
 
-                await self.order_service.mark_order_paid(
-                    tenant_id=tenant_id,
-                    order_id=order.id,
-                    expected_version=order.version,
-                    transaction_id=provider_tx_id
-                )
+                if order.status in PAYABLE_ORDER_STATUSES:
+                    await self.order_service.mark_order_paid(
+                        tenant_id=tenant_id,
+                        order_id=order.id,
+                        expected_version=order.version,
+                        transaction_id=provider_tx_id
+                    )
+                else:
+                    self._record_capture_to_refund(order, intent, provider_tx_id)
 
         elif event_type == "payment_intent.payment_failed":
             provider_intent_id = (payload.get("provider_intent_id") or data_object.get("id")
@@ -422,6 +431,23 @@ class PaymentService:
 
         await self.db.flush()
         return {"status": "processed", "event_id": event_id, "event_type": event_type}
+
+    def _record_capture_to_refund(self, order: SalesOrder, intent: PaymentIntent, transaction_id: str) -> None:
+        """
+        The provider took money for an order that no longer waits for payment (cancelled meanwhile, or already
+        paid). Refusing the webhook would only lose the record of that money: the capture is kept, the order
+        does not move, and the audit event tells a person to refund it.
+        """
+        if order.payment_status == "UNPAID":
+            order.payment_status = "PAID"  # true, and what the refund flow requires
+            order.version += 1
+        logger.warning("Payment captured for an order in status %s: refund review needed (order_id=%s)",
+                       order.status, order.id)
+        self.db.add(AuditEvent(
+            id=str(uuid.uuid4()), tenant_id=order.tenant_id, event_type="PAYMENT_CAPTURED_ORDER_NOT_PAYABLE",
+            resource_type="SALES_ORDER", resource_id=order.id, action="REFUND_REVIEW", status="PENDING",
+            payload_json=json.dumps({"order_status": order.status, "transaction_id": transaction_id,
+                                     "amount_cents": intent.amount_cents, "currency": intent.currency})))
 
     async def create_refund_request(
         self,

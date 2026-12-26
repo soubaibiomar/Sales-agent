@@ -142,7 +142,8 @@ async def attach_delivery_proof(
             recipient_name=req.recipient_name,
             signature_image_url=req.signature_image_url,
             photo_url=req.photo_url,
-            location_coordinates=req.location_coordinates
+            location_coordinates=req.location_coordinates,
+            user_id=ctx.user_id
         )
     except ShipmentNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

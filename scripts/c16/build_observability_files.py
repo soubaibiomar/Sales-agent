@@ -57,6 +57,15 @@ CASES = {
     "BaseBackupStale": (1800, backup("base", 0), backup("base", 0, archiving=0)),
     "WalShippingStale": (1800, backup("wal", 0), backup("wal", 107700)),
     "WalArchiveFailing": (5, [g("salesai_wal_archive_failing", "1x10")], [g("salesai_wal_archive_failing", "0x10")]),
+    "CrossTenantAttempt": (8, [g("salesai_cross_tenant_refusals_total", "0x5 1x20", reason="TENANT_MISMATCH")],
+                           [g("salesai_cross_tenant_refusals_total", "4x30", reason="TENANT_MISMATCH")]),
+    # 24 failures in 5 minutes over two reasons fire; 10, a busy morning of typing errors, do not
+    "LoginFailuresBurst": (12, [g("salesai_login_failures_total", "0x5 0+4x5 20x20", reason="invalid_credentials"),
+                                g("salesai_login_failures_total", "0x5 0+2x5 10x20", reason="account_locked")],
+                           [g("salesai_login_failures_total", "0+2x60", reason="invalid_credentials")]),
+    "LoginLockouts": (12, [g("salesai_login_failures_total", "0x5 4x30", reason="lockout")],
+                      [g("salesai_login_failures_total", "0x5 1x30", reason="lockout"),
+                       g("salesai_login_failures_total", "0x5 9x30", reason="invalid_credentials")]),
     "VoiceTurnTimeouts": (12, [g("salesai_voice_turn_timeouts_total", "0x3 5x20", channel="audiosocket", stage="handler")],
                           [g("salesai_voice_turn_timeouts_total", "0x3 1x20", channel="audiosocket", stage="handler")]),
 }
@@ -76,6 +85,8 @@ PANELS = [  # title, unit, warning line, width, [(expression, legend)]
     ("Outbox backlog", "short", 200, 8, [("salesai_outbox_backlog", "waiting"), ("salesai_outbox_expired_leases", "expired leases")]),
     ("Dead letters", "short", None, 8, [("salesai_outbox_dead_letters", "total")]),
     ("Database connections", "short", 25, 12, [("salesai_db_connections", "application role")]),
+    ("Failed sign-ins", "short", 20, 12, [("sum by (reason) (increase(salesai_login_failures_total[5m]))", "{{reason}}")]),
+    ("Refused cross-tenant attempts", "short", 1, 12, [("sum by (reason) (increase(salesai_cross_tenant_refusals_total[10m]))", "{{reason}}")]),
     ("Voice turns cut off by the deadline", "short", None, 12, [("sum by (stage) (increase(salesai_voice_turn_timeouts_total[10m]))", "{{stage}}")]),
 ]
 

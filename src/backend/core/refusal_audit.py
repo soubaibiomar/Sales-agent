@@ -35,7 +35,7 @@ from fastapi.exception_handlers import http_exception_handler
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.backend.core.operations import AUTHZ_REFUSALS
+from src.backend.core.operations import AUTHZ_REFUSALS, CROSS_TENANT_REASONS, CROSS_TENANT_REFUSALS
 
 logger = logging.getLogger("SalesAI.Authz")
 
@@ -160,6 +160,8 @@ async def _insert(who: Principal, row: Dict[str, Any]) -> None:
 async def record_refusal(request: Request, exc: StarletteHTTPException) -> str:
     """Writes one refused request to audit_logs. Returns the outcome and never raises."""
     reason, route, outcome = getattr(exc, "reason", "POLICY_DENIED"), "unmatched", "failed"
+    if reason in CROSS_TENANT_REASONS:  # counted here, before the throttle: an attack is what gets throttled
+        CROSS_TENANT_REFUSALS.labels(reason).inc()
     try:
         route = getattr(request.scope.get("route"), "path", None) or route
         who: Optional[Principal] = getattr(request.state, "principal", None)

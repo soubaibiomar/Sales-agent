@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     postgres_db: str = "sales_ai_db"
     postgres_user: str = "postgres"
     postgres_password: str = "postgres_dev_password_change_in_prod"
+    # Connections one process may open (kept open + extra under load). API 20 and worker 5 stay within the 25 that
+    # the DatabaseConnectionsHigh alert allows; docker-compose.stack.yml gives the worker its smaller share.
+    database_pool_size: int = Field(default=10, ge=1)
+    database_max_overflow: int = Field(default=10, ge=0)
 
     # Redis
     # C14: 127.0.0.1, not "localhost": on Windows "localhost" tries ::1 first and Docker publishes Redis on IPv4 only,
@@ -99,6 +103,11 @@ class Settings(BaseSettings):
         min_length=32
     )
     voice_session_token_ttl_seconds: int = 3600
+    # Live voice streams: closed after this long without a message from the client (never during a turn), and
+    # limited per user and per tenant.
+    voice_ws_idle_timeout_seconds: float = Field(default=180.0, gt=0)
+    voice_ws_max_per_user: int = Field(default=5, ge=1)
+    voice_ws_max_per_tenant: int = Field(default=50, ge=1)
 
     # Encrypts integration credentials (channel/payment/carrier webhook secrets) at rest (F-30).
     integration_secret_key: str = Field(default="dev_integration_secret_encryption_key_change_in_prod", min_length=32)

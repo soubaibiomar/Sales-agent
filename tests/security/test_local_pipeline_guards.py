@@ -4,6 +4,7 @@ pipeline found on its first runs.
 """
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,9 +76,47 @@ def test_embeddings_run_on_cpu():
         assert '"num_gpu": 0' in call, rel
 
 
-def test_gitleaks_scans_the_whole_reachable_history():
-    src = read("scripts/local/checks/gitleaks_scan.py")
-    assert "--log-opts=--all" in src and "--redact" in src and '"--network", "none"' in src
+def gitleaks_stage(monkeypatch, tmp_path, scanned, exit_code=0, revisions="--all", in_range=("170", "16")):
+    """Runs stage 8 with a stand-in for docker and git. `scanned`: commits gitleaks says it read, per scan."""
+    monkeypatch.syspath_prepend(str(ROOT / "scripts/local/checks"))
+    import gitleaks_scan
+    commands, scanned = [], iter(scanned)
+
+    def fake_run(cmd, **_kw):
+        code, text = 0, ""
+        if cmd[0] == "git":
+            text = in_range["--merges" in cmd]
+            code = 0 if text else 128
+        elif cmd[1] == "run":
+            commands.append(cmd)
+            code, text = exit_code, f"INF {next(scanned)} commits scanned."
+        return subprocess.CompletedProcess(cmd, code, text, "")
+    monkeypatch.setattr(gitleaks_scan.subprocess, "run", fake_run)
+    monkeypatch.setattr(sys, "argv", ["gitleaks_scan.py", "--out", str(tmp_path / "gitleaks.json"), f"--revisions={revisions}"])
+    return gitleaks_scan.main(), commands
+
+
+def test_gitleaks_scans_regular_and_merge_commits_of_every_ref(monkeypatch, tmp_path):
+    code, (regular, merges) = gitleaks_stage(monkeypatch, tmp_path, ["169", "16"])  # an empty commit is not counted
+    assert code == 0
+    assert "--log-opts=--all --no-merges" in regular
+    assert "--log-opts=--all --merges --diff-merges=first-parent" in merges
+    for cmd in (regular, merges):
+        assert "--redact" in cmd and cmd[cmd.index("--network") + 1] == "none"
+    assert len({cmd[cmd.index("--report-path") + 1] for cmd in (regular, merges)}) == 2
+
+
+def test_gitleaks_stage_fails_when_a_scan_proves_nothing(monkeypatch, tmp_path):
+    for scanned in (["0", "16"], ["169", "0"], ["?", "16"]):
+        assert gitleaks_stage(monkeypatch, tmp_path, scanned)[0] == 1, scanned
+    assert gitleaks_stage(monkeypatch, tmp_path, ["169", "16"], exit_code=3)[0] == 1
+    assert gitleaks_stage(monkeypatch, tmp_path, ["169", "16"], exit_code=1)[0] == 1
+    code, commands = gitleaks_stage(monkeypatch, tmp_path, [], revisions="no-such-ref..HEAD", in_range=("", ""))
+    assert code == 1 and not commands  # git refuses the range: nothing to scan is a failure, not a pass
+    assert gitleaks_stage(monkeypatch, tmp_path, ["169", "0"], in_range=("169", "0"))[0] == 0  # truly no merge there
+
+
+def test_gitleaks_ignores_only_exact_fingerprints():
     ignore = read(".gitleaksignore")
     entries = [l for l in ignore.splitlines() if l.strip() and not l.startswith("#")]
     assert all(re.fullmatch(r"[0-9a-f]{40}:[^:]+:[a-z-]+:\d+", e) for e in entries), "only exact fingerprints"

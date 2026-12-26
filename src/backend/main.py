@@ -215,7 +215,10 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={
             "error": "An internal server error occurred.",
             "correlation_id": correlation_id
-        }
+        },
+        # After an unhandled error uvicorn closes the connection. Say so: otherwise the proxy reuses it for the
+        # next request, which then fails with 502.
+        headers={"Connection": "close"}
     )
 
 # Health & Readiness Probes

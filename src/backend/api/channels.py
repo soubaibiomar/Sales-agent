@@ -91,10 +91,12 @@ async def verify_channel_asset_binding(
     owner_tenant_id, is_active = owner
     if owner_tenant_id != route_tenant_id:
         # Never disclose which tenant owns the asset.
-        raise HTTPException(
+        refusal = HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Cross-tenant injection rejected: asset '{provider_asset_id}' is not registered to this tenant"
         )
+        refusal.reason = "CHANNEL_TENANT_MISMATCH"  # read by refusal_audit
+        raise refusal
     if not is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

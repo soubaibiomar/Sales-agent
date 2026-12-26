@@ -463,6 +463,70 @@ tests:
   - expr: count by (alertname) (ALERTS{alertname="WalArchiveFailing",alertstate="firing"})
     eval_time: 5m
     exp_samples: []
+- name: CrossTenantAttempt fires
+  interval: 1m
+  input_series:
+  - series: salesai_cross_tenant_refusals_total{job="sales-ai-api",instance="api",reason="TENANT_MISMATCH"}
+    values: 0x5 1x20
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="CrossTenantAttempt",alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{alertname="CrossTenantAttempt"}'
+      value: 1
+- name: CrossTenantAttempt stays quiet
+  interval: 1m
+  input_series:
+  - series: salesai_cross_tenant_refusals_total{job="sales-ai-api",instance="api",reason="TENANT_MISMATCH"}
+    values: 4x30
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="CrossTenantAttempt",alertstate="firing"})
+    eval_time: 8m
+    exp_samples: []
+- name: LoginFailuresBurst fires
+  interval: 1m
+  input_series:
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="invalid_credentials"}
+    values: 0x5 0+4x5 20x20
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="account_locked"}
+    values: 0x5 0+2x5 10x20
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="LoginFailuresBurst",alertstate="firing"})
+    eval_time: 12m
+    exp_samples:
+    - labels: '{alertname="LoginFailuresBurst"}'
+      value: 1
+- name: LoginFailuresBurst stays quiet
+  interval: 1m
+  input_series:
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="invalid_credentials"}
+    values: 0+2x60
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="LoginFailuresBurst",alertstate="firing"})
+    eval_time: 12m
+    exp_samples: []
+- name: LoginLockouts fires
+  interval: 1m
+  input_series:
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="lockout"}
+    values: 0x5 4x30
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="LoginLockouts",alertstate="firing"})
+    eval_time: 12m
+    exp_samples:
+    - labels: '{alertname="LoginLockouts"}'
+      value: 1
+- name: LoginLockouts stays quiet
+  interval: 1m
+  input_series:
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="lockout"}
+    values: 0x5 1x30
+  - series: salesai_login_failures_total{job="sales-ai-api",instance="api",reason="invalid_credentials"}
+    values: 0x5 9x30
+  promql_expr_test:
+  - expr: count by (alertname) (ALERTS{alertname="LoginLockouts",alertstate="firing"})
+    eval_time: 12m
+    exp_samples: []
 - name: VoiceTurnTimeouts fires
   interval: 1m
   input_series:

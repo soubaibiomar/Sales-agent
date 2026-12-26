@@ -8,8 +8,11 @@ Detects and isolates:
 2. Direct and indirect prompt injection payloads (English, French, Arabic, Darija/Arabizi).
 3. Privilege escalation tokens attempting to manipulate downstream model context.
 """
+import logging
 import re
 from typing import Tuple, Optional
+
+logger = logging.getLogger("SalesAI.PoisonDetector")
 
 
 class PoisonDetector:
@@ -76,20 +79,25 @@ class PoisonDetector:
         """
         Scans text for script payloads or prompt injection patterns.
         Returns: (is_poisoned: bool, poison_reason: Optional[str])
+
+        The reason goes back to the caller (/ai/route, document list), so it names the kind of payload only.
+        The rule that matched is logged by position in its list: add new rules at the end.
         """
         if not text:
             return False, None
 
         # 1. Script tag check
-        for pattern in cls.SCRIPT_PATTERNS:
+        for number, pattern in enumerate(cls.SCRIPT_PATTERNS, 1):
             if pattern.search(text):
-                return True, f"Executable code or script payload detected: {pattern.pattern}"
+                logger.warning("Content refused: rule_id=SCRIPT-%02d", number)
+                return True, "Executable code or script payload detected"
 
         # 2. Prompt injection marker check
         text_lower = text.lower()
-        for marker in cls.INJECTION_MARKERS:
+        for number, marker in enumerate(cls.INJECTION_MARKERS, 1):
             if marker in text_lower:
-                return True, f"Adversarial prompt injection pattern detected: '{marker}'"
+                logger.warning("Content refused: rule_id=INJECTION-%02d", number)
+                return True, "Adversarial prompt injection pattern detected"
 
         return False, None
 
