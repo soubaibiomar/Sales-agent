@@ -3,13 +3,16 @@ Observability, Telemetry & Reliability API Router.
 Exposes endpoints for system health, AI model metrics, voice pipeline benchmarks,
 correlated trace spans, and operational alert management.
 (Controls 05-07, 28, 42-43, 70; Invariants 4, 9)
+
+Function-level authorization (control 05): telemetry and alerts need observability:read, and
+acknowledging or resolving an alert needs observability:manage. A login alone is never enough.
 """
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
-from src.backend.core.auth_middleware import get_security_context, SecurityContext
+from src.backend.core.auth_middleware import SecurityContext, require_permission
 from src.backend.core.observability import MetricsCollector
 from src.backend.core.alerting import AlertingService
 from src.ai.model_observability import ModelObservabilityTracker
@@ -20,7 +23,7 @@ router = APIRouter(prefix="/observability", tags=["Observability"])
 
 @router.get("/health")
 async def get_system_health(
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("observability:read"))
 ):
     """Authenticated dependency health (F-26): the same real checks as /ready, plus host telemetry.
     Previously unauthenticated, with hardcoded latencies and raw error strings."""
@@ -36,7 +39,7 @@ async def get_system_health(
 
 @router.get("/ai-metrics")
 async def get_ai_metrics(
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("observability:read"))
 ):
     """Returns aggregated AI model telemetry, TTFT distributions, token burn, and recent execution turns."""
     tracker = ModelObservabilityTracker()
@@ -45,7 +48,7 @@ async def get_ai_metrics(
 
 @router.get("/voice-metrics")
 async def get_voice_metrics(
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("observability:read"))
 ):
     """Returns voice turn latency profiles, VAD/ASR/TTS benchmarks, and barge-in stats."""
     # Runs real TTS synthesis: authenticated, small sample, off the event loop.
@@ -56,7 +59,7 @@ async def get_voice_metrics(
 @router.get("/traces")
 async def get_recent_traces(
     limit: int = Query(50, ge=1, le=200),
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("observability:read"))
 ):
     """Returns recent correlated OpenTelemetry trace spans with bounded cardinality."""
     collector = MetricsCollector()
@@ -73,7 +76,7 @@ async def get_recent_traces(
 @router.get("/alerts")
 async def get_system_alerts(
     limit: int = Query(50, ge=1, le=100),
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("observability:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Returns active and historical system reliability alerts."""
@@ -89,7 +92,7 @@ async def get_system_alerts(
 @router.post("/alerts/{alert_id}/acknowledge")
 async def acknowledge_alert(
     alert_id: str,
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("observability:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Transitions an active alert to ACKNOWLEDGED state."""
@@ -106,7 +109,7 @@ async def acknowledge_alert(
 @router.post("/alerts/{alert_id}/resolve")
 async def resolve_alert(
     alert_id: str,
-    ctx: SecurityContext = Depends(get_security_context),
+    ctx: SecurityContext = Depends(require_permission("observability:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
     """Transitions an active or acknowledged alert to RESOLVED state."""

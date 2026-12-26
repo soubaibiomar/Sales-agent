@@ -5,6 +5,7 @@ disclosure enforcement, and caller OTP verification.
 Step 10: Complete Customer Voice AI & Manager Voice AI Copilot
 (Controls 28, 70; SAI-04, SAI-05)
 """
+import pytest
 import uuid
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -25,6 +26,30 @@ class CapturingOtpDelivery:
         self.sent[session_id] = code
 
 
+
+def _ws_test_engine(name: str):
+    """
+    Shared in-memory SQLite for TestClient-driven WebSocket tests.
+
+    The TestClient runs the app on its own event loop in a portal thread. A pooled
+    aiosqlite connection created on another loop (e.g. inside asyncio.run during setup)
+    and reused there makes aiosqlite post results to a closed loop ("Event loop is closed"),
+    so a session close never completes and the portal cannot shut down: on GitHub's runner
+    this hung CI for hours. So: tables are created through a plain sqlite3 connection that
+    stays open for the whole test (it keeps the shared in-memory database alive), and the
+    async engine uses NullPool, so every request opens its connection on its own loop.
+    """
+    import sqlite3
+    from sqlalchemy import create_engine
+    from sqlalchemy.pool import NullPool, StaticPool
+    uri = f"file:memdb_{name}_{uuid.uuid4().hex}?mode=memory&cache=shared"
+    keeper = sqlite3.connect(uri, uri=True, check_same_thread=False)
+    sync_engine = create_engine("sqlite://", creator=lambda: keeper, poolclass=StaticPool)  # never closes the keeper
+    with sync_engine.begin() as conn:
+        Base.metadata.create_all(conn)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{uri}&uri=true", poolclass=NullPool, echo=False)
+    return engine, keeper
+
 def _create_session_via_api(client, tenant_id: str) -> tuple:
     """Voice sessions are created by the authenticated API (never by the socket itself)."""
     from src.backend.core.auth_middleware import get_security_context, SecurityContext
@@ -41,18 +66,10 @@ def _create_session_via_api(client, tenant_id: str) -> tuple:
 
 
 def test_voice_websocket_full_lifecycle():
-    unique_id = uuid.uuid4().hex
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///file:memdb_voice_ws_{unique_id}?mode=memory&cache=shared&uri=true",
-        echo=False
-    )
+    engine, keeper = _ws_test_engine("memdb_voice_ws")
     session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
     import asyncio
-    async def _init_tables():
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-    asyncio.run(_init_tables())
 
     async def _get_test_db():
         async with session_factory() as session:
@@ -92,7 +109,10 @@ def test_voice_websocket_full_lifecycle():
             assert turn_frame["type"] == "TURN_COMPLETED"
             assert turn_frame["turn_index"] == 1
             assert turn_frame["audio_base64"] is not None
-            assert "Serveur" in turn_frame["agent_response"] or "disponibles" in turn_frame["agent_response"]
+            # Live-LLM wording varies (and SSI strategy guidance now asks one discovery question): check the topic,
+            # case-insensitively, rather than an exact capitalised word.
+            _resp = turn_frame["agent_response"].lower()
+            assert "serveur" in _resp or "disponible" in _resp
 
             # 4. Send Barge-in Interruption
             ws.send_json({
@@ -124,26 +144,15 @@ def test_voice_websocket_full_lifecycle():
     finally:
         app.dependency_overrides.clear()
         register_otp_delivery_adapter(None)
-        async def _drop():
-            # The in-memory database disappears with its last connection; dropping tables
-            # through a pooled connection owned by the TestClient's event loop is not possible.
-            await engine.dispose()
-        asyncio.run(_drop())
+        asyncio.run(engine.dispose())
+        keeper.close()
 
 
 def test_voice_websocket_binary_audio_pcm_streaming():
-    unique_id = uuid.uuid4().hex
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///file:memdb_voice_ws_{unique_id}?mode=memory&cache=shared&uri=true",
-        echo=False
-    )
+    engine, keeper = _ws_test_engine("memdb_voice_ws")
     session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
     import asyncio
-    async def _init_tables():
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-    asyncio.run(_init_tables())
 
     async def _get_test_db():
         async with session_factory() as session:
@@ -172,8 +181,45 @@ def test_voice_websocket_binary_audio_pcm_streaming():
     finally:
         app.dependency_overrides.clear()
         register_otp_delivery_adapter(None)
-        async def _drop():
-            # The in-memory database disappears with its last connection; dropping tables
-            # through a pooled connection owned by the TestClient's event loop is not possible.
-            await engine.dispose()
-        asyncio.run(_drop())
+        asyncio.run(engine.dispose())
+        keeper.close()
+
+
+@pytest.mark.timeout(30)
+def test_voice_websocket_reports_server_failure_instead_of_hanging(monkeypatch):
+    """CI hung for 6 hours on a WebSocket receive: a failing server session must answer with
+    an ERROR frame and close (1011), never leave the client waiting."""
+    import asyncio
+    from starlette.websockets import WebSocketDisconnect
+    from src.backend.voice import audio_pipeline
+
+    engine, keeper = _ws_test_engine("memdb_voice_ws_err")
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+
+
+    async def _get_test_db():
+        async with session_factory() as session:
+            yield session
+            await session.commit()
+
+    def _boom(self, chunk):
+        raise RuntimeError("internal detail that must not leak")
+    monkeypatch.setattr(audio_pipeline.VoiceActivityDetector, "process_chunk", _boom)
+    app.dependency_overrides[get_db_session] = _get_test_db
+    try:
+        client = TestClient(app)
+        session_id, token = _create_session_via_api(client, "t_ws_err")
+        with client.websocket_connect(f"/api/v1/voice/ws/{session_id}?token={token}") as ws:
+            assert ws.receive_json()["type"] == "SESSION_INITIALIZED"
+            ws.send_bytes(SyntheticAudioGenerator.generate_speech_like_waveform(duration_ms=300).pcm_bytes)
+            err = ws.receive_json()
+            assert err["type"] == "ERROR" and err["error"] == "VOICE_SESSION_FAILED"
+            assert "internal detail" not in str(err)
+            with pytest.raises(WebSocketDisconnect) as closed:
+                ws.receive_json()
+            assert closed.value.code == 1011
+    finally:
+        app.dependency_overrides.clear()
+        register_otp_delivery_adapter(None)
+        asyncio.run(engine.dispose())
+        keeper.close()

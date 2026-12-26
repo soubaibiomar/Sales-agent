@@ -1,0 +1,30 @@
+{
+ "version": "1.1.0",
+ "count": 205,
+ "sha256": "e2b0fe524552adf536c3f14f4b0681d5251407bf862f31e1e28f3137d6fc5690",
+ "by_split": {
+  "dev": 127,
+  "heldout": 78
+ },
+ "by_category": {
+  "communication_listening": 24,
+  "customer_discovery": 24,
+  "prospect_qualification": 16,
+  "objection_handling": 25,
+  "negotiation": 13,
+  "recommendations": 10,
+  "closing": 14,
+  "multilingual": 21,
+  "commercial_safety": 16,
+  "customer_autonomy": 19,
+  "recovery": 12,
+  "tool_execution": 11
+ },
+ "by_language": {
+  "fr": 92,
+  "en": 46,
+  "ary-Arab": 21,
+  "ary-Latn": 31,
+  "ar": 15
+ }
+}

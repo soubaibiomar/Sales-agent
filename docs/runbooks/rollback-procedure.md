@@ -1,5 +1,7 @@
 # PRODUCTION RUNBOOK: ZERO-DOWNTIME ROLLBACK PROCEDURE
 
+> **Superseded for operations (2026-11-30, ADR-013):** Selia is deployed and operated locally. The current, executed procedure is in docs/ROLLBACK.md. This document is kept as the original design reference.
+
 **Application**: Sales AI Management Platform  
 **Rollback Time Target**: < 3 minutes  
 **Maximum Tolerable Data Loss**: 0 transactions  

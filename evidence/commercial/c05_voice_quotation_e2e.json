@@ -1,0 +1,17 @@
+{
+  "task": "TASK_05_COMMERCIAL_VOICE_QUOTATION_E2E",
+  "status": "PASS",
+  "turn_1_asr": "Bonjour, quel est le prix du panneau solaire ?",
+  "turn_2_asr": "Je souhaite un de vie pour deux panneaux solaires.",
+  "turn_3_asr": "Oui, je confirme la création du devis.",
+  "quote_created": {
+    "quote_id": "8e34ffb1-2570-489e-8443-54a1a17370ef",
+    "quote_number": "QT-202612-07809F",
+    "grand_total_cents": 432000,
+    "currency": "MAD",
+    "terms_hash": "480794872926ebc1190ce14ce8bf84e7061770c64e0d53a6c1eb14358449c6f4",
+    "proposal_hash": "480794872926ebc1190ce14ce8bf84e7061770c64e0d53a6c1eb14358449c6f4"
+  },
+  "idempotent_replay_verified": true,
+  "audit_event_verified": true
+}

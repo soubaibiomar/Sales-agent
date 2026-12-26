@@ -14,6 +14,8 @@ from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted
 from src.backend.models.entities import Invoice, InvoiceItem, SalesOrder, AuditEvent
 from src.backend.domains.pricing.money import Money
 
@@ -86,7 +88,9 @@ class InvoicingService:
                 Invoice.invoice_number.like(pattern)
             )
         )
-        res = await self.db.execute(stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res = await self.db.execute(stmt)
         count = res.scalar_one() or 0
         seq = count + 1
         return f"{prefix}-{current_year}-{seq:05d}"
@@ -307,16 +311,17 @@ class InvoicingService:
         res = await self.db.execute(stmt)
         return res.scalar_one()
 
-    async def get_invoice_by_id(self, tenant_id: str, invoice_id: str) -> Optional[Invoice]:
+    async def get_invoice_by_id(self, tenant_id: str, invoice_id: str,
+                                scope: AccessScope = TENANT_WIDE) -> Optional[Invoice]:
         stmt = select(Invoice).where(
-            and_(Invoice.id == invoice_id, Invoice.tenant_id == tenant_id)
+            and_(Invoice.id == invoice_id, Invoice.tenant_id == tenant_id, *scope.of_order(Invoice.order_id))
         ).options(selectinload(Invoice.items))
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
 
-    async def list_invoices(self, tenant_id: str) -> List[Invoice]:
+    async def list_invoices(self, tenant_id: str, scope: AccessScope = TENANT_WIDE) -> List[Invoice]:
         stmt = select(Invoice).where(
-            Invoice.tenant_id == tenant_id
+            Invoice.tenant_id == tenant_id, *scope.of_order(Invoice.order_id)
         ).options(selectinload(Invoice.items)).order_by(Invoice.created_at.desc())
         res = await self.db.execute(stmt)
         return list(res.scalars().all())

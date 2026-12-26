@@ -1,220 +1,137 @@
-# SALES AI MANAGEMENT — DESIGN SYSTEM SPECIFICATION (V2.0)
+# SELIA — DESIGN SYSTEM (Dec 16 Carbon / Lime, V3.0)
 
-## 1. VISION & DESIGN PHILOSOPHY
+Owner-approved direction (2026-12-16; production rollout Prompt 02/08, 2026-12-17). Supersedes V2.0 (forest green)
+and the Nov 25 cream/olive/terracotta palette. Source of truth in code: `src/frontend/css/design_system.css`
+(`:root` tokens). Regression guard: `tests/security/test_dec16_tokens.py`.
 
-The **Sales AI Management Platform** UI/UX design system establishes an ultra-premium, authoritative, and responsive visual standard for an enterprise multi-tenant SaaS application. It merges the rigor of European enterprise software with authentic Moroccan commercial context (MAD currency, ICE corporate identifiers, bilingual French/English workflows, Darija voice AI awareness).
+## 1. Principles
+- **Truth over decoration.** Every number, status or AI state on screen comes from an API or a real event. Missing data
+  shows an honest empty / error / unavailable state, never a placeholder figure.
+- **Selective glass.** Glass is for chrome and AI panels only. Data (tables, forms, KPIs, quotes, money) stays on
+  opaque, sharp surfaces.
+- **AAA text.** Normal text reaches ≥ 7:1 (AGENTS.md); status is never conveyed by colour alone.
+- **Purposeful motion.** GSAP entrances and state accents only, gated by reduced-motion, torn down on `pagehide`.
 
-### Primary Visual References
-This design system is reverse-engineered from and strictly adheres to the visual targets:
-- **Reference A (Executive Dashboard)**: Deep forest-green sidebar (`#082C22`), clean canvas (`#F8FAF9`), high-contrast KPI cards with emerald sparklines, 5-stage pipeline funnel (`Prospection` → `Qualification` → `Proposition` → `Négociation` → `Gagné`), monthly revenue line chart with gradient fill, revenue donut breakdown, synchronized quotes & orders tables, interactive AI Commercial Assistant card, and recent activity timeline.
-- **Reference B (Omnichannel Inbox)**: 3-column unified communications workspace: filtered conversation threads with channel badges (WhatsApp, Email, Web, Phone), rich timeline with AI intent detection confidence badge (98%), bilingual customer/agent chat bubbles (dark green agent bubble `#0A3A2A`), AI quick response suggestion chips, and comprehensive right-side CRM customer/deal context sidebar with rapid action CTAs.
-- **Reference C (Quotations & Orders Workspace)**: High-density commercial offer builder: top KPI row, sub-tabs (`Quotes`, `Orders`, `Approvals`, `Conversion`, `Analytics`), left customer & product catalog selector, central quotation editor with itemized lines, quantity controls, unit prices, discounts, subtotal, 20% TVA calculation, and final total in bold emerald text, plus right-side AI Sales Assistant recommendations and 3-stage visual approval status tracker.
+## 2. Tokens
 
----
+### 2.1 Raw palette
+| Token | Hex | Role |
+|---|---|---|
+| `--selia-carbon` | `#0B0B0B` | primary ink, primary buttons, dark surfaces |
+| `--selia-graphite` | `#292929` | secondary ink, dark raised surfaces |
+| `--selia-lime` | `#C5F536` | accent **fill** (buttons, active pills, dock action), accent ink on dark |
+| `--selia-soft-lime` | `#DFFF9A` | highlight fill / highlight ink on dark |
+| `--selia-offwhite` | `#F5F6F2` | canvas, ink on dark |
+| `--selia-lime-ink` | `#3D5300` | lime-family text on light surfaces (link / accent text) |
+| `--selia-lime-tint` | `#EEF9C9` | lime tint fill (icon chips, selected rows) |
 
-## 2. COLOR PALETTE & DESIGN TOKENS
+### 2.2 Semantic layer (names kept from earlier versions so every page inherits)
+| Token | Value | Use |
+|---|---|---|
+| `--s-bg` | Off-white | page canvas |
+| `--s-surface` / `--s-surface-2` | `#FFFFFF` / `#EEEFEA` | cards / insets, table headers |
+| `--s-border` / `--s-border-strong` | `#E1E3DC` / `#C9CCC2` | dividers / inputs |
+| `--s-text` / `--s-text-2` / `--s-text-3` | Carbon / Graphite / `#4A4D46` | text hierarchy |
+| `--s-dark`, `--s-dark-2`, `--s-on-dark`, `--s-on-dark-2` | Carbon, `#1A1A1A`, Off-white, `#B9BCB3` | dark bands (sidebar, hero, voice stage) |
+| `--s-ok` / `--s-ok-bg` | `#18501C` / `#E4F2E1` | success |
+| `--s-warn` / `--s-warn-bg` | `#6B3C00` / `#FBEBD2` | warning |
+| `--s-danger` / `--s-danger-bg` | `#8E1C15` / `#F9E0DD` | critical |
+| `--s-info` / `--s-info-bg` | `#1D4787` / `#E2EAF6` | informational |
+| `--focus-ring` | `0 0 0 2px Carbon, 0 0 0 5px Lime 85%` | focus on light |
+| `--focus-ring-dark` | `0 0 0 2px Lime` | focus on dark |
+| `--glass-light-bg` / `--glass-dark-bg` | Off-white 72 % / Carbon 78 % | glass fills |
+| `--glass-blur` | `saturate(160%) blur(14px)` | glass backdrop |
+| `--chart-cat-1..6` | `#5E8C00 #2F6FD6 #E0731F #0E9C8A #8A5CD6 #C99A00` | categorical series (validated) |
+| `--chart-other` | `#9EA198` | "Autres" / non-highlighted bars |
 
-```css
-:root {
-  /* Brand Foundations */
-  --brand-primary: #0A3A2A;          /* Deep Forest Green - Primary actions & dark surfaces */
-  --brand-primary-hover: #064E3B;    /* Darker Forest Green on hover */
-  --brand-sidebar: #082C22;          /* Deepest Forest Green - Sidebar background */
-  --brand-sidebar-hover: #0E3E31;    /* Sidebar item hover background */
-  --brand-sidebar-active: #10B981;   /* Active sidebar pill (Emerald Green) */
-  --brand-sidebar-text: #E2ECE6;     /* Sidebar text muted */
-  --brand-sidebar-text-active: #FFFFFF; /* Sidebar active text */
+### 2.3 Contrast (WCAG 2.x, computed; enforced by tests)
+| Pair | Ratio |
+|---|---|
+| Carbon on Off-white | 18.13 |
+| Graphite on Off-white | 13.40 |
+| `#4A4D46` on Off-white | 7.93 |
+| Lime on Carbon | 15.45 |
+| Lime on Graphite | 11.42 |
+| Carbon on Lime | 15.45 |
+| Off-white on Carbon | 18.13 |
+| `#B9BCB3` on Carbon / on lightest voice-stage stop `#26310F` | 10.22 / 7.14 |
+| Status inks on their tints | all ≥ 7:1 |
+| **Lime on Off-white** | **1.17 — forbidden as text, icon or thin line** |
+| **Soft Lime on Off-white** | **1.02 — tint fill only** |
 
-  /* Vibrant Accent */
-  --accent-emerald: #10B981;         /* Emerald Green - Trends, active pills, badges, curves */
-  --accent-emerald-light: #EAF7F0;   /* Ultra-soft emerald tint for card highlights & badges */
-  --accent-emerald-border: #A7F3D0;  /* Subtle emerald border */
+## 3. Brand
+- **Logo:** rounded S-ribbon — Carbon rounded tile (rx 18/64), Lime ribbon stroke, Soft Lime dot. Rendered by
+  `js/app_shell.js` (`logoMarkup`, `data-logo="s-ribbon"`), also inline in `login.html` and `quote_view.html`.
+- **Typography:** Inter / system sans; page titles 800 weight, tight tracking; eyebrows uppercase 11–12 px.
 
-  /* Neutrals & Surfaces */
-  --bg-app: #F8FAF9;                 /* Soft warm-gray page canvas */
-  --bg-card: #FFFFFF;                /* Pristine white surface */
-  --bg-card-hover: #FAFCFB;          /* Subtle hover elevation */
-  --bg-input: #FFFFFF;               /* Clean input background */
-  --bg-input-focus: #FFFFFF;
-  --bg-muted: #F1F5F3;               /* Muted container background */
+## 4. Shell
+- **Sidebar (desktop):** opaque Carbon, Lime active pill with Carbon text, Lime focus ring.
+- **Topbar:** light glass (sticky), search, notifications, account.
+- **Mobile (≤ 900 px) — Option 05 Curved Action:** floating Carbon glass dock, order
+  `Accueil · Clients · [+ Créer rapidement] · Analyses · Profil`; curved notch (radial mask) holding a raised 60 px
+  Lime action button; 52 px targets; `aria-current` on the active tab; safe-area insets.
+- **Quick-create sheet:** glass sheet, `aria-expanded`/`aria-controls` on the action, focus trapped, Escape closes and
+  returns focus.
+- **Skip link** "Aller au contenu" is the first focusable element on every page.
 
-  /* Borders & Dividers */
-  --border-subtle: #E4EBE6;          /* Standard card and table border */
-  --border-medium: #CBD7CE;          /* Input border */
-  --border-focus: #10B981;           /* Input focus border */
+## 5. Glass rules
+- Allowed: topbar, mobile dock, quick-create sheet, popovers/menus, voice transcript panels (`.glass-panel`).
+- Forbidden (test-enforced): `.card`, `.data-table`, `.form-control`, `.kpi-card`.
+- Fallbacks: `@supports not (backdrop-filter)` and `prefers-reduced-transparency: reduce` → opaque surfaces;
+  `forced-colors: active` → system colours, borders kept.
 
-  /* Typography / Text Colors */
-  --text-primary: #17251F;           /* High contrast slate-green-black (> 12:1 WCAG AAA) */
-  --text-secondary: #66756D;         /* Secondary descriptive labels (> 5.5:1 WCAG AA) */
-  --text-tertiary: #94A39B;          /* Tertiary / placeholder text */
-  --text-white: #FFFFFF;             /* Pure white for dark containers */
+## 6. Truthful AI sphere (`js/ai_sphere.js`, `css/ai_sphere.css`)
+States: `offline · connecting · idle · listening · thinking · speaking · interrupted · handoff · error`.
+- Pure state machine; only page code calls `set(state, reason)` from real events; no timers, no self-driven activity.
+- `role="status"` `aria-live="polite"` French label; the orb is `aria-hidden`.
+- Voice agent wiring: start → connecting; session live with microphone streaming → listening (text-only session →
+  idle "Micro indisponible : saisie texte"); `VAD_SPEECH_START` → listening; `VAD_SPEECH_STOP` / text turn → thinking;
+  audio playing → speaking; `BARGE_IN_*` → interrupted; handoff → handoff; socket error / unexpected close → error;
+  end → offline.
+- Copilot wiring: idle → thinking while the command is in flight → idle, or error.
 
-  /* Semantic Status Colors */
-  --status-success: #16A34A;         /* Approved / Confirmed / Paid */
-  --status-success-bg: #DCFCE7;
-  --status-warning: #D97706;         /* Pending / In Review / Due Soon */
-  --status-warning-bg: #FEF3C7;
-  --status-info: #2563EB;            /* Processing / Email / Note */
-  --status-info-bg: #EFF6FF;
-  --status-danger: #DC2626;          /* Rejected / Overdue / High Risk */
-  --status-danger-bg: #FEE2E2;
-  --status-purple: #7C3AED;          /* Dispatched / Shipped */
-  --status-purple-bg: #F3E8FF;
+## 7. Motion (`js/motion.js`, vendored GSAP 3.12.7)
+- `gsap.matchMedia()` with `(prefers-reduced-motion: no-preference)` (14 px rise, 0.35 s, total stagger 0.25 s, max 16
+  targets) and `(prefers-reduced-motion: reduce)` (opacity only, 0.15 s).
+- Reverted on `pagehide`; no-op without GSAP. Sphere accents also gated; CSS animations disabled under reduced motion.
 
-  /* Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgba(10, 58, 42, 0.03);
-  --shadow-sm: 0 1px 3px rgba(10, 58, 42, 0.05), 0 1px 2px rgba(10, 58, 42, 0.02);
-  --shadow-md: 0 4px 6px -1px rgba(10, 58, 42, 0.06), 0 2px 4px -1px rgba(10, 58, 42, 0.03);
-  --shadow-lg: 0 10px 15px -3px rgba(10, 58, 42, 0.08), 0 4px 6px -2px rgba(10, 58, 42, 0.04);
+## 8. Charts (`js/charts.js`)
+- Single series: Carbon 2 px line, Lime gradient area, last point Lime with Carbon stroke.
+- Categorical: `--chart-cat-*` in fixed order, colour follows the entity; > 3–5 entities fold into "Autres".
+- Every chart has a visually-hidden data table; grid/axes are `aria-hidden`; legends carry values.
 
-  /* Radius Tokens */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-full: 9999px;
-}
-```
+## 9. Layout directions
+- **C — Unified Commercial OS:** shell and home (Carbon hero band, KPI bento, charts, activity).
+- **A — Commercial Intelligence:** analytics (dense opaque cards).
+- **B — AI-First Voice:** voice agent and copilot (dark stage with sphere, glass transcript, opaque settings).
 
----
+## 10. Responsive
+- ≥ 1200 px: 3-column voice layout; ≤ 1200 px: 2 columns; ≤ 900 px: single column, mobile dock, hero actions full
+  width, decorative marks hidden. No horizontal overflow at 375 px (verified).
 
-## 3. TYPOGRAPHY SCALE & FONT SYSTEM
+## Precision layer (C16)
 
-The font stack uses **Inter**, with fallbacks to system fonts:
-`font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;`
+Working pages are solid; glass is kept for layers that float (top bar, palette, drawer, dock, sheets) and the dark AI stage, with one blur per
+stack. To move a page to this layer:
 
-| Element | Size | Weight | Tracking | Color | Usage |
-|---|---|---|---|---|---|
-| **Display Title** | 24px (1.5rem) | 700 Bold | -0.02em | `--text-primary` | Main page greeting (`Bonjour Omar 👋`) & view titles |
-| **Section Title** | 18px (1.125rem) | 600 Semi-Bold | -0.01em | `--text-primary` | Card group titles (`Pipeline commercial`, `Évolution du CA`) |
-| **Card Header** | 15px (0.9375rem) | 600 Semi-Bold | 0.00em | `--text-primary` | Sub-card headers (`Select Customer`, `Build Quotation`) |
-| **KPI Metric** | 24px–28px | 700 Bold | -0.02em | `--text-primary` | Key numeric metrics (`2 184 350,00 MAD`, `428`) |
-| **KPI Subtext** | 12px (0.75rem) | 500 Medium | 0.00em | `--text-secondary` | Trend indicator (`+14,8% vs. mois précédent`) |
-| **Body Primary** | 13px–14px | 500 Medium | 0.00em | `--text-primary` | Table row values, chat messages, input values |
-| **Body Secondary** | 12px–13px | 400 Regular | 0.00em | `--text-secondary` | Descriptive subtitles, metadata, timestamps |
-| **Badge / Tag** | 11px–12px | 600 Semi-Bold | 0.01em | Semantic | Status chips (`Approuvé`, `En validation`, `Draft`) |
-| **Table Header** | 11px–12px | 600 Semi-Bold | 0.02em | `--text-secondary` | Column headers (`Référence`, `Client`, `Montant (MAD)`) |
+1. Load `css/selia_precision.css` right after `css/design_system.css`, and `js/precision.js` right after `js/app_shell.js`.
+2. Put `class="content-wrapper px"` on `<main>`.
 
----
+| Need | Use |
+|---|---|
+| Radius, hairline, row density, timing | `--px-r`, `--px-r-sm`, `--px-line`, `--px-row-y`, `--px-fast` (120 ms), `--px-base` (180 ms) |
+| Figures, notes, history | `.px-lines`, `.px-pills`, `.px-note`, `.px-timeline`, `.section-head`, `.row-open` |
+| Action the role or record does not allow | `SeliaPrecision.gate(el, permission, reason)`, `lockAttrs(reason)`: visible, focusable, explained, blocked |
+| Detail panel | `SeliaPrecision.openDrawer({title, sub, body})`; in a list page, `onOpen` with `tr[data-open]` |
+| Show at once, undo on refusal | `SeliaPrecision.optimistic({apply, call, commit, rollback})` |
+| Failed read, 403 or outage | `SalesViews.failRow(tbody, cols, res)`, `failHtml(res)`: "Accès restreint" on 403, an error otherwise; `restrictedRow(tbody, cols)`; on flagship pages `SeliaFX.failure(res, title)` |
+| Refused action | `SalesViews.actionError(res, {409: '…'})`: tells missing code, four-eyes rule and role apart |
+| Second list on a page | `onSide(ctx, names)` and `ctx.<key>Res` in `SeliaList.mount`; a figure that could not be read is `—`, never 0 |
+| Block with no meaning when refused | `data-panel`, hidden by the page script |
+| Totals | `SalesViews.sumMad(rows, key)`: never adds two currencies |
 
-## 4. MASTER APPLICATION SHELL
+Phase A covers the 8 commercial pages, Phase B the 20 secondary ones. `login` and `quote_view` have no shell, so they load the CSS only.
+Motion stays in `js/motion.js`: transform and opacity only, off under reduced motion.
 
-Every screen in the Sales AI Management Platform is rendered inside a **single unified application shell**:
-
-### Left Sidebar (`width: 250px`, Fixed)
-- **Brand Header**:
-  - Logo icon: 3-bar stylized emerald chart icon.
-  - Brand name: **Sales AI** (bold white) / **Management** (regular white).
-- **Navigation Groups**:
-  - `Tableau de bord` (Dashboard) — Home icon
-  - `CRM` — User-check icon (expandable / sub-items)
-  - `Ventes` (Sales Pipeline) — Trend-up icon
-  - `Catalogue` (Products & Pricing) — Box icon
-  - `Devis & Approbations` (Quotations & Approvals) — File-text icon
-  - `Commandes` (Orders & Invoices) — Shopping cart icon
-  - `Achats` (Procurement) — Bag icon
-  - `Stock` (Inventory & Warehouses) — Building icon
-  - `Finance` (Payments & Invoices) — Credit card / ledger icon
-  - `Omnicanal` (Inbox & Channels) — Message bubble icon (with dynamic badge)
-  - `IA & Automatisation` (Agent Ecosystem & Workflows) — Sparkle bot icon
-  - `Rapports` (Analytics & Observability) — Bar chart icon
-  - `Paramètres` (SaaS Admin, Quotas & Audit) — Sliders/gear icon
-- **Bottom Sidebar Elements**:
-  - **AI Status Pill**: Dark card with emerald sparkles:
-    `IA Active — 4 agents opérationnels >` or `Assistant IA — Actif (Aide à la qualification, réponse et conversion)`.
-  - **User Profile Pill**: Avatar circle (`OA` / `OS`), Name (`Omar A.` / `Omar Soubaibi`), Role (`Administrateur`), with switch/logout dropdown.
-
-### Top Header Bar (`height: 64px`, Sticky)
-- **Universal Search**: Input with magnifying glass `Rechercher un client, une opportunité, un devis...` + keyboard shortcut chip `Ctrl + K`.
-- **Tenant Context Dropdown**: Building icon + Tenant name (e.g. `Atlas Commerce`, `tenant-acme-corp`) with chevron.
-- **Date Range Filter**: Calendar icon + Date label (e.g. `01 nov. 2026 - 30 nov. 2026` / `01 Jan 2026 - 31 Dec 2026`) with dropdown chevron.
-- **Notification Bell**: Notification bell icon with red unread counter badge (`12` or `3`).
-- **Primary Header Action**: High-contrast Forest Green button: `+ Nouveau` or `+ New Quote`.
-- **User Avatar Pill**: Emerald/Dark green circle with initials (`OA` / `OS`).
-
----
-
-## 5. WORKSPACE COMPONENT SPECIFICATIONS
-
-### A. Executive Dashboard Components
-1. **Top KPI Metric Cards**:
-   - Icon in soft-green circular or rounded square container.
-   - Large bold value (MAD currency formatted with space separators).
-   - Trend pill: Green up-arrow with percentage change (`+14,8% vs. mois précédent`).
-   - SVG vector sparkline curve illustrating 30-day positive upward momentum.
-2. **5-Stage Pipeline Funnel**:
-   - Stages: `Prospection` → `Qualification` → `Proposition` → `Négociation` → `Gagné`.
-   - Each card displays Stage icon, Stage title, Count of deals (bold 20px), and Total value in MAD.
-   - Visual chevron `>` dividers between stages.
-   - The final stage `Gagné` is highlighted with a rich Deep Forest Green background (`#0A3A2A`), white text, and golden trophy icon.
-3. **Charts & Visualizations**:
-   - **Revenue Evolution**: Monthly line/area chart with smooth spline interpolation, green stroke (`#10B981`), semi-transparent green gradient fill, interactive tooltips, and timeframe selector (`Mensuel`, `Trimestriel`, `Annuel`).
-   - **Revenue Breakdown**: CSS/SVG donut chart showing revenue split by category (`Produits (42%)`, `Services (28%)`, `Maintenance (18%)`, `Formation (7%)`, `Autres (5%)`) with centered grand total.
-4. **AI Commercial Assistant Widget**:
-   - Header with sparkle icon and pulsating live status dot `En ligne`.
-   - Conversational insight query container.
-   - 3 actionable bullet items with checkmarks and direct monetary potential.
-   - Full-width Dark Forest Green CTA button: `Lancer une action IA` with settings shortcut.
-5. **Recent Quotes & Orders Dual Tables**:
-   - Side-by-side data tables with reference, customer, formatted amount (MAD), status badges, and action triggers.
-6. **Live Activity Stream**:
-   - Event timeline with semantic action icons (Quote approved, Order created, Customer onboarded, Catalog updated, AI analysis complete) with relative timestamps.
-
-### B. Omnichannel Inbox Components
-1. **Left Thread List**:
-   - Channel filters: `Toutes (42)`, `Non lues (8)`, `Mes conversations`, search & filter.
-   - Thread item: Customer avatar initials, customer name, channel icon (WhatsApp, Email, Web, SMS), snippet text, timestamp, unread counter badge, and stage tag chips.
-2. **Central Conversation Stream**:
-   - Header with customer name, live online indicator, channel badge, tags, and quick call/video/actions.
-   - AI Intent Detection Banner: Emerald badge card displaying `Analyse IA - Demande détectée`, confidence percentage (`Confiance : 98%`), and extracted entities (Intent, Product SKU, Quantity).
-   - Inbound bubbles: White background, subtle border, left-aligned, timestamped.
-   - Outbound bubbles: Rich deep forest green background (`#0A3A2A`), white text, right-aligned, delivered/read double-check ticks (`✓✓`).
-   - AI Quick Suggestion Bar: Sparkle header with refresh trigger and 3 clickable suggestion cards that immediately populate the composer.
-   - Rich Composer: Multi-line text area with paperclip attachment, emoji picker, document inserter, and circular paper-plane send button.
-3. **Right Context Sidebar**:
-   - Tabs: `Client & Deal`, `Historique`, `Fichiers`.
-   - Full customer card: ICE, phone, email, address, company classification.
-   - Active deal summary: Target object, estimated value in MAD, stage selector, win probability progress bar, due date, assigned sales rep.
-   - Fast Action CTAs: `Créer un devis`, `Convertir en opportunité`, `Planifier un appel`, `Ajouter une tâche`.
-
-### C. Quotations & Commercial Builder Components
-1. **Top Metric Row**:
-   - `Total Quotes`, `Approved` (with approval rate % badge), `Pending Approval`, `Orders Created`, `Quote Value (MAD)`.
-2. **Sub-Navigation Tabs**:
-   - `Quotes`, `Orders`, `Approvals`, `Conversion`, `Analytics`.
-3. **3-Column Commercial Editor**:
-   - **Column 1: Customer & Catalog Selection**:
-     - Customer list with search, category tags, city, and active radio selector.
-     - Product catalog table with SKU, thumbnail, description, price, and current stock level.
-   - **Column 2: Quotation Builder**:
-     - Quote reference (`Q-2026-0158`), status badge dropdown (`Draft`).
-     - Selected customer overview banner with ICE and contact details.
-     - Terms controls: Quote type, validity period, currency (`MAD`), payment terms.
-     - Line items table: Product description, Quantity input, Unit Price (MAD), Discount %, Row Total (MAD), and deletion action.
-     - Summary box: Subtotal, Total Discount, 20% Moroccan TVA, Total TTC in prominent bold green.
-     - Commercial actions: `Save Draft`, `Recalculate`, `Send for Approval`, and `Create Order`.
-   - **Column 3: AI Assistant & Approval Workflow**:
-     - AI Sales Assistant with tabs `Recommendations` & `Insights` (discount suggestions, cross-sell opportunities, optimized payment terms).
-     - 3-stage visual approval workflow tracker: Creator info, Commercial Manager approval (`In Progress`), and Sales Director threshold check (`≥ 150,000 MAD`).
-
----
-
-## 6. RESPONSIVE BREAKPOINT BEHAVIOR
-
-| Breakpoint | Width | Navigation | Layout Adaptation |
-|---|---|---|---|
-| **Large Desktop** | ≥ 1440px | Full sidebar (250px) | 3 or 4 columns (100% fidelity to reference screenshots) |
-| **Standard Laptop** | 1024px – 1439px | Compact sidebar (220px) | 3 columns with proportional flex-shrink |
-| **Tablet** | 768px – 1023px | Collapsible drawer / icon rail | 2 columns; right context sidebar slides out as overlay |
-| **Mobile** | < 768px | Top bar + bottom tab bar / drawer | Single stacked column; cards stack vertically; tables scroll horizontally |
-
----
-
-## 7. "ANTI-CLICHÉ" RULES & QUALITY STANDARDS
-
-In accordance with `premium-design-loop`:
-1. **No Purple-on-Dark or Neon Gradients**: The color story is rooted in organic, sophisticated deep Moroccan forest green (`#0A3A2A`, `#082C22`) and fresh emerald (`#10B981`).
-2. **No Particle Meshes or Fake 3D Wireframes**: Background is a clean, subtle warm-gray canvas (`#F8FAF9`).
-3. **No Decorative Fluff**: Every visual element serves a clear workflow purpose: status, financial figure, channel, or AI recommendation.
-4. **Authentic Enterprise Content**: Realistic Moroccan business details (Casablanca, Rabat, ICE numbers, MAD currency, standard 20% TVA).
-5. **High Typography Contrast**: Strict WCAG AAA compliance on all body text and KPI values.
+Checks: `tests/frontend/test_c16_phase_a.mjs`, `test_c16_phase_b.mjs`, and `scripts/c16/live_ui_check.mjs` against a stack seeded by
+`scripts/c16/seed_ui_stack.py`, then `seed_phase_b.py` for Phase B.

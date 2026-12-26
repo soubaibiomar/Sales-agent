@@ -4,11 +4,22 @@
 # signed keylessly with cosign (Sigstore OIDC), so deployments can verify provenance and
 # roll back by digest. Third-party actions are pinned by major tag here; pin them to
 # commit SHAs in the repository settings policy for production.
-name: ci
+#
+# OWNER DECISION (2026-11-30): Selia's release pipeline runs LOCALLY, not on GitHub.
+#   * The authoritative pipeline is scripts/local/pipeline.ps1 (21 stages: real PostgreSQL,
+#     Redis, MinIO, Ollama on the local GPU, Piper/faster-whisper, Gitleaks over the whole
+#     history, Bandit, pip-audit, image build, Trivy, SBOM, staging deployment).
+#     See docs/LOCAL_CICD.md.
+#   * This hosted workflow is kept as an OPTIONAL, MANUAL check only. It no longer runs on
+#     push or pull request: GitHub-hosted runners have no GPU and none of the local models,
+#     so the model-dependent tests cannot pass there, and the owner chose not to download
+#     models on hosted runners or install a self-hosted runner.
+#   * A manual run of this workflow is NOT release evidence; its "test" job is expected to
+#     report the model-dependent tests as failed (they are never skipped).
+name: ci (manual, optional)
 
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

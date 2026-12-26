@@ -130,7 +130,8 @@ HTTP_REQUESTS = Counter(
 HTTP_LATENCY = Histogram(
     "salesai_http_request_duration_seconds", "HTTP request latency by route template",
     ["method", "route"], registry=REGISTRY,
-    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30),
+    # 0.25 and 0.4 s are the read and write p95 targets: the alerts compare against exact bucket bounds.
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.4, 0.5, 1, 2.5, 5, 10, 30),
 )
 DEPENDENCY_UP = Gauge(
     "salesai_dependency_up", "1 when the last readiness check of a dependency succeeded",
@@ -139,6 +140,19 @@ DEPENDENCY_UP = Gauge(
 DEPENDENCY_LATENCY = Gauge(
     "salesai_dependency_check_seconds", "Duration of the last readiness check per dependency",
     ["dependency"], registry=REGISTRY,
+)
+VOICE_TURN_TIMEOUTS = Counter(
+    "salesai_voice_turn_timeouts_total", "Caller turns cut off by the per-turn deadline (C14)",
+    ["channel", "stage"], registry=REGISTRY,
+)
+AUTHZ_REFUSALS = Counter(
+    "salesai_authz_refusals_total", "403 answers by audit outcome (recorded, throttled, failed, unattributed)",
+    ["outcome"], registry=REGISTRY,
+)
+READY = Gauge("salesai_ready", "1 when /ready answers 200 (every required dependency is up)", registry=REGISTRY)
+# A counter, because a 3 s Redis stall (C14 soak) falls between two scrapes of the dependency gauges.
+RATE_LIMIT_REDIS_ERRORS = Counter(
+    "salesai_rate_limiter_redis_errors_total", "Rate-limit decisions Redis did not answer in time", registry=REGISTRY,
 )
 
 
@@ -195,9 +209,32 @@ async def _check_ollama() -> Dict[str, Any]:
     return {}
 
 
-# Only the database gates readiness: without it nothing works. The model runtime is
-# reported but optional - AI turns already fail closed (no evidence -> no claims).
-CHECKS = {"database": (_check_database, True), "ollama": (_check_ollama, False)}
+async def _check_redis() -> Dict[str, Any]:
+    import redis.asyncio as aioredis
+    client = aioredis.Redis.from_url(settings.redis_url, password=settings.redis_password or None,
+                                     socket_timeout=1.0, socket_connect_timeout=1.0)
+    try:
+        await client.ping()
+    finally:
+        await client.aclose()
+    return {"rate_limit_policy": settings.effective_rate_limit_policy}
+
+
+def _redis_required() -> bool:
+    # C14: under the fail_closed policy (production default) every authenticated API call, login and call
+    # admission is refused while Redis is unreachable, so the instance is not ready to serve. Under
+    # local_strict (development default) the limiter degrades to per-process counters and keeps serving.
+    return settings.effective_rate_limit_policy == "fail_closed"
+
+
+# The database gates readiness: without it nothing works. Redis gates it under the fail_closed rate-limit
+# policy. The model runtime is reported but optional - AI turns already fail closed (no evidence -> no claims).
+CHECKS = {"database": (_check_database, True), "redis": (_check_redis, _redis_required),
+          "ollama": (_check_ollama, False)}
+
+
+def _is_required(flag) -> bool:
+    return bool(flag()) if callable(flag) else bool(flag)
 
 
 async def readiness(timeout: float = 3.0) -> Dict[str, Any]:
@@ -227,9 +264,11 @@ async def readiness(timeout: float = 3.0) -> Dict[str, Any]:
         return name, result
 
     results = dict(await asyncio.gather(*(run(n, fn) for n, (fn, _) in CHECKS.items())))
-    ready = all(results[n]["status"] == "UP" for n, (_, required) in CHECKS.items() if required)
+    required = {n: _is_required(flag) for n, (_, flag) in CHECKS.items()}
+    ready = all(results[n]["status"] == "UP" for n in CHECKS if required[n])
+    READY.set(1 if ready else 0)
     return {
         "status": "READY" if ready else "NOT_READY",
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "dependencies": {n: {**r, "required": CHECKS[n][1]} for n, r in results.items()},
+        "dependencies": {n: {**r, "required": required[n]} for n, r in results.items()},
     }

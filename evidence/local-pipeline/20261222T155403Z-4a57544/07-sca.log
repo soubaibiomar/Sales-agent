@@ -1,0 +1,37 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4a575442361a-17200\.venv\Scripts\python.exe -m pip_audit -r requirements.txt --progress-spinner off
+# started 2026-12-22T15:54:28Z timeout=900s
+Found 30 known vulnerabilities in 1 package
+Name     Version ID              Fix Versions
+-------- ------- --------------- ------------
+filelock 4.2.1   CVE-2026-144352 4.3.0
+filelock 4.2.1   CVE-2026-144336 4.3.0
+filelock 4.2.1   CVE-2026-144404 4.3.0
+filelock 4.2.1   CVE-2026-144391 4.3.0
+filelock 4.2.1   CVE-2026-144393 4.3.0
+filelock 4.2.1   CVE-2026-144386 4.3.0
+filelock 4.2.1   CVE-2026-144385 4.3.0
+filelock 4.2.1   CVE-2026-144333 4.3.0
+filelock 4.2.1   CVE-2026-144382 4.3.0
+filelock 4.2.1   CVE-2026-144335 4.3.0
+filelock 4.2.1   CVE-2026-144342 4.3.0
+filelock 4.2.1   CVE-2026-144350 4.3.0
+filelock 4.2.1   CVE-2026-144395 4.3.0
+filelock 4.2.1   CVE-2026-144403 4.3.0
+filelock 4.2.1   CVE-2026-144353 4.3.0
+filelock 4.2.1   CVE-2026-144394 4.3.0
+filelock 4.2.1   CVE-2026-144340 4.3.0
+filelock 4.2.1   CVE-2026-144349 4.3.0
+filelock 4.2.1   CVE-2026-144387 4.3.0
+filelock 4.2.1   CVE-2026-144405 4.2.12
+filelock 4.2.1   CVE-2026-144383 4.3.0
+filelock 4.2.1   CVE-2026-144384 4.3.0
+filelock 4.2.1   CVE-2026-144389 4.3.0
+filelock 4.2.1   CVE-2026-144392 4.3.0
+filelock 4.2.1   CVE-2026-144351 4.3.0
+filelock 4.2.1   CVE-2026-144339 4.3.0
+filelock 4.2.1   CVE-2026-144334 4.3.0
+filelock 4.2.1   CVE-2026-144338 4.3.0
+filelock 4.2.1   CVE-2026-144381 4.3.0
+filelock 4.2.1   CVE-2026-144388 4.3.0
+
+# finished 2026-12-22T15:54:53Z exit=1 timed_out=False

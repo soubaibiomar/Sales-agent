@@ -1,0 +1,11 @@
+# TEMPLATE, not installed. Copy to /etc/cron.d/selia-backup after replacing SELIA_DIR and the user (selia).
+# Overlapping runs are safe: each job takes a lock and exits 3 if the previous one is still running.
+# The encryption key is read from the env file by the script and never appears here.
+SHELL=/bin/sh
+SELIA_DIR=/opt/selia
+RUN=.venv/bin/python scripts/ops/scheduled_backup.py
+
+# m  h  dom mon dow user   command
+  0  2  *   *   *   selia  cd $SELIA_DIR && $RUN logical  --env-file infra/selia-prod.env >> backups/ops/backup.log 2>&1
+ 30  2  *   *   *   selia  cd $SELIA_DIR && $RUN base     --env-file infra/selia-prod.env >> backups/ops/backup.log 2>&1
+  *  *  *   *   *   selia  cd $SELIA_DIR && $RUN wal-ship --env-file infra/selia-prod.env >> backups/ops/wal.log 2>&1

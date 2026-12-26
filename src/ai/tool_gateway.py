@@ -714,14 +714,20 @@ class ToolGateway:
         # 1. Catalog & Inventory
         self._schemas["catalog.search"] = ToolDefinition(
             name="catalog.search",
-            description="Searches catalog products by query string and category",
+            description=(
+                "Search the tenant product catalog by keyword or category. Call immediately "
+                "whenever the user asks to find, browse, or compare products."
+            ),
             input_schema=SearchCatalogInput,
             output_schema=SearchCatalogOutput,
             is_mutating=False
         )
         self._schemas["inventory.check_atp"] = ToolDefinition(
             name="inventory.check_atp",
-            description="Checks Available-To-Promise stock quantity for a SKU",
+            description=(
+                "Check real-time Available-To-Promise (ATP) stock units for a product SKU "
+                "(e.g. PANEL-400). Call immediately whenever the user asks about stock or availability."
+            ),
             input_schema=CheckInventoryATPInput,
             output_schema=CheckInventoryATPOutput,
             is_mutating=False
@@ -729,14 +735,21 @@ class ToolGateway:
         # 2. Pricing & Orders
         self._schemas["pricing.calculate_quote"] = ToolDefinition(
             name="pricing.calculate_quote",
-            description="Calculates deterministic price, discounts, and taxes",
+            description=(
+                "Calculate authoritative deterministic prices, discounts, and VAT in MAD for "
+                "items [{sku, quantity}]. Always call before quoting any price or total."
+            ),
             input_schema=CalculateQuoteInput,
             output_schema=CalculateQuoteOutput,
             is_mutating=False
         )
         self._schemas["orders.get_status"] = ToolDefinition(
             name="orders.get_status",
-            description="Retrieves current order state and tracking number",
+            description=(
+                "Look up live order status, payment status, total, and tracking number using ONLY "
+                "order_id (e.g. SO-778, ORD-123). Call immediately whenever a user mentions an order "
+                "number or asks about their order; do NOT ask for email or shipping address first."
+            ),
             input_schema=LookupOrderStatusInput,
             output_schema=LookupOrderStatusOutput,
             is_mutating=False
@@ -744,7 +757,7 @@ class ToolGateway:
         # 3. Support
         self._schemas["support.create_ticket"] = ToolDefinition(
             name="support.create_ticket",
-            description="Creates a customer support ticket with idempotency",
+            description="Create a customer support ticket with idempotency_key, subject, and description.",
             input_schema=CreateSupportTicketInput,
             output_schema=CreateSupportTicketOutput,
             is_mutating=True

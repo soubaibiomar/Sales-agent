@@ -1,0 +1,35 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\run_pytest.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859\regression-junit.xml
+# started 2026-12-02T10:13:25Z timeout=3600s
+PostgreSQL target: 127.0.0.1:55432/sales_ai_test (isolated TEST stack)
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 37%]
+........................................................................ [ 45%]
+........................................................................ [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+........................................................................ [ 90%]
+........................................................................ [ 98%]
+..............                                                           [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\omar\Documents\Sales agent\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500
+  C:\Users\omar\Documents\Sales agent\tests\security\test_selia_ui.py:175: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    fk = await integrity_error_handler(None, IntegrityError("INSERT", {}, _OrigFk("violates foreign key fk_secret")))
+
+tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_reports_server_failure_instead_of_hanging
+  C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\weakref.py:326: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000020310AD4350>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return self.data[ref(key)]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+950 passed, 3 warnings in 397.22s (0:06:37)
+Regression suite PASS
+
+# finished 2026-12-02T10:20:09Z exit=0 timed_out=False

@@ -1,0 +1,186 @@
+{
+ "note": "Written after the final freeze, by the same author, and never tuned against: its misses are left as they are. Not from native speakers or real managers.",
+ "rules_sha256": {
+  "intent_patterns.py": "003293d90b5efd9733fc0ef7f63ceeec24910684fb0c0543aa753e4bdb2aead7",
+  "text_normalizer.py": "7d5101fedb08b33aed3f7c69dd6871bd2ea90571f656c5e559f6c42c9bc26c4a",
+  "sales_analytics.py": "ee60649d66df4825e2e4927d4c221da7ab883fb2aa8b32fe777a1d1c13ca1a24"
+ },
+ "matched": 40,
+ "total": 66,
+ "wrong_intent": 0,
+ "by_language": {
+  "ar-MA": {
+   "matched": 10,
+   "total": 22
+  },
+  "ary-Arab": {
+   "matched": 12,
+   "total": 22
+  },
+  "ary-Latn": {
+   "matched": 18,
+   "total": 22
+  }
+ },
+ "negatives_refused": 20,
+ "negatives_total": 20,
+ "negatives_hijacked": [],
+ "misses": [
+  {
+   "language": "ar-MA",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "ما هو التصرف الصحيح مع هذا العميل؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "NEXT_ACTION",
+   "got": null,
+   "text": "عطيني شي اقتراح على هاد الكليان"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "COACHING",
+   "got": null,
+   "text": "في ماذا يخطئ الوكلاء أثناء المكالمات؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "COACHING",
+   "got": null,
+   "text": "كيف نجعل أداء الوكيل أفضل؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "COACHING",
+   "got": null,
+   "text": "شنو ناقص فالمكالمات ديال لاجون؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "كيف تم تصنيف هذا العميل؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "WHY_HOT",
+   "got": null,
+   "text": "علاش هاد الكليان عندو سكور طالع؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "من أهم العملاء المحتملين حاليا؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "TOP_QUALIFIED",
+   "got": null,
+   "text": "شكون هوما الليدات الواعرين؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "QUOTES_AWAITING",
+   "got": null,
+   "text": "ما هي عروض الأسعار التي لم يجب عنها الزبائن؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "QUOTES_AWAITING",
+   "got": null,
+   "text": "devis li ma jach 3lihom radd"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "هل علي الاتصال بأحد الزبائن اليوم؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "من ينتظر أن نتصل به؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FOLLOW_UPS",
+   "got": null,
+   "text": "شكون اللي خاصو يتعيط ليه؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "علاش ما كملناش البيعة؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "LOST_REASONS",
+   "got": null,
+   "text": "3lach day3na had lkliyan"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "ما هو المنتج الذي يثير فضول العملاء؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "رتب المنتجات حسب الطلب"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "شنو السلعة اللي عليها الضغط؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "PRODUCT_INTEREST",
+   "got": null,
+   "text": "achmen produit m9elleb 3lih bzaf"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "ما الصفقات التي لم يحدث فيها أي تقدم؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "ATTENTION",
+   "got": null,
+   "text": "واش شي فرصة غادي تضيع لينا؟"
+  },
+  {
+   "language": "ar-MA",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "كم سنبيع الشهر القادم؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "شحال غادي ندخلو هاد الشهر؟"
+  },
+  {
+   "language": "ary-Arab",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "واش المبيعات غادي يطلعو الشهر الجاي؟"
+  },
+  {
+   "language": "ary-Latn",
+   "expected": "FORECAST",
+   "got": null,
+   "text": "chhal n9edro nbi3o chher jay"
+  }
+ ]
+}

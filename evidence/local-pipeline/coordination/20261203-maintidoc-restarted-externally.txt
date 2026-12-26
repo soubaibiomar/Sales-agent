@@ -1,0 +1,1 @@
+2026-12-03T11:25:32Z MAINTiDOC cycle06 stack found running again (started 11:23:00Z by an external actor after it was stopped at ~11:09Z); its Ollama had qwen3.5:4b-q4_K_M resident (3.1 GB VRAM). Treated as active use: not stopped again.

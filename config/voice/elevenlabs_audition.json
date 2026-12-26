@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "created": "2026-12-16",
+  "model_id": "eleven_v4_turbo",
+  "output_format": "pcm_16000",
+  "status": "PREPARED - no paid audition generated (credits not observable: key lacks user_read)",
+  "candidate_voices": [
+    {"name": "Sarah",   "voice_id": "EXAVITQu4vr4xnSDxMaL", "provider_labels": "female, young, american; Mature, Reassuring, Confident", "provider_verified_languages": ["en", "fr", "ar"], "suggested_profiles": ["customer_sales_agent", "customer_support", "customer_retention"]},
+    {"name": "Matilda", "voice_id": "XrExE9yKIg1WjnnlVkGX", "provider_labels": "female, middle-aged, american; Knowledgable, Professional", "provider_verified_languages": ["en", "fr", "ar"], "suggested_profiles": ["b2b_sales", "b2c_consultative"]},
+    {"name": "Alice",   "voice_id": "Xb7hH8MSUJpSbSDYk0k2", "provider_labels": "female, middle-aged, british; Clear, Engaging Educator", "provider_verified_languages": ["en", "fr", "ar"], "suggested_profiles": ["customer_support", "b2c_consultative"]},
+    {"name": "Chris",   "voice_id": "iP95p4xoKVk53GoZ742B", "provider_labels": "male, middle-aged, american; Charming, Down-to-Earth", "provider_verified_languages": ["en", "fr", "ar"], "suggested_profiles": ["b2c_retail", "customer_sales_agent"]},
+    {"name": "George",  "voice_id": "JBFqnCBsd6RMkjVDRZzb", "provider_labels": "male, middle-aged, british; Warm, Captivating Storyteller", "provider_verified_languages": ["en", "fr", "ar"], "suggested_profiles": ["manager_copilot", "negotiation"]}
+  ],
+  "excluded": [{"name": "Bella", "reason": "used in the bounded C03 validation but provider-verified for English only"}],
+  "phrases": [
+    {"id": "fr_greeting",  "language": "fr-FR",   "text": "Bonjour Madame Benali, ici Selia. Je vous appelle au sujet de votre demande de panneaux solaires à Marrakech."},
+    {"id": "fr_price",     "language": "fr-FR",   "text": "Le devis QT-202612-8134 s'élève à quatre mille trois cent vingt dirhams TTC, pour deux panneaux de quatre cents watts."},
+    {"id": "fr_phone",     "language": "fr-FR",   "text": "Notre conseiller vous rappellera au zéro six, soixante et un, vingt-trois, quarante-cinq, soixante-sept."},
+    {"id": "en_objection", "language": "en-US",   "text": "I completely understand. We also have the 300 watt panel at one thousand four hundred dirhams. Would you like the details?"},
+    {"id": "ar_msa",       "language": "ar-MA",   "text": "مرحباً، شكراً على اتصالك بسيليا. يمكنني إعداد عرض سعر رسمي لك الآن دون أي التزام."},
+    {"id": "ary_arab",     "language": "ary-Arab","text": "مرحبا بيك، أنا سيليا. واش بغيتي نوجد ليك دوفي ديال جوج بلاكات ديال الطاقة الشمسية فالدار البيضاء؟"},
+    {"id": "fr_ary_mix",   "language": "ary-Arab","text": "D'accord, ghadi nsiftlik le devis f WhatsApp, w ila bghiti chi 7aja khra 3iyet lina."},
+    {"id": "ary_latn",     "language": "ary-Latn","text": "Salam, taman dyal panneau 400 watt howa alf w tmanmya dirham. Wach bghiti n9addlek devis?"}
+  ],
+  "review": {
+    "criteria": ["warmth", "confidence", "clarity", "natural pacing", "professional delivery", "appropriate expressiveness",
+                  "Moroccan names/places", "dirham amounts", "phone numbers", "reference numbers", "code-switching"],
+    "darija_rule": "Darija/Arabizi lines must be rated by a native Moroccan speaker; generic Arabic delivery must not be labelled Darija.",
+    "decision": "OWNER selects the permanent ELEVENLABS_VOICE_ID (and optional ELEVENLABS_VOICE_MAP_JSON per profile)."
+  }
+}

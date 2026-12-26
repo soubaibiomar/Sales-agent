@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — Approbations</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_precision.css">
   <link rel="stylesheet" href="css/pages/approvals.css">
 </head>
 <body>
@@ -14,39 +15,74 @@
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
+      <main class="content-wrapper px" id="main">
         <div class="page-header">
-          <div class="page-title-group"><h1>Approbations</h1><p>Validez les devis qui dépassent vos seuils de remise ou de marge.</p></div>
+          <div class="page-title-group"><h1>Approbations</h1><p>Chaque demande est validée par une autre personne que son auteur, avec un code de vérification.</p></div>
         </div>
 
         <section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"></section>
 
-        <section class="approval-list" id="approvalList" aria-live="polite"><p class="data-state" role="status">Chargement des demandes…</p></section>
+        <div class="section-head"><h2 class="section-title" id="quotesTitle">Devis à valider</h2></div>
+        <section class="card list-card" aria-labelledby="quotesTitle">
+          <div class="table-responsive">
+            <table class="data-table responsive-table approvals-table">
+              <thead><tr><th>Devis</th><th>Motif</th><th class="num">Marge</th><th class="num">Montant TTC</th><th>Demandé</th><th class="num">Décision</th></tr></thead>
+              <tbody id="quoteRows" aria-live="polite"><tr><td colspan="6" class="data-state" role="status">Chargement des demandes…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="section-head"><h2 class="section-title" id="refundsTitle">Remboursements</h2>
+          <div class="chip-row" role="group" aria-label="Filtrer les remboursements" id="refundChips"></div></div>
+        <section class="card list-card" aria-labelledby="refundsTitle">
+          <div class="table-responsive">
+            <table class="data-table responsive-table approvals-table">
+              <thead><tr><th>Commande</th><th>Motif</th><th>Demandé par</th><th class="num">Montant</th><th>Statut</th><th class="num">Décision</th></tr></thead>
+              <tbody id="refundRows" aria-live="polite"><tr><td colspan="6" class="data-state" role="status">Chargement des demandes…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
 
         <div class="modal-backdrop" id="approveModal" hidden>
           <form class="modal" id="approveForm" novalidate aria-labelledby="approveTitle">
             <h2 id="approveTitle">Approuver le devis</h2>
-            <p class="cell-sub" id="approveMeta"></p>
-            <div class="field"><label for="mfaCode">Code de vérification (application d'authentification)</label>
-              <input class="form-control" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+            <p class="cell-sub" data-meta></p>
+            <div class="field" data-mfa><label for="approveCode">Code de vérification (application d’authentification)</label>
+              <input class="form-control" id="approveCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>
             <p class="form-error" role="alert"></p>
             <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="submit" class="btn btn-primary">Approuver</button></div>
           </form>
         </div>
-
         <div class="modal-backdrop" id="rejectModal" hidden>
           <form class="modal" id="rejectForm" novalidate aria-labelledby="rejectTitle">
             <h2 id="rejectTitle">Refuser le devis</h2>
+            <p class="cell-sub" data-meta></p>
             <div class="field"><label for="rejectReason">Motif du refus *</label><textarea class="form-control" id="rejectReason" rows="3" required maxlength="500"></textarea></div>
+            <div class="field" data-mfa><label for="rejectCode">Code de vérification (application d’authentification)</label>
+              <input class="form-control" id="rejectCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>
             <p class="form-error" role="alert"></p>
-            <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="submit" class="btn btn-accent">Refuser</button></div>
+            <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="submit" class="btn btn-primary">Refuser le devis</button></div>
+          </form>
+        </div>
+        <div class="modal-backdrop" id="refundModal" hidden>
+          <form class="modal" id="refundForm" novalidate aria-labelledby="refundTitle">
+            <h2 id="refundTitle">Approuver le remboursement</h2>
+            <p class="cell-sub" data-meta></p>
+            <p class="px-note">L’approbation envoie aussitôt le remboursement au prestataire de paiement. Elle ne peut pas être annulée dans Selia.</p>
+            <div class="field" data-mfa><label for="refundCode">Code de vérification (application d’authentification)</label>
+              <input class="form-control" id="refundCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>
+            <p class="form-error" role="alert"></p>
+            <div class="modal-actions"><button type="button" class="btn btn-outline" data-close-modal>Annuler</button><button type="submit" class="btn btn-primary">Approuver et rembourser</button></div>
           </form>
         </div>
       </main>
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/precision.js"></script>
   <script src="js/list_page.js"></script>
   <script src="js/pages/approvals.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>

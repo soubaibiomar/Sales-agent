@@ -4,6 +4,7 @@ Handles Idempotent Quote Acceptance, Sales Order State Machine,
 Optimistic Version Concurrency, Stock Reservation Orchestration, and Audit Logging.
 Step 05: Sprint 3 - Transact
 """
+import json
 import uuid
 import asyncio
 from datetime import datetime, timezone
@@ -16,10 +17,12 @@ def get_quote_lock(key: str) -> asyncio.Lock:
     if key not in _quote_locks:
         _quote_locks[key] = asyncio.Lock()
     return _quote_locks[key]
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted, current_access_limits_ctx
 from src.backend.models.entities import (
     SalesOrder, OrderItem, Quote, QuoteItem, StockReservation, AuditEvent
 )
@@ -52,6 +55,10 @@ class OrderNotFoundError(OrderError):
     pass
 
 
+class OrderOutOfScopeError(OrderError):
+    """The order exists, but not within the caller's site or among its own orders."""
+
+
 VALID_ORDER_TRANSITIONS: Dict[str, List[str]] = {
     "DRAFT": ["PENDING_PAYMENT", "CANCELLED"],
     "PENDING_PAYMENT": ["PAYMENT_AUTHORIZED", "PAID", "CANCELLED"],
@@ -80,7 +87,8 @@ class OrderService:
         shipping_address_json: str = "{}",
         billing_address_json: str = "{}",
         idempotency_key: Optional[str] = None,
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
+        site_id: Optional[str] = None
     ) -> SalesOrder:
         # Idempotency check
         if idempotency_key:
@@ -116,6 +124,7 @@ class OrderService:
             billing_address_json=billing_address_json,
             idempotency_key=idempotency_key,
             created_by_user_id=user_id,
+            site_id=site_id or current_access_limits_ctx.get()[0],
             terms_hash=""
         )
         self.db.add(order)
@@ -223,9 +232,23 @@ class OrderService:
         shipping_address_json: str = "{}",
         billing_address_json: str = "{}",
         idempotency_key: Optional[str] = None,
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
+        scope: AccessScope = TENANT_WIDE
     ) -> SalesOrder:
         async with get_quote_lock(f"{tenant_id}_{quote_id}"):
+            # The quote may already have an order the caller cannot see. Without this check a replay would
+            # hand back a colleague's order, or fail later on the one-order-per-quote index.
+            if scope.limits_orders:
+                same_request = [SalesOrder.quote_id == quote_id]
+                if idempotency_key:
+                    same_request.append(SalesOrder.idempotency_key == idempotency_key)
+                wanted = select(SalesOrder.id).where(SalesOrder.tenant_id == tenant_id, or_(*same_request))
+                async with access_limits_lifted(self.db):
+                    existing_ids = set((await self.db.execute(wanted)).scalars())
+                visible_ids = set((await self.db.execute(wanted.where(*scope.orders()))).scalars())
+                if existing_ids - visible_ids:
+                    raise OrderOutOfScopeError("Quote already converted outside the caller's scope")
+
             # Check idempotency first (Control 51, Control 58)
             if idempotency_key:
                 stmt = select(SalesOrder).where(
@@ -253,7 +276,7 @@ class OrderService:
 
             # Lock and validate quote
             q_stmt = select(Quote).where(
-                and_(Quote.id == quote_id, Quote.tenant_id == tenant_id)
+                and_(Quote.id == quote_id, Quote.tenant_id == tenant_id, *scope.quotes())
             ).options(selectinload(Quote.items)).with_for_update()
             q_res = await self.db.execute(q_stmt)
             quote = q_res.scalar_one_or_none()
@@ -304,7 +327,8 @@ class OrderService:
                 shipping_address_json=shipping_address_json,
                 billing_address_json=billing_address_json,
                 idempotency_key=idempotency_key,
-                created_by_user_id=user_id
+                created_by_user_id=user_id,
+                site_id=quote.site_id or scope.site_id
             )
             self.db.add(order)
             await self.db.flush()
@@ -403,7 +427,8 @@ class OrderService:
             resource_id=order.id,
             action="UPDATE",
             status="SUCCESS",
-            payload_json=f'{{"old_status": "{old_status}", "new_status": "{new_status}", "reason": "{reason}"}}'
+            # json.dumps, never string formatting: `reason` is free text, and the order history is read from here.
+            payload_json=json.dumps({"old_status": old_status, "new_status": new_status, "reason": reason})
         )
         self.db.add(audit)
         await self.db.flush()
@@ -501,9 +526,10 @@ class OrderService:
         await self.db.flush()
         return order
 
-    async def get_order_by_id(self, tenant_id: str, order_id: str) -> Optional[SalesOrder]:
+    async def get_order_by_id(self, tenant_id: str, order_id: str,
+                              scope: AccessScope = TENANT_WIDE) -> Optional[SalesOrder]:
         stmt = select(SalesOrder).where(
-            and_(SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id)
+            and_(SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id, *scope.orders())
         ).options(selectinload(SalesOrder.items))
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
@@ -511,9 +537,13 @@ class OrderService:
     async def list_orders(
         self,
         tenant_id: str,
-        status: Optional[str] = None
+        status: Optional[str] = None,
+        scope: AccessScope = TENANT_WIDE,
+        site_id: Optional[str] = None
     ) -> List[SalesOrder]:
-        query = select(SalesOrder).where(SalesOrder.tenant_id == tenant_id)
+        query = select(SalesOrder).where(SalesOrder.tenant_id == tenant_id, *scope.orders())
+        if site_id:
+            query = query.where(SalesOrder.site_id == site_id)
         if status:
             query = query.where(SalesOrder.status == status.upper())
         query = query.options(selectinload(SalesOrder.items)).order_by(SalesOrder.created_at.desc())

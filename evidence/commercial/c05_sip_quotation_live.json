@@ -1,0 +1,30 @@
+{
+  "task": "TASK_02_GENUINE_SIP_QUOTATION_LIVE",
+  "status": "PASS",
+  "sip_call": {
+    "turn1_product_normalized": {
+      "rx_packets": 478,
+      "first_rtp_ms": 6457.4,
+      "transcript": "Je peux préparer un devis officiel pour 2 unités de panneau solaire 400 W au montant total TTC de 4 320 rames. Souettez-vous confirmer la création de ce devis ?",
+      "barge_in_obsolete_packets": 0,
+      "barge_in_stop_ms": null,
+      "pcm_bytes": 152960
+    },
+    "turn2_appointment": {
+      "rx_packets": 555,
+      "first_rtp_ms": 5112.1,
+      "transcript": "Parfait, votre devite officielle QT 200 2600 doux, 8134 boulevard a été créé pour 2 Expano Solare 400W pour un montant total TTC de 4 320 dira.",
+      "barge_in_obsolete_packets": 0,
+      "barge_in_stop_ms": null,
+      "pcm_bytes": 177600
+    },
+    "turn3_barge_in": null,
+    "sip_bye_status": 200
+  },
+  "persisted_quotes": 1,
+  "quote_number": "QT-202612-8134BD",
+  "grand_total_cents": 432000,
+  "currency": "MAD",
+  "persisted_quote_items": 1,
+  "audit_events": 1
+}

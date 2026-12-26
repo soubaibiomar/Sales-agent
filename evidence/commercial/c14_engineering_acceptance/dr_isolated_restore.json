@@ -1,0 +1,97 @@
+{
+  "generated_at": "2026-12-22T14:13:39.651504+00:00",
+  "commit_base": "af42cbc",
+  "source": "dev PostgreSQL container selia-postgres (sales_ai_db)",
+  "target": "isolated disposable container selia-c14-dr-restore-c26885 (postgres:16-alpine) on 127.0.0.1:49740",
+  "encryption": "AES-256-GCM (SAIBK2, 1 MiB chunks), ephemeral in-memory key for this drill",
+  "checks": {
+    "tables_compared": 96,
+    "rows_compared": 1591,
+    "row_count_mismatches": {},
+    "migration_signatures_source": {
+      "024": true,
+      "025": true,
+      "026": true,
+      "027": true,
+      "028": true,
+      "028b": true
+    },
+    "migration_signatures_restored": {
+      "024": true,
+      "025": true,
+      "026": true,
+      "027": true,
+      "028": true,
+      "028b": true
+    },
+    "security_catalog_source": {
+      "rls_forced_tables": 90,
+      "policies": 90,
+      "functions": 241
+    },
+    "security_catalog_restored": {
+      "rls_forced_tables": 90,
+      "policies": 90,
+      "functions": 241
+    },
+    "marker_source": {
+      "users": {
+        "rows": 25,
+        "sha256": "b3fc3b9a0be1d73b63923f8687f1afe2fef73f9e8d6173179919701c692218da"
+      },
+      "accounts": {
+        "rows": 25,
+        "sha256": "3d4ce45b1265b940519deddf1d573a2d46aabc95ab84b92790818a4ef7dfedae"
+      }
+    },
+    "marker_restored": {
+      "users": {
+        "rows": 25,
+        "sha256": "b3fc3b9a0be1d73b63923f8687f1afe2fef73f9e8d6173179919701c692218da"
+      },
+      "accounts": {
+        "rows": 25,
+        "sha256": "3d4ce45b1265b940519deddf1d573a2d46aabc95ab84b92790818a4ef7dfedae"
+      }
+    },
+    "rls_as_app_user": {
+      "marker_rows_without_tenant_binding": 0,
+      "marker_rows_with_binding": 25,
+      "other_tenant_rows_visible_while_bound": 0
+    },
+    "wrong_key_rejected": true,
+    "tamper_rejected": true,
+    "truncation_rejected": true
+  },
+  "backup": {
+    "format": "SAIBK2 (pg_dump custom format, AES-256-GCM 1 MiB chunks)",
+    "database": "sales_ai_db",
+    "created_at": "20261222T141339Z",
+    "postgres_version": "16.15",
+    "file": "sales_ai_db_20261222T141339Z.dump.enc",
+    "size_bytes": 581477,
+    "sha256": "f96a98f69fc85ac74e66da040d98e5f5c108e73fb47781e039683d3faa5d1650",
+    "tables": 96,
+    "duration_s": 0.402
+  },
+  "timings_s": {
+    "backup_encrypt": 0.4,
+    "container_start": 2.14,
+    "decrypt_restore": 2.62,
+    "verify": 0.26,
+    "rto_total": 5.43
+  },
+  "rpo": {
+    "verdict": "NOT MEASURED (cannot be measured by a restore drill)",
+    "statement": "Logical pg_dump backups only, no WAL archiving or point-in-time recovery: the worst-case data loss equals the backup interval. Design interval: hourly (docs/runbooks/backup-and-restore.md section 1.1) => RPO <= 1 h once scheduled.",
+    "gap": "No backup schedule is installed on this lab host (scripts/local/backup.ps1 runs on demand), so the effective RPO here is the time since the last manual backup."
+  },
+  "result": "PASS",
+  "rto_declared_threshold_s": 900,
+  "rto_verdict": "PASS",
+  "cleanup": {
+    "container_removed": true,
+    "backup_files_deleted": true,
+    "marker_rows_left": 0
+  }
+}

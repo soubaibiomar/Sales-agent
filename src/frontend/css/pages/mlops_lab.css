@@ -1,0 +1,14 @@
+/* Selia — MLOps & Intelligence Prédictive */
+.mlops-identity { margin-bottom: 16px; }
+.mlops-identity output { font-weight: 650; color: var(--s-text); overflow-wrap: anywhere; }
+.mlops-banner { border-radius: var(--px-r-sm); padding: 10px 12px; margin-bottom: 16px; font-size: 0.86rem; font-weight: 600; }
+.mlops-banner.ok { background: var(--s-ok-bg); color: var(--s-ok); }
+.mlops-banner.err { background: var(--s-danger-bg); color: var(--s-danger); }
+.mlops-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.mlops-grid[hidden] { display: none; }
+.mlops-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.mlops-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+nav.mlops-actions { margin-top: 0; }
+.mlops-output { margin: 14px 0 0; padding: 12px; max-height: 280px; overflow: auto; border: 1px solid var(--px-line); border-radius: var(--px-r-sm);
+  background: var(--s-surface-2); color: var(--s-text); font-family: var(--font-mono); font-size: 0.8rem; }
+.card > .px-note + .px-note, .mlops-submodels > .px-note, .mlops-submodels { margin-top: 8px; }

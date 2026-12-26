@@ -1,0 +1,7 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\deps.py
+# started 2026-11-30T12:43:10Z timeout=180s
+Python 3.14.6 at C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe
+pip check: OK
+Dependencies PASS: every pinned package matches and pip check is clean
+
+# finished 2026-11-30T12:43:11Z exit=0 timed_out=False

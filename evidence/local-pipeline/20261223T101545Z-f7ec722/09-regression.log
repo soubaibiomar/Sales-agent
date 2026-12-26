@@ -1,0 +1,120 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\scripts\local\checks\run_pytest.py --junit C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\evidence\local-pipeline\20261223T101545Z-f7ec722\regression-junit.xml
+# started 2026-12-23T10:16:46Z timeout=3600s
+PostgreSQL target: 127.0.0.1:55432/sales_ai_test (isolated TEST stack)
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+.....................................................F.................. [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+...........................................                              [100%]
+================================== FAILURES ===================================
+_________________ test_metrics_require_token_when_configured __________________
+
+    @pytest.mark.asyncio
+    async def test_metrics_require_token_when_configured():
+        from src.backend.main import app
+        from src.backend.core.config import settings
+        with patch.object(settings, "metrics_token", "t" * 32):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+                assert (await c.get("/metrics")).status_code == 401
+                assert (await c.get("/metrics", headers={"Authorization": "Bearer wrong"})).status_code == 401
+                await c.get("/api/v1/does-not-exist/12345")
+                r = await c.get("/metrics", headers={"Authorization": "Bearer " + "t" * 32})
+        assert r.status_code == 200
+        assert "salesai_http_requests_total" in r.text
+        assert "salesai_dependency_up" in r.text
+        # bounded cardinality: raw paths/IDs never become label values
+>       assert "12345" not in r.text
+E       assert '12345' not in '# HELP sale...al counter\n'
+E         
+E         '12345' is contained here:
+E           5692099999123457
+E         ?           +++++
+E           salesai_http_request_duration_seconds_bucket{le="0.01",method="POST",route="/mlops/commercial/rollback"} 3.0
+E           salesai_http_request_duration_seconds_bucket{le="0.025",method="POST",route="/mlops/commercial/rollback"} 3.0
+E           salesai_http_request_duration_seconds_bucket{le="0.05",method="POST",route="/mlops/commercial/rollback"} 3.0...
+E         
+E         ...Full output truncated (1136 lines hidden), use '-vv' to show
+
+tests\security\test_group_f_regressions.py:110: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: GET http://t/metrics "HTTP/1.1 401 Unauthorized"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://t/metrics "HTTP/1.1 401 Unauthorized"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://t/api/v1/does-not-exist/12345 "HTTP/1.1 404 Not Found"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://t/metrics "HTTP/1.1 200 OK"
+============================== warnings summary ===============================
+tests\integration\test_step03_real_postgres.py:32
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\integration\test_step03_real_postgres.py:32: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests\integration\test_step03_real_postgres.py:32
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\integration\test_step03_real_postgres.py:32: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests\sales_intel\test_ssi_postgres_reliability.py:25
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\sales_intel\test_ssi_postgres_reliability.py:25: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests\sales_intel\test_ssi_postgres_reliability.py:25
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\sales_intel\test_ssi_postgres_reliability.py:25: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+.venv\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/analytics/test_bounded_funnel_and_forecast_horizon.py::test_bounded_funnel_on_real_postgres_under_rls
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\analytics\test_bounded_funnel_and_forecast_horizon.py:205: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/analytics/test_bounded_funnel_and_forecast_horizon.py::test_bounded_funnel_on_real_postgres_under_rls
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\analytics\test_bounded_funnel_and_forecast_horizon.py:205: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/ml/test_c12_commercial_ml.py::test_migration_027_rls_append_only_and_floors_on_real_postgres
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\ml\test_c12_commercial_ml.py:350: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/ml/test_c12_commercial_ml.py::test_migration_027_rls_append_only_and_floors_on_real_postgres
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\ml\test_c12_commercial_ml.py:350: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/sales_intel/test_ssi_playbooks.py::test_playbook_api_auth_rbac_mfa_validation
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\.venv\Lib\site-packages\fastapi\routing.py:352: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\security\test_selia_ui.py:177: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    fk = await integrity_error_handler(None, IntegrityError("INSERT", {}, _OrigFk("violates foreign key fk_secret")))
+
+tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\voice\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres
+  C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\f7ec722a88dc-24368\tests\voice\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/security/test_group_f_regressions.py::test_metrics_require_token_when_configured
+1 failed, 1482 passed, 13 warnings in 431.29s (0:07:11)
+Regression suite FAIL (pytest exit 1)
+
+# finished 2026-12-23T10:24:09Z exit=1 timed_out=False

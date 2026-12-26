@@ -1,0 +1,581 @@
+{
+ "mode": "phase_b_rbac",
+ "base": "http://127.0.0.1:18001",
+ "startedAt": "2026-12-24T15:24:32.856Z",
+ "checks": [
+  {
+   "name": "rep: agent_workspace is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Espace agents IA\n\nLe catalogue des rôles d'agents, leurs outils autorisés et leur activité récente.\n\nRôles d’agents\n19\nActifs\n19\nOutils autorisés\n22\nActivités récentes\n0\nTous (19)\nAccueil (1)\nSupervision (2)\nSpécialistes (9)\nTâches de fond (6)\nCopilote interne (1)\nInbound Router & Intent Classifier\n"
+   }
+  },
+  {
+   "name": "rep: agent_workspace reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: ai_governance says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/ai/health"
+    ],
+    "text": "Gouvernance IA\n\nPasserelle de modèles, base de connaissances (RAG) et évaluations hors ligne.\n\nLancer les évaluations\nAjouter un document\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin.\nBase de connaissances\nDOCUMENT\tSOURCE\tACCÈS"
+   }
+  },
+  {
+   "name": "rep: ai_governance reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/ai/health"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/ai/health"
+    ]
+   }
+  },
+  {
+   "name": "rep: ai_operations_dashboard says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/observability/ai-metrics"
+    ],
+    "text": "Opérations IA\n\nMesures réelles des appels aux modèles : latence, débit, jetons et erreurs.\n\nActualiser\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: ai_operations_dashboard reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/ai-metrics"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/observability/ai-metrics"
+    ]
+   }
+  },
+  {
+   "name": "rep: integrations says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/integrations/status",
+     "403 GET /api/v1/integrations/outbox/dlq"
+    ],
+    "text": "Intégrations\n\nSanté de la file sortante (outbox) et des événements en échec définitif.\n\nActualiser\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: integrations reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/integrations/status",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/integrations/outbox/dlq"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/integrations/status",
+     "403 GET /api/v1/integrations/outbox/dlq"
+    ]
+   }
+  },
+  {
+   "name": "rep: invoices is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Factures\n\nSuivez la facturation, les échéances et les encaissements.\n\nFacturer une commande\nFactures\n4\nMontant facturé\n15 660MAD\nhors 1 en autre devise\nEncaissé\n1 008MAD\nEn retard\n5 580MAD\n1 facture(s)\nToutes (4)\nÀ encaisser (2)\nEn retard (1)\nPayées (1)\nAnnulées (0)\nRechercher\nCette année\nToutes les"
+   }
+  },
+  {
+   "name": "rep: invoices reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: logistics is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Logistique\n\nSuivez la préparation et la livraison de vos commandes.\n\nExpéditions\n4\nEn préparation\n1\nEn transit\n1\nLivrées\n1\n1 incident(s)\nToutes (4)\nEn préparation (1)\nEn transit (1)\nLivrées (1)\nIncidents (1)\nRechercher\nCette année\nToutes les dates\nN° EXPÉDITION\tCOMMANDE\tTRANSPORTEUR\tSUIVI\tLIVRAISON "
+   }
+  },
+  {
+   "name": "rep: logistics reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: mlops_lab is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "MLOps & Intelligence Prédictive\n\nScore des leads, prévision des ventes et risque de départ des clients. Modèles entraînés sur des données synthétiques.\n\nActualiser\n\nOrganisation e749c251-b005-4adf-9cbd-78ba4fbfa56a · Utilisateur rep.e749c251@c16-ui.example.com\n\nLe service prédictif n’est pas démarré"
+   }
+  },
+  {
+   "name": "rep: mlops_lab reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18001/api/v1/mlops/overview"
+    ],
+    "external": [],
+    "http": [
+     "503 GET /api/v1/mlops/overview"
+    ]
+   }
+  },
+  {
+   "name": "rep: notifications says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/notifications/templates",
+     "403 GET /api/v1/notifications/history"
+    ],
+    "text": "Notifications\n\nMessages envoyés aux clients, modèles et désinscriptions.\n\nDésinscrire un destinataire\nEnvoyer une notification\nDESTINATAIRE\tCANAL\tTYPE\tSUJET\tDATE\tSTATUT\n\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin.\nModèles\nCOD"
+   }
+  },
+  {
+   "name": "rep: notifications reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/notifications/templates",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/notifications/history"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/notifications/templates",
+     "403 GET /api/v1/notifications/history"
+    ]
+   }
+  },
+  {
+   "name": "rep: pipeline is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Opportunités\n(3)\n\nSuivez l'avancement de vos opportunités commerciales.\n\nPipeline\nListe\nNouvelle opportunité\nProspection\n(1)\n\n12 000,00 MAD\n\nAménagement Atelier Mansour\nAtelier Mansour\n12 000,00 MAD\nQualification\n(0)\n\n0,00 MAD\n\nAucune opportunité.\n\nProposition\n(1)\n\n46 500,00 MAD\n\nAménagement Cliniqu"
+   }
+  },
+  {
+   "name": "rep: pipeline reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: procurement says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/procurement/suppliers",
+     "403 GET /api/v1/procurement/purchase-orders"
+    ],
+    "text": "Achats & fournisseurs\n\nPilotez vos bons de commande et vos fournisseurs.\n\nNouveau fournisseur\nN° BON\tFOURNISSEUR\tMONTANT\tCRÉÉ LE\tLIVRAISON PRÉVUE\tSTATUT\n\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin.\nFournisseurs\nFOURNISSEUR\tCO"
+   }
+  },
+  {
+   "name": "rep: procurement reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/procurement/suppliers",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/procurement/purchase-orders"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/procurement/suppliers",
+     "403 GET /api/v1/procurement/purchase-orders"
+    ]
+   }
+  },
+  {
+   "name": "rep: profile says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/users"
+    ],
+    "text": "Paramètres\n\nGérez votre compte, votre entreprise et votre équipe.\n\nProfil\nEntreprise\nÉquipe\nSécurité\nÉquipe\nMEMBRE\tE-MAIL\tRÔLE\tSTATUT\n\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: profile reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/users"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/users"
+    ]
+   }
+  },
+  {
+   "name": "rep: release_console says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/observability/health"
+    ],
+    "text": "État de la plateforme\n\nDisponibilité du service, dépendances et ressources de l'hôte.\n\nActualiser\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: release_console reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/health"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/observability/health"
+    ]
+   }
+  },
+  {
+   "name": "rep: saas_admin_dashboard says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/saas/quotas",
+     "403 GET /api/v1/saas/subscription"
+    ],
+    "text": "Abonnement & quotas\n\nVotre offre, sa période et la consommation du mois.\n\nAjuster les quotas\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: saas_admin_dashboard reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/saas/quotas",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/saas/subscription"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/saas/quotas",
+     "403 GET /api/v1/saas/subscription"
+    ]
+   }
+  },
+  {
+   "name": "rep: schedule is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Rendez-vous\n\nPlanifiez et suivez vos rendez-vous avec vos clients.\n\nNouveau rendez-vous\nRendez-vous totaux\n3\nAujourd'hui\n1\nÀ venir\n2\nTerminés\n1\n‹\nDécembre 2026\n›\nLun\nMar\nMer\nJeu\nVen\nSam\nDim\n30\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n1\n2\n3\nJeudi 24 décembre"
+   }
+  },
+  {
+   "name": "rep: schedule reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: support is open to the role",
+   "ok": true,
+   "detail": {
+    "refused": [],
+    "text": "Support & SAV\n\nTraitez les demandes clients et les retours.\n\nNouveau ticket\nTickets ouverts\n2\nUrgents\n1\nRésolus\n1\nRetours (RMA)\n1\nTous (3)\nOuverts (1)\nEn cours (1)\nRésolus (1)\nRechercher\nCette année\nToutes les dates\nN° TICKET\tSUJET\tCLIENT\tPRIORITÉ\tCRÉÉ LE\tSTATUT\nTK-2026-0003\tGarantie du bureau assis"
+   }
+  },
+  {
+   "name": "rep: support reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "rep: voice_observability says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/observability/health"
+    ],
+    "text": "Observabilité vocale\n\nLatence mesurée du pipeline vocal (reconnaissance, modèle, synthèse).\n\nMesurer les étapes locales\nTour vocal complet\n6 859 ms\nAnnulation sur interruption\n—\nMémoire GPU utilisée\nAccès restreint\nLatence mesurée d'un tour vocal complet\nObjectif 600 ms non atteint\nReconnaissance (f"
+   }
+  },
+  {
+   "name": "rep: voice_observability reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/health"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/observability/health"
+    ]
+   }
+  },
+  {
+   "name": "rep: workflow_reliability_dashboard says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/observability/alerts",
+     "403 GET /api/v1/observability/traces",
+     "403 GET /api/v1/observability/health"
+    ],
+    "text": "Fiabilité & alertes\n\nDisponibilité des dépendances, alertes et traces récentes.\n\nActualiser\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin."
+   }
+  },
+  {
+   "name": "rep: workflow_reliability_dashboard reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/alerts",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/traces?limit=20",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/observability/health"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/observability/alerts",
+     "403 GET /api/v1/observability/traces",
+     "403 GET /api/v1/observability/health"
+    ]
+   }
+  },
+  {
+   "name": "rep: workflows says \"Accès restreint\"",
+   "ok": true,
+   "detail": {
+    "refused": [
+     "403 GET /api/v1/workflows/executions",
+     "403 GET /api/v1/workflows/automations/rules"
+    ],
+    "text": "Workflows\n\nSuivez les traitements durables (commandes, paiements, relances) et leurs reprises.\n\nRelancer les workflows bloqués\nWORKFLOW\tÉTAPE EN COURS\tTENTATIVES\tDÉMARRÉ\tTERMINÉ\tSTATUT\n\nAccès restreint\nVotre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez bes"
+   }
+  },
+  {
+   "name": "rep: workflows reports nothing but refusals",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/workflows/executions",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18001/api/v1/workflows/automations/rules"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/workflows/executions",
+     "403 GET /api/v1/workflows/automations/rules"
+    ]
+   }
+  },
+  {
+   "name": "reduced motion on pipeline: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  },
+  {
+   "name": "reduced motion on support: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  },
+  {
+   "name": "reduced motion on schedule: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  }
+ ],
+ "pages": [],
+ "refusedFor": [
+  {
+   "page": "agent_workspace",
+   "refused": [],
+   "kpis": [
+    "Rôles d’agents 19",
+    "Actifs 19",
+    "Outils autorisés 22",
+    "Activités récentes 0"
+   ]
+  },
+  {
+   "page": "ai_governance",
+   "refused": [
+    "403 GET /api/v1/ai/health"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "ai_operations_dashboard",
+   "refused": [
+    "403 GET /api/v1/observability/ai-metrics"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "integrations",
+   "refused": [
+    "403 GET /api/v1/integrations/status",
+    "403 GET /api/v1/integrations/outbox/dlq"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "invoices",
+   "refused": [],
+   "kpis": [
+    "Factures 4",
+    "Montant facturé 15 660MAD hors 1 en autre devise",
+    "Encaissé 1 008MAD",
+    "En retard 5 580MAD 1 facture(s)"
+   ]
+  },
+  {
+   "page": "logistics",
+   "refused": [],
+   "kpis": [
+    "Expéditions 4",
+    "En préparation 1",
+    "En transit 1",
+    "Livrées 1 1 incident(s)"
+   ]
+  },
+  {
+   "page": "mlops_lab",
+   "refused": [],
+   "kpis": []
+  },
+  {
+   "page": "notifications",
+   "refused": [
+    "403 GET /api/v1/notifications/templates",
+    "403 GET /api/v1/notifications/history"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "pipeline",
+   "refused": [],
+   "kpis": []
+  },
+  {
+   "page": "procurement",
+   "refused": [
+    "403 GET /api/v1/procurement/suppliers",
+    "403 GET /api/v1/procurement/purchase-orders"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "profile",
+   "refused": [
+    "403 GET /api/v1/users"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "release_console",
+   "refused": [
+    "403 GET /api/v1/observability/health"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "saas_admin_dashboard",
+   "refused": [
+    "403 GET /api/v1/saas/quotas",
+    "403 GET /api/v1/saas/subscription"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "schedule",
+   "refused": [],
+   "kpis": [
+    "Rendez-vous totaux 3",
+    "Aujourd'hui 1",
+    "À venir 2",
+    "Terminés 1"
+   ]
+  },
+  {
+   "page": "support",
+   "refused": [],
+   "kpis": [
+    "Tickets ouverts 2",
+    "Urgents 1",
+    "Résolus 1",
+    "Retours (RMA) 1"
+   ]
+  },
+  {
+   "page": "voice_observability",
+   "refused": [
+    "403 GET /api/v1/observability/health"
+   ],
+   "kpis": [
+    "Tour vocal complet 6 859 ms",
+    "Annulation sur interruption —",
+    "Mémoire GPU utilisée Accès restreint"
+   ]
+  },
+  {
+   "page": "workflow_reliability_dashboard",
+   "refused": [
+    "403 GET /api/v1/observability/alerts",
+    "403 GET /api/v1/observability/traces",
+    "403 GET /api/v1/observability/health"
+   ],
+   "kpis": []
+  },
+  {
+   "page": "workflows",
+   "refused": [
+    "403 GET /api/v1/workflows/executions",
+    "403 GET /api/v1/workflows/automations/rules"
+   ],
+   "kpis": []
+  }
+ ],
+ "failed": 0,
+ "passed": 39
+}

@@ -69,6 +69,14 @@ def pcm16_to_float32(pcm_bytes: bytes, sample_rate: int, target_rate: int = 1600
     return np.interp(np.linspace(0, len(pcm) - 1, n), np.arange(len(pcm)), pcm).astype(np.float32)
 
 
+def resample_pcm16(pcm_bytes: bytes, src_rate: int, dst_rate: int) -> bytes:
+    """Mono 16-bit PCM resampled between rates (linear); identity when rates match."""
+    if src_rate == dst_rate or not pcm_bytes:
+        return pcm_bytes
+    audio = pcm16_to_float32(pcm_bytes, src_rate, target_rate=dst_rate)
+    return (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes()
+
+
 class SpeechToTextEngine:
     _model = None
     _lock = threading.Lock()
@@ -81,10 +89,22 @@ class SpeechToTextEngine:
                     try:
                         from faster_whisper import WhisperModel
                         s = _settings()
-                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type)
+                        cls._model = WhisperModel(s.stt_model_size, device="cpu", compute_type=s.stt_compute_type,
+                                                  cpu_threads=s.stt_cpu_threads)
                     except Exception as exc:  # noqa: BLE001
                         raise SpeechEngineUnavailableError(f"Speech-to-text engine unavailable: {exc}") from exc
         return cls._model
+
+    @classmethod
+    def warm_up(cls) -> None:
+        """Loads the model and runs one inference, so the first caller does not pay for either. The noise is
+        transcribed without the speech filter (which would drop it and skip the encoder), then with it."""
+        model = cls._load()
+        noise = (np.random.default_rng(0).standard_normal(16000) * 0.01).astype(np.float32)
+        for vad in (False, True):
+            segments, _ = model.transcribe(noise, language="fr", beam_size=1, vad_filter=vad, max_new_tokens=8,
+                                           condition_on_previous_text=False, without_timestamps=True)
+            list(segments)
 
     @classmethod
     def transcribe(cls, pcm_bytes: bytes, sample_rate: int = 16000, hint_language: Optional[str] = None) -> Transcription:
@@ -93,7 +113,8 @@ class SpeechToTextEngine:
         try:
             segments, info = model.transcribe(
                 audio, language=APP_TO_WHISPER_LANG.get(hint_language or ""), beam_size=1,
-                vad_filter=True, condition_on_previous_text=False
+                vad_filter=True, condition_on_previous_text=False,
+                without_timestamps=_settings().stt_without_timestamps,
             )
             segments = list(segments)
         except Exception as exc:  # noqa: BLE001

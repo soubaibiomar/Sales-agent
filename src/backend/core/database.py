@@ -4,7 +4,7 @@ Guarantees that tenant context never leaks across recycled connections.
 """
 import contextvars
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, Optional, Tuple
 from sqlalchemy.ext.asyncio import (
     create_async_engine, async_sessionmaker, AsyncSession, AsyncEngine
 )
@@ -16,6 +16,15 @@ from src.backend.models.entities import Base
 current_tenant_id_ctx: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "current_tenant_id", default=None
 )
+
+# Row limits of the authenticated user (control 05, migration 032): (site_id, order_owner_id).
+# Set by get_security_context from the verified user, never from client input. None = no limit.
+current_access_limits_ctx: contextvars.ContextVar[Tuple[Optional[str], Optional[str]]] = contextvars.ContextVar(
+    "current_access_limits", default=(None, None)
+)
+
+_SET_ACCESS_LIMITS = text("SELECT set_config('app.scope_site_id', :site, true), "
+                          "set_config('app.scope_order_owner_id', :owner, true)")
 
 def create_engine_instance(url: Optional[str] = None) -> AsyncEngine:
     db_url = url or settings.database_url
@@ -132,6 +141,27 @@ async def bind_tenant_context(session: AsyncSession, tenant_id: str) -> None:
         )
 
 
+def _access_limit_params(limits: Tuple[Optional[str], Optional[str]]) -> dict:
+    return {"site": limits[0] or "", "owner": limits[1] or ""}
+
+
+@asynccontextmanager
+async def access_limits_lifted(session: AsyncSession) -> AsyncGenerator[None, None]:
+    """
+    Suspends the site and order-owner row limits of this session for one server-side check, such as
+    "does this quote already have an order?". The tenant boundary stays in force. Never return what
+    is read here to the caller.
+    """
+    if _dialect_name(session) != "postgresql":
+        yield
+        return
+    await session.execute(_SET_ACCESS_LIMITS, _access_limit_params((None, None)))
+    try:
+        yield
+    finally:
+        await session.execute(_SET_ACCESS_LIMITS, _access_limit_params(current_access_limits_ctx.get()))
+
+
 async def resolve_login_tenants(session: AsyncSession, email: str, tenant_id: Optional[str] = None) -> list:
     """
     Pre-authentication lookup (F-09). Under FORCE RLS the application role cannot see
@@ -153,6 +183,31 @@ async def resolve_login_tenants(session: AsyncSession, email: str, tenant_id: Op
         stmt = stmt.where(User.tenant_id == tenant_id)
     res = await session.execute(stmt)
     return [row[0] for row in res.all()]
+
+
+async def resolve_channel_tenant(session: AsyncSession, channel_type: str, provider_asset_id: str) -> Optional[tuple]:
+    """
+    Pre-tenant webhook routing (migration 021). tenant_channel_integrations is under FORCE
+    RLS, so PostgreSQL deployments resolve the owner of a provider asset (WhatsApp number,
+    SIP number, mailbox ...) through the SECURITY DEFINER function `channel_resolve_tenant`,
+    which returns only (tenant_id, is_active). The caller then binds that tenant and reads
+    the integration itself under RLS. Returns None when the asset is unknown.
+    """
+    if _dialect_name(session) == "postgresql":
+        rows = (await session.execute(
+            text("SELECT tenant_id, is_active FROM channel_resolve_tenant(:ct, :asset)"),
+            {"ct": channel_type, "asset": str(provider_asset_id)}
+        )).all()
+    else:
+        from src.backend.models.entities import TenantChannelIntegration
+        from sqlalchemy import select
+        rows = (await session.execute(select(TenantChannelIntegration.tenant_id, TenantChannelIntegration.is_active).where(
+            TenantChannelIntegration.channel_type == channel_type.upper(),
+            TenantChannelIntegration.provider_asset_id == str(provider_asset_id)
+        ))).all()
+    if len(rows) != 1:
+        return None
+    return rows[0][0], bool(rows[0][1])
 
 
 async def assert_rls_enforced_connection(eng: Optional[AsyncEngine] = None) -> Optional[str]:
@@ -182,10 +237,24 @@ async def assert_rls_enforced_connection(eng: Optional[AsyncEngine] = None) -> O
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Dependency injection helper for FastAPI endpoints."""
     active_tenant = current_tenant_id_ctx.get()
+    limits = _access_limit_params(current_access_limits_ctx.get())
     async with AsyncSessionLocal() as session:
         if active_tenant:
             bind = session.bind or engine
             if bind.dialect.name == "postgresql":
+                # C14: the tenant GUC is transaction-local, so an endpoint that commits and then keeps using the
+                # session (db.refresh after db.commit) ran its next transaction with no tenant bound and RLS hid
+                # its own row ("Could not refresh instance": every POST /notifications/send failed on PostgreSQL).
+                # Re-bind the verified tenant at the start of every transaction of this request's session.
+                from sqlalchemy import event as _event
+                _tenant = str(active_tenant)
+
+                @_event.listens_for(session.sync_session, "after_begin")
+                def _rebind_tenant(_sess, _transaction, connection):
+                    connection.execute(text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+                                       {"tenant_id": _tenant})
+                    connection.execute(_SET_ACCESS_LIMITS, limits)
+
                 await session.execute(
                     text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
                     {"tenant_id": str(active_tenant)}

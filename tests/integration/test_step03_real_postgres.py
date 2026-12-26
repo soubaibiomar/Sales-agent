@@ -28,7 +28,7 @@ from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy import select, text
 
-if sys.platform == "win32" and sys.version_info < (3, 14):
+if sys.platform == "win32":  # psycopg async needs a selector loop, on Python 3.14 too
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from src.backend.main import app
@@ -44,18 +44,19 @@ from src.backend.models.entities import (
 from src.backend.domains.conversations.service import ConversationService
 from src.backend.domains.conversations.outbox import OutboxService, OutboxStatus, OutboxWorkerDaemon
 from src.backend.integrations.base import NormalizedInboundEvent
+from tests.pg_target import PG_TARGET
 
-PG_REAL_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_REAL_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 def _admin_conn_str() -> str:
     """Superuser connection for test setup/teardown only; the app role cannot delete tenants (F-12)."""
     import re
     from pathlib import Path
     compose = (Path(__file__).resolve().parents[2] / "infra" / "docker-compose.yml").read_text(encoding="utf-8")
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", compose).group(1)
-    return f"postgresql://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql://postgres:{pw}@{PG_TARGET}"
 
 
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 @pytest.fixture(scope="module")
 def seed_real_pg_tenant():
@@ -737,12 +738,18 @@ async def test_real_pg_standing_outbox_worker_daemon(seed_real_pg_tenant):
 
             assert ev_id in dispatched, f"Daemon did not process event {ev_id} within 3s"
 
-            # Verify status in DB
-            async with session_factory() as session:
-                await session.execute(text("SELECT set_config('app.current_tenant_id', :t, true)"), {"t": tenant_id})
-                res = await session.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
-                ev_db = res.scalars().first()
-                assert ev_db.status == OutboxStatus.DELIVERED
+            # Verify status in DB. The dispatcher callback runs before the daemon commits
+            # DELIVERED, so wait for the committed state rather than reading it once.
+            status = None
+            for _ in range(30):
+                async with session_factory() as session:
+                    await session.execute(text("SELECT set_config('app.current_tenant_id', :t, true)"), {"t": tenant_id})
+                    res = await session.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
+                    status = res.scalars().first().status
+                if status == OutboxStatus.DELIVERED:
+                    break
+                await asyncio.sleep(0.1)
+            assert status == OutboxStatus.DELIVERED
         finally:
             await daemon.stop()
 
@@ -875,6 +882,9 @@ async def test_real_pg_crit01_deactivated_integration_rejected_403(seed_real_pg_
 
     with psycopg.connect(PG_SYNC_CONN) as conn:
         with conn.cursor() as cur:
+            # tenant_channel_integrations is under FORCE RLS (migration 021): seed inside the
+            # tenant's context, as the fixture above and the application do.
+            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
             cur.execute(
                 "INSERT INTO tenant_channel_integrations (id, tenant_id, channel_type, provider_asset_id, webhook_secret, is_active) VALUES (%s, %s, %s, %s, %s, %s);",
                 (f"tci_{uuid.uuid4().hex[:8]}", tenant_id, "WHATSAPP", deact_asset, settings.whatsapp_webhook_secret, False)

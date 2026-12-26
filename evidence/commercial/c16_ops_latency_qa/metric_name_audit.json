@@ -1,0 +1,83 @@
+{
+ "url": "http://127.0.0.1:51500/metrics",
+ "metrics_used": {
+  "salesai_backup_last_success_timestamp_seconds": [
+   "alert BackupStale",
+   "alert BaseBackupStale",
+   "alert WalShippingStale",
+   "panel Hours since last successful backup"
+  ],
+  "salesai_db_connections": [
+   "alert DatabaseConnectionsHigh",
+   "alert DatabaseConnectionsNearServerLimit",
+   "panel Database connections"
+  ],
+  "salesai_db_max_connections": [
+   "alert DatabaseConnectionsNearServerLimit"
+  ],
+  "salesai_dependency_check_seconds": [
+   "alert RedisSlow",
+   "panel Redis answer time"
+  ],
+  "salesai_dependency_up": [
+   "alert DatabaseNotReady",
+   "alert ModelRuntimeDown",
+   "alert RedisDown",
+   "panel Dependencies up"
+  ],
+  "salesai_http_request_duration_seconds_bucket": [
+   "alert ReadLatencyP95High",
+   "alert WriteLatencyP95High",
+   "panel Read latency p95",
+   "panel Write latency p95"
+  ],
+  "salesai_http_requests_total": [
+   "alert HighErrorRate",
+   "panel 5xx share of requests",
+   "panel Requests per second"
+  ],
+  "salesai_ops_metrics_up": [
+   "alert OperationalMetricsBlind"
+  ],
+  "salesai_outbox_backlog": [
+   "alert OutboxBacklogHigh",
+   "panel Outbox backlog"
+  ],
+  "salesai_outbox_dead_letters": [
+   "alert DeadLettersGrowing",
+   "panel Dead letters"
+  ],
+  "salesai_outbox_expired_leases": [
+   "alert OutboxLeasesExpired",
+   "panel Outbox backlog"
+  ],
+  "salesai_outbox_oldest_pending_seconds": [
+   "alert OutboxLagHigh",
+   "panel Oldest unsent message"
+  ],
+  "salesai_rate_limiter_redis_errors_total": [
+   "alert RedisStall",
+   "panel Rate-limit decisions Redis did not answer"
+  ],
+  "salesai_ready": [
+   "alert ApiNotReady",
+   "panel Ready"
+  ],
+  "salesai_voice_turn_timeouts_total": [
+   "alert VoiceTurnTimeouts",
+   "panel Voice turns cut off by the deadline"
+  ],
+  "salesai_wal_archive_enabled": [
+   "alert BaseBackupStale",
+   "alert WalShippingStale"
+  ],
+  "salesai_wal_archive_failing": [
+   "alert WalArchiveFailing"
+  ]
+ },
+ "exported_but_without_a_sample_yet": [
+  "salesai_voice_turn_timeouts_total"
+ ],
+ "problems": [],
+ "result": "PASS"
+}

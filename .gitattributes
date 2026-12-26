@@ -1,0 +1,15 @@
+# Files covered by the signed RELEASE_MANIFEST.json: keep every byte as signed (no line-ending conversion).
+RELEASE_MANIFEST.json -text
+evidence/commercial/c15_local_production_qualification/** -text
+evidence/commercial/c15_post_merge_requalification/** -text
+evidence/commercial/c16_final_qualification/** -text
+evidence/local-pipeline/20261222T163745Z-73c5143/** -text
+evidence/local-pipeline/20261223T105106Z-4159ca0/** -text
+evidence/local-pipeline/20261226T101025Z-e751d0b/** -text
+evidence/local-pipeline/20261226T102759Z-5e17de4/** -text
+evidence/local-pipeline/20261226T103805Z-2139f6e/** -text
+evidence/local-pipeline/20261226T104809Z-2139f6e/** -text
+security/evidence/final-control-matrix.md -text
+reports/final-release-acceptance.md -text
+# Runs inside Linux containers: CRLF would break the shell.
+infra/postgres/*.sh text eol=lf

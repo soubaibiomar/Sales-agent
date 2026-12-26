@@ -246,8 +246,15 @@ CREATE TABLE IF NOT EXISTS message_attachments (
     content_type VARCHAR(100) NOT NULL,
     file_size_bytes INT NOT NULL,
     storage_path VARCHAR(500) NOT NULL,
-    is_safe BOOLEAN NOT NULL DEFAULT true,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+    is_safe BOOLEAN NOT NULL DEFAULT false,
+    scan_status VARCHAR(20) NOT NULL DEFAULT 'unscanned',
+    scan_engine VARCHAR(50),
+    scanned_at TIMESTAMPTZ,
+    sha256 VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    CONSTRAINT chk_attachment_scan_status CHECK (scan_status IN ('unscanned', 'clean', 'infected', 'rejected', 'error')),
+    CONSTRAINT chk_attachment_safe_needs_clean_scan CHECK (NOT is_safe OR (scan_status = 'clean'
+        AND scan_engine IS NOT NULL AND scanned_at IS NOT NULL AND sha256 IS NOT NULL))
 );
 
 -- Transactional Outbox Events Table
@@ -2295,6 +2302,7 @@ ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_tenants_manage', 'tenants:manage', 'Provision and configure tenant settings', 'IAM'),
+    ('perm_tenant_read', 'tenant:read', 'View tenant settings, subscription plan, usage and quotas', 'IAM'),
     ('perm_users_manage', 'users:manage', 'Create, update and disable tenant users', 'IAM'),
     ('perm_roles_assign', 'roles:assign', 'Assign and revoke user roles', 'IAM'),
     ('perm_quotes_approve', 'quotes:approve', 'Approve quotations exceeding policy discount thresholds', 'COMMERCE'),
@@ -2303,6 +2311,8 @@ INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_quotes_create', 'quotes:create', 'Create and send commercial quotations', 'COMMERCE'),
     ('perm_orders_read', 'orders:read', 'View customer order and shipment status', 'COMMERCE'),
     ('perm_voice_copilot', 'voice:copilot', 'Access privileged Manager Voice Copilot interface', 'VOICE'),
+    ('perm_recordings_legal_hold', 'recordings:legal_hold', 'Place or release a legal hold on voice recordings (step-up MFA, audited)', 'VOICE'),
+    ('perm_recordings_retention', 'recordings:retention', 'Shorten the tenant recording and transcript retention (step-up MFA, audited)', 'VOICE'),
     ('perm_voice_agent', 'voice:agent', 'Initiate and manage customer voice sessions', 'VOICE'),
     ('perm_audit_read', 'audit:read', 'View compliance and security audit logs', 'SECURITY'),
     ('perm_crm_read', 'crm:read', 'View CRM leads, accounts and opportunities', 'CRM'),
@@ -2323,6 +2333,9 @@ INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_workflows_read', 'workflows:read', 'View workflow executions and step logs', 'WORKFLOWS'),
     ('perm_notifications_manage', 'notifications:manage', 'Manage notification templates and send broadcasts', 'NOTIFICATIONS'),
     ('perm_integrations_manage', 'integrations:manage', 'Configure external integrations and n8n webhooks', 'INTEGRATIONS'),
+    ('perm_conversations_read', 'conversations:read', 'View customer conversations and voice callback requests', 'CONVERSATIONS'),
+    ('perm_conversations_write', 'conversations:write', 'Reply to customers and register voice callback requests', 'CONVERSATIONS'),
+    ('perm_conversations_handoff', 'conversations:handoff', 'Take over a conversation from the AI and release it', 'CONVERSATIONS'),
     ('perm_ai_manage', 'ai:manage', 'Manage Model Gateway configuration, prompt templates and budgets', 'AI'),
     ('perm_ai_rag', 'ai:rag', 'Query and manage knowledge documents and embeddings', 'AI'),
     ('perm_ai_tools', 'ai:tools', 'Execute bounded AI tool contracts', 'AI'),
@@ -2331,6 +2344,7 @@ INSERT INTO permissions (id, code, description, domain) VALUES
     ('perm_analytics_read', 'analytics:read', 'View executive and operational business analytics', 'ANALYTICS'),
     ('perm_analytics_manage', 'analytics:manage', 'Manage analytics aggregation, data exports and forecasting', 'ANALYTICS'),
     ('perm_observability_read', 'observability:read', 'View system telemetry, traces, AI model metrics and alerts', 'OBSERVABILITY'),
+    ('perm_observability_manage', 'observability:manage', 'Acknowledge and resolve system alerts', 'OBSERVABILITY'),
     ('perm_saas_manage', 'saas:manage', 'Manage tenant subscription plans, quotas and usage metering', 'SAAS')
 ON CONFLICT (code) DO NOTHING;
 
@@ -2803,3 +2817,472 @@ ALTER TABLE tenant_channel_integrations ALTER COLUMN webhook_secret TYPE TEXT;
 -- no recorded model and are therefore excluded until re-indexed.
 ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding_model VARCHAR(100);
 CREATE INDEX IF NOT EXISTS ix_knowledge_chunks_embedding_model ON knowledge_chunks (tenant_id, embedding_model);
+
+-- =============================================================================
+-- 021: Row-Level Security on tenant_channel_integrations
+-- =============================================================================
+-- Found by the local pipeline's migration validation (2026-11-30): this table, which holds
+-- every tenant's channel/payment/carrier/telephony integrations and their (encrypted)
+-- webhook secrets, never had RLS. Inbound webhooks resolve the owning tenant from the
+-- provider asset before any tenant context exists, so the application role could read
+-- all tenants' rows.
+--
+-- Now: FORCE RLS with the standard tenant policy, and pre-tenant routing goes through a
+-- narrowly scoped SECURITY DEFINER function that returns only the owning tenant id and
+-- the active flag for one (channel_type, provider_asset_id) pair (globally unique).
+CREATE OR REPLACE FUNCTION channel_resolve_tenant(p_channel_type TEXT, p_provider_asset_id TEXT)
+RETURNS TABLE (tenant_id VARCHAR, is_active BOOLEAN)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT i.tenant_id, i.is_active
+    FROM tenant_channel_integrations i
+    WHERE i.channel_type = upper(p_channel_type)
+      AND i.provider_asset_id = p_provider_asset_id
+    LIMIT 2;
+$$;
+
+REVOKE ALL ON FUNCTION channel_resolve_tenant(TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION channel_resolve_tenant(TEXT, TEXT) TO sales_app_user;
+
+ALTER TABLE tenant_channel_integrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_channel_integrations FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tenant_channel_integrations ON tenant_channel_integrations;
+CREATE POLICY tenant_isolation_tenant_channel_integrations ON tenant_channel_integrations
+    AS PERMISSIVE FOR ALL TO PUBLIC
+    USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), ''))
+    WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), ''));
+
+-- =============================================================================
+-- 022: Recording retention enforcement, legal holds, tenant retention policies
+-- =============================================================================
+-- F-13 follow-up (Group C): the retention job deleted only recording metadata; the audio
+-- objects were left to an object-store lifecycle rule that never existed. The job now
+-- deletes the object itself, verifies it is gone, and only then deletes the row, recording
+-- an audit event. These columns support that:
+--   * legal_hold*: an authorized hold (tenant_admin with MFA, audited) exempts a recording
+--     from purging until released;
+--   * deletion_attempts / last_deletion_error / next_deletion_attempt_at: a failed storage
+--     deletion keeps the row and is retried with backoff (idempotent: deleting an already
+--     absent object is a success).
+-- tenant_retention_policies lets a tenant SHORTEN its retention (AGENTS.md section 7
+-- maxima: audio 90 days, transcripts 365 days); it can never extend beyond them.
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS legal_hold BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS legal_hold_reason TEXT;
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS legal_hold_set_by VARCHAR(36);
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS legal_hold_set_at TIMESTAMPTZ;
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS deletion_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS last_deletion_error TEXT;
+ALTER TABLE voice_recordings ADD COLUMN IF NOT EXISTS next_deletion_attempt_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS ix_voice_recordings_retention_due
+    ON voice_recordings (tenant_id, expires_at) WHERE legal_hold = FALSE;
+
+CREATE TABLE IF NOT EXISTS tenant_retention_policies (
+    tenant_id VARCHAR(36) PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    audio_days INTEGER NOT NULL CHECK (audio_days BETWEEN 1 AND 90),
+    transcript_days INTEGER NOT NULL CHECK (transcript_days BETWEEN 1 AND 365),
+    updated_by VARCHAR(36),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE tenant_retention_policies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_retention_policies FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tenant_retention_policies ON tenant_retention_policies;
+CREATE POLICY tenant_isolation_tenant_retention_policies ON tenant_retention_policies AS PERMISSIVE FOR ALL TO PUBLIC
+    USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), ''))
+    WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), ''));
+GRANT SELECT, INSERT, UPDATE ON tenant_retention_policies TO sales_app_user;
+
+INSERT INTO permissions (id, code, description, domain) VALUES
+    ('perm_recordings_legal_hold', 'recordings:legal_hold', 'Place or release a legal hold on voice recordings (step-up MFA, audited)', 'VOICE'),
+    ('perm_recordings_retention', 'recordings:retention', 'Shorten the tenant recording and transcript retention (step-up MFA, audited)', 'VOICE')
+ON CONFLICT (code) DO NOTHING;
+
+-- =============================================================================
+-- 024: Persistent Multi-Tenant Telephony Configuration (Phase C07 — Task 04)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS tenant_telephony_configs (
+    id VARCHAR(36) PRIMARY KEY,
+    tenant_id VARCHAR(36) NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    endpoint_name VARCHAR(64) NOT NULL,
+    inbound_destination VARCHAR(32) NOT NULL UNIQUE,
+    assigned_agent_role VARCHAR(64) NOT NULL DEFAULT 'customer_voice_agent',
+    is_enabled BOOLEAN NOT NULL DEFAULT true,
+    supported_languages JSONB NOT NULL DEFAULT '["fr-FR","en-US","ar-MA"]'::jsonb,
+    business_hours_start_hour INTEGER NOT NULL DEFAULT 8 CHECK (business_hours_start_hour >= 0 AND business_hours_start_hour <= 23),
+    business_hours_end_hour INTEGER NOT NULL DEFAULT 19 CHECK (business_hours_end_hour >= 1 AND business_hours_end_hour <= 24),
+    timezone VARCHAR(64) NOT NULL DEFAULT 'Africa/Casablanca',
+    max_concurrent_calls INTEGER NOT NULL DEFAULT 5 CHECK (max_concurrent_calls >= 1 AND max_concurrent_calls <= 100),
+    human_escalation_ext VARCHAR(32) NOT NULL DEFAULT '2000',
+    allow_outbound_calls BOOLEAN NOT NULL DEFAULT false,
+    recording_enabled BOOLEAN NOT NULL DEFAULT false,
+    recording_retention_days INTEGER NOT NULL DEFAULT 90 CHECK (recording_retention_days >= 1 AND recording_retention_days <= 90),
+    config_version INTEGER NOT NULL DEFAULT 1 CHECK (config_version >= 1),
+    updated_by VARCHAR(36),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_tenant_telephony_configs_tenant_id
+    ON tenant_telephony_configs (tenant_id);
+
+ALTER TABLE tenant_telephony_configs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_telephony_configs FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_tenant_telephony_configs ON tenant_telephony_configs;
+CREATE POLICY tenant_isolation_tenant_telephony_configs ON tenant_telephony_configs
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- Authoritative SECURITY DEFINER destination lookup for inbound SIP/AudioSocket routing
+-- (resolves destination -> tenant_id before tenant session context is set, without exposing other rows).
+CREATE OR REPLACE FUNCTION resolve_telephony_destination(p_destination TEXT)
+RETURNS TABLE (
+    id VARCHAR(36),
+    tenant_id VARCHAR(36),
+    endpoint_name VARCHAR(64),
+    assigned_agent_role VARCHAR(64),
+    is_enabled BOOLEAN,
+    max_concurrent_calls INTEGER,
+    human_escalation_ext VARCHAR(32),
+    recording_enabled BOOLEAN,
+    recording_retention_days INTEGER,
+    config_version INTEGER
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT
+        t.id, t.tenant_id, t.endpoint_name, t.assigned_agent_role, t.is_enabled,
+        t.max_concurrent_calls, t.human_escalation_ext, t.recording_enabled,
+        t.recording_retention_days, t.config_version
+    FROM tenant_telephony_configs t
+    WHERE t.inbound_destination = p_destination
+      AND t.is_enabled = true
+    LIMIT 1;
+$$;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_telephony_configs TO sales_app_user;
+REVOKE ALL ON FUNCTION resolve_telephony_destination(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION resolve_telephony_destination(TEXT) TO sales_app_user;
+
+-- Migration 026 (per-tenant DTMF language IVR) for fresh databases.
+-- Rollback: src/backend/migrations/rollback/026_tenant_telephony_ivr.down.sql
+ALTER TABLE tenant_telephony_configs
+    ADD COLUMN IF NOT EXISTS ivr_enabled BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS ivr_language_map JSONB,
+    ADD COLUMN IF NOT EXISTS ivr_default_language VARCHAR(16) NOT NULL DEFAULT 'fr-FR',
+    ADD COLUMN IF NOT EXISTS ivr_timeout_ms INTEGER NOT NULL DEFAULT 5000;
+
+ALTER TABLE tenant_telephony_configs DROP CONSTRAINT IF EXISTS ck_ttc_ivr_language_map_object;
+ALTER TABLE tenant_telephony_configs ADD CONSTRAINT ck_ttc_ivr_language_map_object
+    CHECK (ivr_language_map IS NULL OR (jsonb_typeof(ivr_language_map) = 'object'
+           AND NOT (ivr_language_map ?| ARRAY['0', '*', '#'])));
+ALTER TABLE tenant_telephony_configs DROP CONSTRAINT IF EXISTS ck_ttc_ivr_default_language;
+ALTER TABLE tenant_telephony_configs ADD CONSTRAINT ck_ttc_ivr_default_language
+    CHECK (ivr_default_language IN ('fr-FR', 'en-US', 'ar-MA', 'ary-Arab'));
+ALTER TABLE tenant_telephony_configs DROP CONSTRAINT IF EXISTS ck_ttc_ivr_timeout_ms;
+ALTER TABLE tenant_telephony_configs ADD CONSTRAINT ck_ttc_ivr_timeout_ms
+    CHECK (ivr_timeout_ms BETWEEN 2000 AND 15000);
+
+-- The SECURITY DEFINER destination lookup now also returns the IVR settings (return type changes,
+-- so the function is dropped and recreated; privileges are re-applied exactly as in 024).
+DROP FUNCTION IF EXISTS resolve_telephony_destination(TEXT);
+CREATE FUNCTION resolve_telephony_destination(p_destination TEXT)
+RETURNS TABLE (
+    id VARCHAR(36),
+    tenant_id VARCHAR(36),
+    endpoint_name VARCHAR(64),
+    assigned_agent_role VARCHAR(64),
+    is_enabled BOOLEAN,
+    max_concurrent_calls INTEGER,
+    human_escalation_ext VARCHAR(32),
+    recording_enabled BOOLEAN,
+    recording_retention_days INTEGER,
+    config_version INTEGER,
+    ivr_enabled BOOLEAN,
+    ivr_language_map JSONB,
+    ivr_default_language VARCHAR(16),
+    ivr_timeout_ms INTEGER
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT
+        t.id, t.tenant_id, t.endpoint_name, t.assigned_agent_role, t.is_enabled,
+        t.max_concurrent_calls, t.human_escalation_ext, t.recording_enabled,
+        t.recording_retention_days, t.config_version,
+        t.ivr_enabled, t.ivr_language_map, t.ivr_default_language, t.ivr_timeout_ms
+    FROM tenant_telephony_configs t
+    WHERE t.inbound_destination = p_destination
+      AND t.is_enabled = true
+    LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION resolve_telephony_destination(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION resolve_telephony_destination(TEXT) TO sales_app_user;
+
+
+CREATE TABLE IF NOT EXISTS tenant_sales_playbooks (
+    id VARCHAR(36) PRIMARY KEY,
+    tenant_id VARCHAR(36) NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    playbook_key VARCHAR(40) NOT NULL CHECK (playbook_key IN ('b2c_retail','b2c_consultative','b2b_smb','b2b_enterprise','customer_retention')),
+    active_version INTEGER NOT NULL DEFAULT 1 CHECK (active_version >= 1),
+    is_default BOOLEAN NOT NULL DEFAULT false,
+    updated_by VARCHAR(36),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_sales_playbook_tenant_key UNIQUE (tenant_id, playbook_key)
+);
+CREATE INDEX IF NOT EXISTS ix_tenant_sales_playbooks_tenant_id ON tenant_sales_playbooks (tenant_id);
+-- at most one default playbook per tenant
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sales_playbook_one_default ON tenant_sales_playbooks (tenant_id) WHERE is_default;
+
+CREATE TABLE IF NOT EXISTS tenant_sales_playbook_versions (
+    id VARCHAR(36) PRIMARY KEY,
+    tenant_id VARCHAR(36) NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    playbook_key VARCHAR(40) NOT NULL,
+    version INTEGER NOT NULL CHECK (version >= 1),
+    config_json JSONB NOT NULL,
+    config_sha256 VARCHAR(64) NOT NULL,
+    change_note VARCHAR(300),
+    created_by VARCHAR(36),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_sales_playbook_version UNIQUE (tenant_id, playbook_key, version)
+);
+CREATE INDEX IF NOT EXISTS ix_tenant_sales_playbook_versions_tenant_id ON tenant_sales_playbook_versions (tenant_id);
+
+ALTER TABLE tenant_sales_playbooks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_sales_playbooks FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tenant_sales_playbooks ON tenant_sales_playbooks;
+CREATE POLICY tenant_isolation_tenant_sales_playbooks ON tenant_sales_playbooks
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+ALTER TABLE tenant_sales_playbook_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_sales_playbook_versions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tenant_sales_playbook_versions ON tenant_sales_playbook_versions;
+CREATE POLICY tenant_isolation_tenant_sales_playbook_versions ON tenant_sales_playbook_versions
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- Version history is append-only for the application role: no UPDATE / DELETE grant.
+GRANT SELECT, INSERT, UPDATE ON tenant_sales_playbooks TO sales_app_user;
+-- Schema default privileges grant arwd on new tables: revoke explicitly to make history append-only.
+REVOKE UPDATE, DELETE, TRUNCATE ON tenant_sales_playbook_versions FROM sales_app_user;
+REVOKE DELETE, TRUNCATE ON tenant_sales_playbooks FROM sales_app_user;
+GRANT SELECT, INSERT ON tenant_sales_playbook_versions TO sales_app_user;
+
+
+-- Migration 027 (C12 commercial ML governance + append-only run log) for fresh databases.
+-- Rollback: src/backend/migrations/rollback/027_commercial_ml_governance.down.sql
+CREATE TABLE IF NOT EXISTS tenant_ml_governance (
+    tenant_id VARCHAR(36) PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    ml_training_authorized BOOLEAN NOT NULL DEFAULT false,
+    authorized_by VARCHAR(36),
+    authorized_at TIMESTAMPTZ,
+    consent_version VARCHAR(40),
+    min_lead_closed INTEGER NOT NULL DEFAULT 30 CHECK (min_lead_closed >= 30),
+    min_lead_class_count INTEGER NOT NULL DEFAULT 5 CHECK (min_lead_class_count >= 5),
+    min_churn_accounts INTEGER NOT NULL DEFAULT 25 CHECK (min_churn_accounts >= 25),
+    min_churn_observed_days INTEGER NOT NULL DEFAULT 60 CHECK (min_churn_observed_days >= 60),
+    min_churn_class_count INTEGER NOT NULL DEFAULT 5 CHECK (min_churn_class_count >= 5),
+    min_forecast_sales_days INTEGER NOT NULL DEFAULT 14 CHECK (min_forecast_sales_days >= 14),
+    min_roc_auc NUMERIC(4,3) NOT NULL DEFAULT 0.600 CHECK (min_roc_auc >= 0.600 AND min_roc_auc <= 0.990),
+    updated_by VARCHAR(36),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT ck_tmg_authorization_is_attributed CHECK (
+        NOT ml_training_authorized
+        OR (authorized_by IS NOT NULL AND authorized_at IS NOT NULL AND consent_version IS NOT NULL)
+    )
+);
+
+CREATE TABLE IF NOT EXISTS commercial_ml_runs (
+    id VARCHAR(36) PRIMARY KEY,
+    tenant_id VARCHAR(36) NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    model_family VARCHAR(32) NOT NULL CHECK (model_family IN ('lead_scoring', 'churn', 'forecast_backtest')),
+    data_source VARCHAR(32) NOT NULL CHECK (data_source IN ('tenant_historical', 'synthetic_bootstrap')),
+    parent_run_id VARCHAR(36),
+    dataset_sha256 VARCHAR(64),
+    feature_schema_sha256 VARCHAR(64),
+    row_count INTEGER CHECK (row_count IS NULL OR row_count >= 0),
+    window_start TIMESTAMPTZ,
+    window_end TIMESTAMPTZ,
+    split_strategy VARCHAR(16) NOT NULL DEFAULT 'temporal' CHECK (split_strategy = 'temporal'),
+    metrics_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    baseline_metrics_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    gate_passed BOOLEAN NOT NULL DEFAULT false,
+    gate_reasons JSONB NOT NULL DEFAULT '[]'::jsonb,
+    mlflow_run_id VARCHAR(64),
+    mlflow_model_name VARCHAR(200),
+    mlflow_model_version VARCHAR(16),
+    status VARCHAR(16) NOT NULL CHECK (status IN ('trained', 'rejected_gate', 'promoted', 'rolled_back')),
+    reason VARCHAR(256),
+    triggered_by VARCHAR(36) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- a promoted / rolled-back event always points at a version that passed the gate
+    CONSTRAINT ck_cmr_lifecycle_needs_passed_gate CHECK (status NOT IN ('promoted', 'rolled_back') OR gate_passed),
+    CONSTRAINT ck_cmr_rejected_means_failed_gate CHECK (status <> 'rejected_gate' OR NOT gate_passed)
+);
+CREATE INDEX IF NOT EXISTS ix_commercial_ml_runs_tenant_family_created
+    ON commercial_ml_runs (tenant_id, model_family, created_at DESC);
+
+ALTER TABLE tenant_ml_governance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_ml_governance FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tenant_ml_governance ON tenant_ml_governance;
+CREATE POLICY tenant_isolation_tenant_ml_governance ON tenant_ml_governance
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+ALTER TABLE commercial_ml_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commercial_ml_runs FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_commercial_ml_runs ON commercial_ml_runs;
+CREATE POLICY tenant_isolation_commercial_ml_runs ON commercial_ml_runs
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- Schema default privileges grant arwd on new tables: narrow them explicitly.
+REVOKE DELETE, TRUNCATE ON tenant_ml_governance FROM sales_app_user;
+GRANT SELECT, INSERT, UPDATE ON tenant_ml_governance TO sales_app_user;
+REVOKE UPDATE, DELETE, TRUNCATE ON commercial_ml_runs FROM sales_app_user;
+GRANT SELECT, INSERT ON commercial_ml_runs TO sales_app_user;
+
+
+-- Migration 028 (C13 external provider lifecycle + durable opt-outs) for fresh databases.
+-- Rollback: src/backend/migrations/rollback/028_external_provider_lifecycle.down.sql
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS outbox_event_id VARCHAR(36);
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS provider_name VARCHAR(40);
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS provider_message_id VARCHAR(255);
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS provider_status VARCHAR(40);
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
+ALTER TABLE notification_logs ADD COLUMN IF NOT EXISTS failed_at TIMESTAMPTZ;
+ALTER TABLE notification_logs ALTER COLUMN status SET DEFAULT 'QUEUED';
+-- Truthful lifecycle states (QUEUED -> PROCESSING -> SENT/FAILED -> DELIVERED/READ/BOUNCED; SIMULATED for
+-- simulator mode). 'PENDING' stays valid for rows written before 028.
+ALTER TABLE notification_logs DROP CONSTRAINT IF EXISTS chk_notif_log_status;
+ALTER TABLE notification_logs ADD CONSTRAINT chk_notif_log_status CHECK (status IN (
+    'PENDING', 'QUEUED', 'PROCESSING', 'SENT', 'DELIVERED', 'READ', 'FAILED', 'BOUNCED', 'SIMULATED', 'CANCELLED'));
+CREATE INDEX IF NOT EXISTS ix_notif_logs_provider_message ON notification_logs (tenant_id, provider_message_id);
+CREATE INDEX IF NOT EXISTS ix_notif_logs_outbox_event ON notification_logs (tenant_id, outbox_event_id);
+
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS provider_name VARCHAR(40);
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS provider_message_id VARCHAR(255);
+CREATE INDEX IF NOT EXISTS ix_outbox_provider_message ON outbox_events (tenant_id, provider_message_id);
+
+CREATE TABLE IF NOT EXISTS notification_opt_outs (
+    id VARCHAR(36) PRIMARY KEY,
+    tenant_id VARCHAR(36) NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    channel_type VARCHAR(30) NOT NULL,
+    recipient_identifier VARCHAR(255) NOT NULL,
+    scope VARCHAR(20) NOT NULL DEFAULT 'MARKETING' CHECK (scope IN ('MARKETING')),
+    reason VARCHAR(40) NOT NULL DEFAULT 'STOP' CHECK (reason IN ('STOP', 'COMPLAINT', 'HARD_BOUNCE', 'ADMIN')),
+    keyword VARCHAR(40),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_notification_opt_out UNIQUE (tenant_id, channel_type, recipient_identifier, scope)
+);
+CREATE INDEX IF NOT EXISTS ix_notification_opt_outs_tenant ON notification_opt_outs (tenant_id);
+
+ALTER TABLE notification_opt_outs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notification_opt_outs FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_notification_opt_outs ON notification_opt_outs;
+CREATE POLICY tenant_isolation_notification_opt_outs ON notification_opt_outs
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- Schema default privileges grant arwd on new tables: narrow them explicitly.
+REVOKE UPDATE, DELETE, TRUNCATE ON notification_opt_outs FROM sales_app_user;
+GRANT SELECT, INSERT ON notification_opt_outs TO sales_app_user;
+
+
+-- Migration 032 (control 05: order ownership and per-site scoping) for fresh databases.
+-- Rollback: src/backend/migrations/rollback/032_order_and_site_scoping.down.sql
+BEGIN;
+
+INSERT INTO permissions (id, code, description, domain) VALUES
+    ('perm_orders_read_all', 'orders:read_all', 'View and total the orders of every sales representative', 'ORDERS'),
+    ('perm_sites_read', 'sites:read', 'View the sites of the organization', 'IAM'),
+    ('perm_sites_write', 'sites:write', 'Create sites and assign users to a site', 'IAM'),
+    ('perm_sites_access_all', 'sites:access_all', 'Work across every site, even when assigned to one', 'IAM')
+ON CONFLICT (code) DO NOTHING;
+-- As in 029 and 031, role grants stay in DEFAULT_ROLE_PERMISSIONS (policy_service.py).
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS site_id VARCHAR(36);
+ALTER TABLE quotes ADD COLUMN IF NOT EXISTS site_id VARCHAR(36);
+ALTER TABLE sales_orders ADD COLUMN IF NOT EXISTS site_id VARCHAR(36);
+
+DO $$
+DECLARE
+    t TEXT;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_organization_sites_tenant_id_id') THEN
+        ALTER TABLE organization_sites ADD CONSTRAINT uq_organization_sites_tenant_id_id UNIQUE (tenant_id, id);
+    END IF;
+    -- (tenant_id, site_id): a row can never point at another tenant's site.
+    FOREACH t IN ARRAY ARRAY['users', 'quotes', 'sales_orders'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_same_tenant_' || t || '_site_id') THEN
+            EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (tenant_id, site_id) '
+                           'REFERENCES organization_sites (tenant_id, id)', t, 'fk_same_tenant_' || t || '_site_id');
+        END IF;
+    END LOOP;
+END;
+$$;
+
+CREATE INDEX IF NOT EXISTS ix_users_tenant_site ON users (tenant_id, site_id) WHERE site_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_quotes_tenant_site ON quotes (tenant_id, site_id);
+CREATE INDEX IF NOT EXISTS ix_sales_orders_tenant_site ON sales_orders (tenant_id, site_id);
+CREATE INDEX IF NOT EXISTS ix_sales_orders_tenant_creator ON sales_orders (tenant_id, created_by_user_id);
+CREATE INDEX IF NOT EXISTS ix_accounts_tenant_assignee ON accounts (tenant_id, assigned_user_id);
+
+-- Quotes: site only. Reps keep reading each other's quotes, as before.
+DROP POLICY IF EXISTS access_scope_quotes ON quotes;
+CREATE POLICY access_scope_quotes ON quotes AS RESTRICTIVE FOR ALL TO PUBLIC
+    USING (coalesce(current_setting('app.scope_site_id', true), '') = ''
+           OR site_id = current_setting('app.scope_site_id', true));
+
+-- Orders: site and owner.
+DROP POLICY IF EXISTS access_scope_sales_orders ON sales_orders;
+CREATE POLICY access_scope_sales_orders ON sales_orders AS RESTRICTIVE FOR ALL TO PUBLIC
+    USING ((coalesce(current_setting('app.scope_site_id', true), '') = ''
+            OR site_id = current_setting('app.scope_site_id', true))
+           AND (coalesce(current_setting('app.scope_order_owner_id', true), '') = ''
+                OR created_by_user_id = current_setting('app.scope_order_owner_id', true)
+                OR account_id IN (SELECT a.id FROM accounts a
+                                   WHERE a.assigned_user_id = current_setting('app.scope_order_owner_id', true))));
+
+-- Records that hang off a quote, an order or an invoice are visible when their parent is: the
+-- subquery runs under the parent's own policies.
+DO $$
+DECLARE
+    r RECORD;
+BEGIN
+    FOR r IN SELECT * FROM (VALUES
+        ('quote_items', 'quote_id', 'quotes'),
+        ('quote_approvals', 'quote_id', 'quotes'),
+        ('quote_documents', 'quote_id', 'quotes'),
+        ('order_items', 'order_id', 'sales_orders'),
+        ('payment_intents', 'order_id', 'sales_orders'),
+        ('payment_transactions', 'order_id', 'sales_orders'),
+        ('refund_requests', 'order_id', 'sales_orders'),
+        ('invoices', 'order_id', 'sales_orders'),
+        ('shipments', 'order_id', 'sales_orders'),
+        ('warranty_claims', 'order_id', 'sales_orders'),
+        ('return_authorizations', 'order_id', 'sales_orders'),
+        ('invoice_items', 'invoice_id', 'invoices')
+    ) AS v(child, fk, parent) LOOP
+        EXECUTE format('DROP POLICY IF EXISTS %I ON %I', 'access_scope_' || r.child, r.child);
+        EXECUTE format(
+            'CREATE POLICY %I ON %I AS RESTRICTIVE FOR ALL TO PUBLIC USING ('
+            '(coalesce(current_setting(''app.scope_site_id'', true), '''') = '''' '
+            ' AND coalesce(current_setting(''app.scope_order_owner_id'', true), '''') = '''') '
+            'OR %I IN (SELECT p.id FROM %I p))',
+            'access_scope_' || r.child, r.child, r.fk, r.parent);
+    END LOOP;
+END;
+$$;
+
+COMMIT;

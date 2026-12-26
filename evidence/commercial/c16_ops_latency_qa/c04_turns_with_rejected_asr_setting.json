@@ -1,0 +1,840 @@
+{
+ "measurement": "warm turns",
+ "configs": {
+  "before": {
+   "stt_without_timestamps": false,
+   "tts_first_clause_split": false
+  },
+  "after": {
+   "stt_without_timestamps": true,
+   "tts_first_clause_split": true
+  }
+ },
+ "host_before": {
+  "at": "2026-12-24T11:42:17.721683+00:00",
+  "free_ram_mb": 5024,
+  "cpu_percent": 19.9,
+  "gpu_memory": "1149 MiB, 8188 MiB"
+ },
+ "host_after": {
+  "at": "2026-12-24T11:50:14.171467+00:00",
+  "free_ram_mb": 4628,
+  "cpu_percent": 24.9,
+  "gpu_memory": "4895 MiB, 8188 MiB"
+ },
+ "reps": 4,
+ "stages_ms": {
+  "rules": {
+   "before": {
+    "vad_wait": {
+     "n": 8,
+     "p50": 238,
+     "min": 236,
+     "max": 250
+    },
+    "asr": {
+     "n": 8,
+     "p50": 1630,
+     "min": 1574,
+     "max": 2415
+    },
+    "agent": {
+     "n": 8,
+     "p50": 32,
+     "min": 21,
+     "max": 145
+    },
+    "llm": {
+     "n": 0
+    },
+    "tts_first_audio": {
+     "n": 8,
+     "p50": 268,
+     "min": 182,
+     "max": 654
+    },
+    "framing_and_send": {
+     "n": 8,
+     "p50": 62,
+     "min": 6,
+     "max": 136
+    },
+    "total": {
+     "n": 8,
+     "p50": 2284,
+     "min": 2070,
+     "max": 3582
+    }
+   },
+   "after": {
+    "vad_wait": {
+     "n": 8,
+     "p50": 245,
+     "min": 236,
+     "max": 267
+    },
+    "asr": {
+     "n": 8,
+     "p50": 1620,
+     "min": 1500,
+     "max": 5195
+    },
+    "agent": {
+     "n": 8,
+     "p50": 27,
+     "min": 21,
+     "max": 1037
+    },
+    "llm": {
+     "n": 0
+    },
+    "tts_first_audio": {
+     "n": 8,
+     "p50": 92,
+     "min": 64,
+     "max": 1565
+    },
+    "framing_and_send": {
+     "n": 8,
+     "p50": 60,
+     "min": 3,
+     "max": 140
+    },
+    "total": {
+     "n": 8,
+     "p50": 2123,
+     "min": 1859,
+     "max": 8180
+    }
+   }
+  },
+  "llm": {
+   "before": {
+    "vad_wait": {
+     "n": 8,
+     "p50": 243,
+     "min": 236,
+     "max": 254
+    },
+    "asr": {
+     "n": 8,
+     "p50": 1556,
+     "min": 1453,
+     "max": 1711
+    },
+    "agent": {
+     "n": 8,
+     "p50": 25,
+     "min": 20,
+     "max": 233
+    },
+    "llm": {
+     "n": 8,
+     "p50": 3317,
+     "min": 2673,
+     "max": 11673
+    },
+    "tts_first_audio": {
+     "n": 8,
+     "p50": 164,
+     "min": 117,
+     "max": 411
+    },
+    "framing_and_send": {
+     "n": 8,
+     "p50": 60,
+     "min": 5,
+     "max": 136
+    },
+    "total": {
+     "n": 8,
+     "p50": 5536,
+     "min": 4611,
+     "max": 13536
+    }
+   },
+   "after": {
+    "vad_wait": {
+     "n": 8,
+     "p50": 237,
+     "min": 233,
+     "max": 254
+    },
+    "asr": {
+     "n": 8,
+     "p50": 1620,
+     "min": 1448,
+     "max": 1758
+    },
+    "agent": {
+     "n": 8,
+     "p50": 27,
+     "min": 19,
+     "max": 863
+    },
+    "llm": {
+     "n": 8,
+     "p50": 3351,
+     "min": 2684,
+     "max": 64853
+    },
+    "tts_first_audio": {
+     "n": 8,
+     "p50": 119,
+     "min": 58,
+     "max": 1022
+    },
+    "framing_and_send": {
+     "n": 8,
+     "p50": 64,
+     "min": 3,
+     "max": 130
+    },
+    "total": {
+     "n": 8,
+     "p50": 5427,
+     "min": 4567,
+     "max": 68602
+    }
+   }
+  }
+ },
+ "turns": [
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 246.7,
+   "asr": 1573.8,
+   "agent": 27.6,
+   "llm": null,
+   "tts_first_audio": 181.6,
+   "framing_and_send": 117.6,
+   "total": 2147.3,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams.",
+   "cpu_percent_before_call": 31,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 248.4,
+   "asr": 1614.8,
+   "agent": 25.1,
+   "llm": 3620.8,
+   "tts_first_audio": 241.7,
+   "framing_and_send": 135.7,
+   "total": 5886.5,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 142,
+   "first_part": "L'installation ne fait pas de mal à votre toit, elle le protège même avec des matériaux durables.",
+   "cpu_percent_before_call": 31,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 248.0,
+   "asr": 1754.0,
+   "agent": 29.2,
+   "llm": null,
+   "tts_first_audio": 176.5,
+   "framing_and_send": 114.3,
+   "total": 2322.0,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison,",
+   "cpu_percent_before_call": 32,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 233.3,
+   "asr": 1674.7,
+   "agent": 19.5,
+   "llm": 3113.13,
+   "tts_first_audio": 137.3,
+   "framing_and_send": 119.1,
+   "total": 5297.0,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 116,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit et ne le dégrade pas.",
+   "cpu_percent_before_call": 32,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 235.9,
+   "asr": 1749.1,
+   "agent": 23.8,
+   "llm": null,
+   "tts_first_audio": 250.7,
+   "framing_and_send": 6.6,
+   "total": 2266.1,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel, I'd suggest Panneau Solaire 400 watts at 1800 Moroccan dirhams.",
+   "cpu_percent_before_call": 19,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 236.0,
+   "asr": 1453.2,
+   "agent": 22.0,
+   "llm": 11672.53,
+   "tts_first_audio": 146.8,
+   "framing_and_send": 5.1,
+   "total": 13535.6,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 105,
+   "first_part": "That's a great question, but I don't have that specific information right now.",
+   "cpu_percent_before_call": 19,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 235.5,
+   "asr": 1564.3,
+   "agent": 20.9,
+   "llm": null,
+   "tts_first_audio": 64.4,
+   "framing_and_send": 3.0,
+   "total": 1888.1,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel,",
+   "cpu_percent_before_call": 24,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 235.7,
+   "asr": 1604.6,
+   "agent": 862.7,
+   "llm": 64853.32,
+   "tts_first_audio": 1021.9,
+   "framing_and_send": 23.4,
+   "total": 68601.6,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 162,
+   "first_part": "Installation typically takes about a week,",
+   "cpu_percent_before_call": 24,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 267.1,
+   "asr": 5194.8,
+   "agent": 1036.8,
+   "llm": null,
+   "tts_first_audio": 1565.4,
+   "framing_and_send": 115.7,
+   "total": 8179.8,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison,",
+   "cpu_percent_before_call": 34,
+   "models_before_call": []
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 252.6,
+   "asr": 1673.0,
+   "agent": 342.1,
+   "llm": 4033.23,
+   "tts_first_audio": 152.3,
+   "framing_and_send": 105.6,
+   "total": 6558.8,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 158,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit et ne pas le dégrader.",
+   "cpu_percent_before_call": 34,
+   "models_before_call": []
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 237.3,
+   "asr": 1900.1,
+   "agent": 145.4,
+   "llm": null,
+   "tts_first_audio": 286.2,
+   "framing_and_send": 115.0,
+   "total": 2684.0,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams.",
+   "cpu_percent_before_call": 33,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 237.2,
+   "asr": 1710.7,
+   "agent": 233.1,
+   "llm": 3549.27,
+   "tts_first_audio": 192.6,
+   "framing_and_send": 117.2,
+   "total": 6040.1,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 119,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit et ne le pas endommager.",
+   "cpu_percent_before_call": 33,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 237.6,
+   "asr": 3105.4,
+   "agent": 366.8,
+   "llm": null,
+   "tts_first_audio": 945.6,
+   "framing_and_send": 3.4,
+   "total": 4658.7,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel,",
+   "cpu_percent_before_call": 21,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 253.5,
+   "asr": 1757.6,
+   "agent": 293.7,
+   "llm": 4570.57,
+   "tts_first_audio": 78.3,
+   "framing_and_send": 6.9,
+   "total": 6960.7,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 130,
+   "first_part": "Installation typically takes about a week,",
+   "cpu_percent_before_call": 21,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 249.5,
+   "asr": 1646.8,
+   "agent": 73.4,
+   "llm": null,
+   "tts_first_audio": 325.9,
+   "framing_and_send": 6.9,
+   "total": 2302.6,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel, I'd suggest Panneau Solaire 400 watts at 1800 Moroccan dirhams.",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 247.1,
+   "asr": 1531.7,
+   "agent": 162.2,
+   "llm": 3253.81,
+   "tts_first_audio": 410.9,
+   "framing_and_send": 13.1,
+   "total": 5618.8,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 156,
+   "first_part": "It typically takes about a week for our standard installations, but I can check your specific location to give you an exact date.",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 236.9,
+   "asr": 2415.3,
+   "agent": 140.6,
+   "llm": null,
+   "tts_first_audio": 653.5,
+   "framing_and_send": 135.7,
+   "total": 3581.9,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams.",
+   "cpu_percent_before_call": 30,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 238.7,
+   "asr": 1558.0,
+   "agent": 53.4,
+   "llm": 3380.06,
+   "tts_first_audio": 116.9,
+   "framing_and_send": 106.2,
+   "total": 5453.3,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 112,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit sans le dégrader.",
+   "cpu_percent_before_call": 30,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 250.4,
+   "asr": 1601.8,
+   "agent": 23.9,
+   "llm": null,
+   "tts_first_audio": 102.0,
+   "framing_and_send": 130.7,
+   "total": 2108.9,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison,",
+   "cpu_percent_before_call": 31,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 232.8,
+   "asr": 1628.7,
+   "agent": 29.9,
+   "llm": 3424.75,
+   "tts_first_audio": 110.8,
+   "framing_and_send": 130.0,
+   "total": 5557.0,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 153,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit sans le dégrader.",
+   "cpu_percent_before_call": 31,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 235.9,
+   "asr": 1578.6,
+   "agent": 35.3,
+   "llm": null,
+   "tts_first_audio": 497.3,
+   "framing_and_send": 5.6,
+   "total": 2352.8,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel, I'd suggest Panneau Solaire 400 watts at 1800 Moroccan dirhams.",
+   "cpu_percent_before_call": 23,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 253.8,
+   "asr": 1553.3,
+   "agent": 21.6,
+   "llm": 2755.32,
+   "tts_first_audio": 162.8,
+   "framing_and_send": 7.5,
+   "total": 4754.2,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 126,
+   "first_part": "That depends on your site's complexity, but most installations here are scheduled within two weeks.",
+   "cpu_percent_before_call": 23,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 241.3,
+   "asr": 1526.7,
+   "agent": 23.8,
+   "llm": null,
+   "tts_first_audio": 73.0,
+   "framing_and_send": 4.6,
+   "total": 1869.4,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel,",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 236.6,
+   "asr": 1531.6,
+   "agent": 19.2,
+   "llm": 2684.28,
+   "tts_first_audio": 91.1,
+   "framing_and_send": 4.2,
+   "total": 4567.1,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 134,
+   "first_part": "That depends on your location and site conditions,",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 251.7,
+   "asr": 1638.0,
+   "agent": 25.2,
+   "llm": null,
+   "tts_first_audio": 81.7,
+   "framing_and_send": 140.5,
+   "total": 2137.2,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison,",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 237.9,
+   "asr": 1612.1,
+   "agent": 23.1,
+   "llm": 3126.02,
+   "tts_first_audio": 126.8,
+   "framing_and_send": 117.3,
+   "total": 5243.3,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 116,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit et ne le dégrade pas.",
+   "cpu_percent_before_call": 18,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 238.6,
+   "asr": 1595.6,
+   "agent": 27.7,
+   "llm": null,
+   "tts_first_audio": 223.4,
+   "framing_and_send": 128.6,
+   "total": 2214.0,
+   "heard": "Je cherche le panneau solaire 400W pour ma maison.",
+   "reply_chars": 212,
+   "first_part": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400 watts à 1800 dirhams.",
+   "cpu_percent_before_call": 24,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "fr-FR",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 250.8,
+   "asr": 1661.0,
+   "agent": 25.2,
+   "llm": 2963.15,
+   "tts_first_audio": 120.5,
+   "framing_and_send": 110.5,
+   "total": 5131.2,
+   "heard": "Est-ce que l'installation abime la toiture ?",
+   "reply_chars": 112,
+   "first_part": "Non, notre installation est conçue pour protéger votre toit sans le dégrader.",
+   "cpu_percent_before_call": 24,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 238.5,
+   "asr": 1500.3,
+   "agent": 35.1,
+   "llm": null,
+   "tts_first_audio": 80.1,
+   "framing_and_send": 5.1,
+   "total": 1859.1,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel,",
+   "cpu_percent_before_call": 20,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "after",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 238.7,
+   "asr": 1447.5,
+   "agent": 23.4,
+   "llm": 3276.46,
+   "tts_first_audio": 58.1,
+   "framing_and_send": 2.9,
+   "total": 5047.2,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 185,
+   "first_part": "That's a great question,",
+   "cpu_percent_before_call": 20,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "rules",
+   "turn": 1,
+   "vad_wait": 238.1,
+   "asr": 1612.3,
+   "agent": 21.3,
+   "llm": null,
+   "tts_first_audio": 190.4,
+   "framing_and_send": 8.2,
+   "total": 2070.2,
+   "heard": "I'm looking for the 400W solar panel.",
+   "reply_chars": 178,
+   "first_part": "For the 400w solar panel, I'd suggest Panneau Solaire 400 watts at 1800 Moroccan dirhams.",
+   "cpu_percent_before_call": 21,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  },
+  {
+   "language": "en-US",
+   "config": "before",
+   "kind": "llm",
+   "turn": 2,
+   "vad_wait": 235.7,
+   "asr": 1511.3,
+   "agent": 20.0,
+   "llm": 2673.09,
+   "tts_first_audio": 165.0,
+   "framing_and_send": 6.1,
+   "total": 4611.3,
+   "heard": "How long does the installation usually take?",
+   "reply_chars": 138,
+   "first_part": "Installation typically takes about a week, but I'll need to check your specific site details for an exact date.",
+   "cpu_percent_before_call": 21,
+   "models_before_call": [
+    "qwen3.5:4b"
+   ]
+  }
+ ]
+}

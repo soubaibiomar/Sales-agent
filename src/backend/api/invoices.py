@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import hidden_or_missing, require_order_access
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.core.step_up import is_step_up_satisfied
 from src.backend.domains.invoicing.service import (
@@ -72,6 +73,7 @@ async def create_invoice_from_order(
     ctx: SecurityContext = Depends(require_permission("orders:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await require_order_access(db, ctx, req.order_id, ctx.operations_scope)
     service = InvoicingService(db)
     try:
         invoice = await service.create_invoice_from_order(
@@ -91,7 +93,7 @@ async def list_invoices(
     db: AsyncSession = Depends(get_db_session)
 ):
     service = InvoicingService(db)
-    invoices = await service.list_invoices(tenant_id=ctx.tenant_id)
+    invoices = await service.list_invoices(tenant_id=ctx.tenant_id, scope=ctx.scope)
     return [map_invoice_to_response(inv) for inv in invoices]
 
 
@@ -102,9 +104,9 @@ async def get_invoice(
     db: AsyncSession = Depends(get_db_session)
 ):
     service = InvoicingService(db)
-    invoice = await service.get_invoice_by_id(tenant_id=ctx.tenant_id, invoice_id=invoice_id)
+    invoice = await service.get_invoice_by_id(tenant_id=ctx.tenant_id, invoice_id=invoice_id, scope=ctx.scope)
     if not invoice:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+        raise hidden_or_missing(ctx, "Invoice not found", ctx.scope.limits_orders)
     return map_invoice_to_response(invoice)
 
 

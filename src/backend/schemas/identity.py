@@ -39,6 +39,7 @@ class UserCreateRequest(BaseModel):
     password: str = Field(..., min_length=8)
     full_name: str = Field(..., min_length=2)
     roles: List[str] = Field(default_factory=lambda: ["sales_representative"])
+    site_id: Optional[str] = Field(default=None, max_length=36)  # None = every site
 
 class MyProfileUpdateRequest(BaseModel):
     """Self-service profile edit: only the display name. Roles, status, e-mail and tenant
@@ -51,6 +52,11 @@ class UserUpdateRequest(BaseModel):
     is_active: Optional[bool] = None
     roles: Optional[List[str]] = None
 
+class UserSiteRequest(BaseModel):
+    """Limits a user to one site; null gives back access to every site."""
+    model_config = ConfigDict(extra="forbid")
+    site_id: Optional[str] = Field(..., max_length=36)
+
 class UserResponse(BaseModel):
     id: str
     tenant_id: str
@@ -60,6 +66,7 @@ class UserResponse(BaseModel):
     is_verified: bool
     mfa_enabled: bool
     roles: List[str]
+    site_id: Optional[str] = None
     created_at: datetime
 
 class RoleResponse(BaseModel):

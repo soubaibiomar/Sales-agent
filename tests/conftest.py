@@ -13,12 +13,49 @@ Outside GitHub Actions this file changes nothing.
 """
 import os
 
+import pytest
+
 _ON_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+class _NoRedis:
+    """Makes the shared rate limiter use fresh in-process counters in each test: no test
+    leaks counters into the next, and tests never write to a developer's Redis."""
+    def __getattr__(self, name):
+        raise ConnectionError("rate-limit Redis not used in unit tests")
+
+
+@pytest.fixture(autouse=True)
+def _isolated_rate_limiter():
+    from src.backend.core import rate_limit
+    rate_limit.reset_rate_limiter_for_tests(rate_limit.RateLimiter(client=_NoRedis()))
+    yield
+    rate_limit.reset_rate_limiter_for_tests(None)
+
+
 _durations = []
 
 
 def _escape(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _thread_stacks():
+    """Current stack of every other live thread: a test blocked in Thread.join() is waiting
+    on one of these (for example the TestClient's event-loop thread)."""
+    import sys
+    import threading
+    import traceback
+    names = {t.ident: t.name for t in threading.enumerate()}
+    me = threading.get_ident()
+    lines = []
+    for ident, frame in sys._current_frames().items():
+        if ident == me:
+            continue
+        lines.append(f"[thread {names.get(ident, ident)}]")
+        for fs in traceback.extract_stack(frame)[-8:]:
+            lines.append(f"  {fs.filename}:{fs.lineno} {fs.name}")
+    return lines
 
 
 def pytest_runtest_logreport(report):
@@ -29,7 +66,23 @@ def pytest_runtest_logreport(report):
         return
     path, lineno = report.location[0], report.location[1]
     message = report.longreprtext.strip().splitlines()[-12:] if report.longreprtext else ["failed"]
-    print(f"\n::warning file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
+    # A test killed by --timeout is the most important signal: report it as an error with a
+    # longer traceback tail, so it is never lost behind the 10-warning cap.
+    text = report.longreprtext or ""
+    level = "error" if ("Timeout" in text and "pytest-timeout" in text) else "warning"
+    if level == "error":
+        # The tail of a timeout traceback is stdlib code; list every frame as file:line so
+        # the test and application lines that led to the block are visible.
+        frames = []
+        for entry in getattr(getattr(report.longrepr, "reprtraceback", None), "reprentries", []) or []:
+            loc = getattr(entry, "reprfileloc", None)
+            if loc is not None:
+                frames.append(f"{loc.path}:{loc.lineno}")
+            else:
+                frames.append(" ".join(str(entry).split())[:160])
+        message = ["frames (outermost first):"] + frames + ["--- tail ---"] + text.strip().splitlines()[-8:]
+        message += ["--- other live threads (innermost 8 frames each) ---"] + _thread_stacks()
+    print(f"\n::{level} file={path},line={(lineno or 0) + 1},title={_escape(report.nodeid)} ({report.when})::"
           f"{_escape(chr(10).join(message))}", flush=True)
 
 

@@ -8,15 +8,18 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import order_hidden_or_missing, require_order_access
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.domains.orders.service import (
     OrderService, OrderError, OptimisticLockError,
-    InvalidOrderStateTransitionError, QuoteNotAcceptableError, OrderNotFoundError
+    InvalidOrderStateTransitionError, QuoteNotAcceptableError, OrderNotFoundError, OrderOutOfScopeError
 )
+from src.backend.core.refusal_audit import AccessRefused
+from src.backend.domains.orders.history import get_order_status_history
 from src.backend.domains.inventory.service import InsufficientStockError
 from src.backend.schemas.orders import (
     OrderCreateRequest, QuoteAcceptOrderRequest, OrderResponse,
-    OrderItemResponse, OrderCancelRequest
+    OrderItemResponse, OrderCancelRequest, OrderStatusHistoryResponse
 )
 from src.backend.models.entities import SalesOrder
 
@@ -69,6 +72,7 @@ def map_order_to_response(order: SalesOrder) -> OrderResponse:
         billing_address_json=order.billing_address_json,
         idempotency_key=order.idempotency_key,
         created_by_user_id=order.created_by_user_id,
+        site_id=order.site_id,
         created_at=order.created_at,
         updated_at=order.updated_at,
         items=item_responses
@@ -83,6 +87,7 @@ async def create_order(
 ):
     service = OrderService(db)
     items_data = [it.model_dump() for it in req.items]
+    site_id = ctx.resolve_site(req.site_id)
     try:
         order = await service.create_order(
             tenant_id=ctx.tenant_id,
@@ -93,7 +98,8 @@ async def create_order(
             shipping_address_json=req.shipping_address_json or "{}",
             billing_address_json=req.billing_address_json or "{}",
             idempotency_key=req.idempotency_key,
-            user_id=ctx.user_id
+            user_id=ctx.user_id,
+            site_id=site_id
         )
         return map_order_to_response(order)
     except InsufficientStockError as e:
@@ -117,9 +123,12 @@ async def create_order_from_quote(
             shipping_address_json=req.shipping_address_json or "{}",
             billing_address_json=req.billing_address_json or "{}",
             idempotency_key=req.idempotency_key,
-            user_id=ctx.user_id
+            user_id=ctx.user_id,
+            scope=ctx.scope
         )
         return map_order_to_response(order)
+    except OrderOutOfScopeError:
+        raise AccessRefused("ORDER_NOT_ASSIGNED", correlation_id=ctx.correlation_id)
     except OptimisticLockError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except InsufficientStockError as e:
@@ -133,11 +142,14 @@ async def create_order_from_quote(
 @router.get("", response_model=List[OrderResponse])
 async def list_orders(
     status_filter: Optional[str] = Query(None, alias="status"),
+    site_id: Optional[str] = Query(None),
     ctx: SecurityContext = Depends(require_permission("orders:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    """Without orders:read_all, only the orders the caller created or whose account is assigned to it."""
     service = OrderService(db)
-    orders = await service.list_orders(tenant_id=ctx.tenant_id, status=status_filter)
+    orders = await service.list_orders(tenant_id=ctx.tenant_id, status=status_filter, scope=ctx.scope,
+                                       site_id=ctx.resolve_site(site_id))
     return [map_order_to_response(o) for o in orders]
 
 
@@ -148,10 +160,26 @@ async def get_order(
     db: AsyncSession = Depends(get_db_session)
 ):
     service = OrderService(db)
-    order = await service.get_order_by_id(tenant_id=ctx.tenant_id, order_id=order_id)
+    order = await service.get_order_by_id(tenant_id=ctx.tenant_id, order_id=order_id, scope=ctx.scope)
     if not order:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+        raise await order_hidden_or_missing(db, ctx, order_id)
     return map_order_to_response(order)
+
+
+@router.get("/{order_id}/history", response_model=OrderStatusHistoryResponse)
+async def get_order_history(
+    order_id: str,
+    ctx: SecurityContext = Depends(require_permission("orders:read")),
+    db: AsyncSession = Depends(get_db_session)
+):
+    """Timestamped status transitions of one order, from the audit trail. Same visibility as the order itself."""
+    found = await get_order_status_history(db, ctx.tenant_id, order_id, ctx.scope)
+    if found is None:
+        raise await order_hidden_or_missing(db, ctx, order_id)
+    order, events, complete = found
+    return OrderStatusHistoryResponse(
+        order_id=order.id, order_number=order.order_number, current_status=order.status,
+        payment_status=order.payment_status, currency=order.currency, complete=complete, events=events)
 
 
 @router.post("/{order_id}/cancel", response_model=OrderResponse)
@@ -161,6 +189,7 @@ async def cancel_order(
     ctx: SecurityContext = Depends(require_permission("orders:manage")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await require_order_access(db, ctx, order_id, ctx.operations_scope)
     service = OrderService(db)
     try:
         order = await service.cancel_order(

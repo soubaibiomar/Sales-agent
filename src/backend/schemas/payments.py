@@ -75,6 +75,25 @@ class RefundResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class RefundQueueItem(BaseModel):
+    """A refund request as the approval queue shows it (no idempotency key or provider reference)."""
+    id: str
+    order_id: str
+    order_number: str
+    order_total_cents: int
+    amount_cents: int
+    currency: str
+    reason: str
+    status: str
+    requested_by_name: Optional[str] = None
+    approved_by_name: Optional[str] = None
+    is_own_request: bool
+    # Four-eyes hint for the screen; approve_and_process_refund stays the authority (MFA, ceiling, row lock).
+    can_approve: bool
+    created_at: datetime
+    updated_at: datetime
+
+
 class PaymentTransactionResponse(BaseModel):
     id: str
     tenant_id: str

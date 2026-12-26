@@ -52,6 +52,7 @@ class OrderCreateRequest(BaseModel):
     shipping_address_json: Optional[str] = "{}"
     billing_address_json: Optional[str] = "{}"
     idempotency_key: Optional[str] = None
+    site_id: Optional[str] = Field(None, max_length=36)
 
 
 class QuoteAcceptOrderRequest(BaseModel):
@@ -83,6 +84,7 @@ class OrderResponse(BaseModel):
     billing_address_json: str
     idempotency_key: Optional[str] = None
     created_by_user_id: Optional[str] = None
+    site_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     items: List[OrderItemResponse] = []
@@ -93,3 +95,27 @@ class OrderResponse(BaseModel):
 class OrderCancelRequest(BaseModel):
     reason: str = Field(..., min_length=1, max_length=255)
     expected_version: int
+
+
+class OrderStatusEvent(BaseModel):
+    """One recorded step in an order's life, read from the append-only audit trail."""
+    id: str
+    event_type: str  # ORDER_CREATED, ORDER_CREATED_FROM_QUOTE, ORDER_STATUS_CHANGED, ORDER_PAID, REFUND_PROCESSED
+    from_status: Optional[str] = None
+    to_status: Optional[str] = None  # None when the event left the status unchanged (partial refund)
+    reason: Optional[str] = None
+    amount_cents: Optional[int] = None  # refunds only
+    actor_name: Optional[str] = None  # None: automated (provider webhook, saga) or a removed account
+    occurred_at: datetime
+
+
+class OrderStatusHistoryResponse(BaseModel):
+    order_id: str
+    order_number: str
+    current_status: str
+    payment_status: str
+    currency: str
+    # False when the recorded steps do not lead to the current status (imported order, direct write):
+    # the client must say so instead of presenting a partial history as the whole story.
+    complete: bool
+    events: List[OrderStatusEvent] = []

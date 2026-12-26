@@ -62,11 +62,14 @@ async def override_workflow_api_dependencies():
             await session.commit()
 
     app.dependency_overrides[get_db_session] = _get_test_db
-    yield
-    app.dependency_overrides.clear()
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    await engine.dispose()
+    try:
+        yield
+    finally:
+        # Also after a failed assertion: a leaked identity override would make later tests pass or fail wrongly.
+        app.dependency_overrides.clear()
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+        await engine.dispose()
 
 
 @pytest.mark.asyncio
@@ -153,7 +156,8 @@ async def test_notifications_api_lifecycle():
             )
             assert resp_send.status_code == 201
             notif_data = resp_send.json()
-            assert notif_data["status"] == "DELIVERED"
+            # C13: sending only enqueues. DELIVERED comes from a signed provider callback, never from the send call.
+            assert notif_data["status"] == "QUEUED"
 
             # 2. Get Notification History
             resp_history = await client.get("/api/v1/notifications/history", headers=headers)

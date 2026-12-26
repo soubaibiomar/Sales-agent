@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query, Request, H
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import hidden_or_missing, require_order_access
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.domains.logistics.service import (
     LogisticsService, LogisticsError, ShipmentNotFoundError,
@@ -34,6 +35,7 @@ async def create_shipment(
 ):
     service = LogisticsService(db)
     items_data = [item.model_dump() for item in req.items]
+    await require_order_access(db, ctx, req.order_id, ctx.operations_scope)
     try:
         return await service.create_shipment(
             tenant_id=ctx.tenant_id,
@@ -61,7 +63,8 @@ async def list_shipments(
 ):
     service = LogisticsService(db)
     return await service.list_shipments(
-        ctx.tenant_id, status=status_filter, order_id=order_id, limit=limit, offset=offset
+        ctx.tenant_id, status=status_filter, order_id=order_id, limit=limit, offset=offset,
+        scope=ctx.operations_scope
     )
 
 
@@ -73,9 +76,9 @@ async def get_shipment(
 ):
     service = LogisticsService(db)
     try:
-        return await service.get_shipment(ctx.tenant_id, shipment_id)
+        return await service.get_shipment(ctx.tenant_id, shipment_id, scope=ctx.operations_scope)
     except ShipmentNotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise hidden_or_missing(ctx, str(e), ctx.operations_scope.limits_orders)
 
 
 @router.post("/shipments/{shipment_id}/pick", response_model=ShipmentResponse)
@@ -209,6 +212,7 @@ async def carrier_tracking_webhook(
     from src.backend.core.config import settings
     from src.backend.core.database import bind_tenant_context
     from src.backend.models.entities import TenantChannelIntegration
+    await bind_tenant_context(db, x_tenant_id)  # RLS (migration 021): read this tenant's secret only
     integration = (await db.execute(_select(TenantChannelIntegration).where(_and(
         TenantChannelIntegration.channel_type == f"CARRIER_{carrier_code.upper()}",
         TenantChannelIntegration.tenant_id == x_tenant_id,

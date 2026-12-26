@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — Rendez-vous</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_precision.css">
   <link rel="stylesheet" href="css/pages/schedule.css">
 </head>
 <body>
@@ -14,7 +15,7 @@
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
+      <main class="content-wrapper px" id="main">
         <div class="page-header">
           <div class="page-title-group">
             <h1>Rendez-vous</h1>
@@ -25,7 +26,7 @@
 
         <section class="kpi-grid kpi-grid--compact" id="kpis" aria-label="Indicateurs"></section>
 
-        <div class="agenda-grid">
+        <div class="agenda-grid" data-panel>
           <section class="card calendar-card" aria-label="Calendrier">
             <div class="cal-head">
               <button type="button" class="icon-btn icon-btn--sm" id="prevMonth" aria-label="Mois précédent">‹</button>
@@ -33,7 +34,7 @@
               <button type="button" class="icon-btn icon-btn--sm" id="nextMonth" aria-label="Mois suivant">›</button>
             </div>
             <div class="cal-grid cal-dow" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
-            <div class="cal-grid" id="calDays" role="grid"></div>
+            <div class="cal-grid" id="calDays"></div>
           </section>
           <section class="card day-card" aria-labelledby="dayTitle">
             <div class="card-header"><h2 class="card-title" id="dayTitle"></h2><span class="card-subtitle" id="dayCount"></span></div>
@@ -64,7 +65,10 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/precision.js"></script>
   <script src="js/list_page.js"></script>
   <script src="js/pages/schedule.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>

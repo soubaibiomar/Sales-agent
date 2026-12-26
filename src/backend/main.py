@@ -21,6 +21,7 @@ from src.backend.core.config import settings
 from contextlib import asynccontextmanager
 from src.backend.core.database import init_db, assert_rls_enforced_connection
 from src.backend.core.operations import configure_logging, MetricsMiddleware, readiness, render_metrics
+from src.backend.core.ops_metrics import refresh_operational_gauges
 from src.backend.api.auth import router as auth_router
 from src.backend.api.tenants import router as tenants_router
 from src.backend.api.users import router as users_router
@@ -48,6 +49,10 @@ from src.backend.api.agent_ecosystem import router as agent_ecosystem_router
 from src.backend.api.analytics import router as analytics_router
 from src.backend.api.observability import router as observability_router
 from src.backend.api.saas_admin import router as saas_router
+from src.backend.api.mlops_bridge import router as mlops_bridge_router
+from src.backend.api.telephony_admin import router as telephony_admin_router
+from src.backend.api.sales_playbooks import router as sales_playbooks_router
+from src.backend.api.sales_intel import router as sales_intel_router
 
 configure_logging()
 logger = logging.getLogger("SalesAI.API")
@@ -93,7 +98,68 @@ async def lifespan(_app: FastAPI):
         import asyncio
         from src.ai.providers.ollama_provider import OllamaProvider
         asyncio.create_task(OllamaProvider().warm_up())
+    # RS256 signing keys (ADR-011): loaded from PostgreSQL, refreshed every minute so a
+    # rotation or revocation done by any process reaches every worker.
+    import asyncio as _asyncio
+    from src.backend.core.signing_keys import keyring, refresh_loop
+    try:
+        await keyring.load()
+    except Exception as exc:  # noqa: BLE001
+        if not settings.is_development:
+            raise RuntimeError(f"cannot load RS256 signing keys: {exc}") from exc
+        logger.warning(f"signing keys not loaded from the database ({exc}); development ephemeral key in use")
+    # C13: out-of-band caller OTP over the configured SMS provider; without an enabled
+    # (non-simulator) SMS provider the fail-closed default stays registered.
+    try:
+        from src.backend.integrations.providers.registry import register_configured_otp_delivery
+        if register_configured_otp_delivery():
+            logger.info("caller OTP delivery: SMS provider registered")
+    except Exception as exc:  # noqa: BLE001 - a misconfigured provider must not take the API down
+        logger.error(f"caller OTP delivery not registered ({type(exc).__name__}); verification stays fail-closed")
+    stop = _asyncio.Event()
+    refresher = _asyncio.create_task(refresh_loop(stop))
+    audiosocket_server = None
+
+    def _language_ivr_kwargs(cfg) -> dict:
+        if not cfg.audiosocket_language_ivr:
+            return {}
+        from src.backend.voice.language_ivr import (IvrPromptCache, load_tenant_ivr_config,
+                                                    make_language_selection_hook)
+        from src.backend.voice.language_ivr import IvrConfig
+        prompts = IvrPromptCache()
+        # Cold Piper synthesis of the menu takes seconds per voice (measured 1-10 s per segment): warm the
+        # default menu and disclosures in the background so the first caller does not wait for it.
+        _asyncio.get_running_loop().run_in_executor(None, prompts.warm, IvrConfig(enabled=True))
+        return {"ivr_config_loader": load_tenant_ivr_config, "ivr_prompts": prompts,
+                "on_language_selected": make_language_selection_hook()}
+
+    if settings.audiosocket_enabled and settings.audiosocket_default_tenant_id:
+        from src.backend.voice.audiosocket_bridge import AudioSocketServer, build_selia_audiosocket_turn_handler
+        audiosocket_server = AudioSocketServer(
+            host=settings.audiosocket_host,
+            port=settings.audiosocket_port,
+            default_tenant_id=settings.audiosocket_default_tenant_id,
+            turn_handler=build_selia_audiosocket_turn_handler(),
+            warm_timeout_prompts=True,  # C14: the per-turn deadline's spoken fallback is ready before calls
+            **_language_ivr_kwargs(settings),
+            on_call_end=__import__("src.backend.sales_intel.post_call", fromlist=["x"]).make_audiosocket_call_end_hook(),
+        )
+        await audiosocket_server.start()
+    recovery = None
+    if settings.post_call_recovery_interval_seconds > 0:
+        from src.backend.sales_intel.post_call import recovery_loop
+        recovery = _asyncio.create_task(recovery_loop(stop, settings.post_call_recovery_interval_seconds))
     yield
+    if recovery is not None:
+        recovery.cancel()
+        try:
+            await recovery
+        except (_asyncio.CancelledError, Exception):  # noqa: BLE001 - shutting down
+            pass
+    if audiosocket_server is not None:
+        await audiosocket_server.stop()
+    stop.set()
+    refresher.cancel()
 
 
 app = FastAPI(
@@ -104,7 +170,11 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Attach Middlewares
+# Attach Middlewares (the last added is the outermost). The auth brute-force limiter sits
+# inside SecurityHeadersMiddleware so its 429 answers carry the same security headers.
+from src.backend.core.rate_limit import AuthFailureLimitMiddleware, TenantApiRateLimitMiddleware
+app.add_middleware(TenantApiRateLimitMiddleware)
+app.add_middleware(AuthFailureLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(
@@ -114,6 +184,13 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"]
 )
+# Outermost: the web chat widget's two routes have their own per-widget rule, without credentials.
+from src.backend.api.webchat_cors import WebChatCorsMiddleware
+app.add_middleware(WebChatCorsMiddleware)
+
+# Every 403 is written to the tenant's audit log (control 05).
+from src.backend.core.refusal_audit import install_refusal_audit
+install_refusal_audit(app)
 
 # Integrity errors are client conflicts, not server faults: a duplicate code/SKU used to
 # surface as a 500. Constraint and table names are not echoed.
@@ -163,6 +240,7 @@ async def metrics(request: Request):
         if not expected or not hmac.compare_digest(supplied.encode(), f"Bearer {expected}".encode()):
             return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"error": "unauthorized"})
     await readiness()  # refresh dependency gauges on every scrape
+    await refresh_operational_gauges()
     body, content_type = render_metrics()
     return Response(content=body, media_type=content_type)
 
@@ -194,9 +272,34 @@ app.include_router(agent_ecosystem_router)
 app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1")
 app.include_router(saas_router, prefix="/api/v1")
+app.include_router(mlops_bridge_router, prefix="/api/v1")
+app.include_router(telephony_admin_router, prefix="/api/v1")
+app.include_router(sales_playbooks_router, prefix="/api/v1")
+app.include_router(sales_intel_router, prefix="/api/v1")
 
 # Mount Static Frontend
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
 if os.path.exists(frontend_dir):
     app.mount("/app", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
+
+
+# --------------------------------------------------------------------------- OIDC discovery
+@app.get("/.well-known/jwks.json", include_in_schema=False)
+async def jwks_document():
+    """Public RS256 keys (active, next, retired-but-verifying). Never private material."""
+    from fastapi.responses import JSONResponse
+    from src.backend.core.signing_keys import keyring
+    await keyring.refresh_if_stale()
+    return JSONResponse(keyring.jwks(), headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/.well-known/openid-configuration", include_in_schema=False)
+async def openid_configuration():
+    base = settings.jwt_issuer.rstrip("/")
+    jwks = f"{base}/.well-known/jwks.json" if base.startswith("https://") else "/.well-known/jwks.json"
+    return {"issuer": settings.jwt_issuer, "jwks_uri": jwks,
+            "token_endpoint": "/api/v1/auth/login", "id_token_signing_alg_values_supported": ["RS256"],
+            "token_endpoint_auth_methods_supported": ["none"], "subject_types_supported": ["public"],
+            "response_types_supported": ["token"], "claims_supported": [
+                "sub", "tenant_id", "email", "roles", "permissions", "mfa_verified", "jti", "fam", "type"]}

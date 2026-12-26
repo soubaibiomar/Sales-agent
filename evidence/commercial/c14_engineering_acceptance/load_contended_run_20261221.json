@@ -1,0 +1,356 @@
+{
+  "track": "http_load",
+  "started_at": "2026-12-21T20:30:01.035913+00:00",
+  "free_ram_mb_start": 864,
+  "cold_first_50_reads": {
+    "first_ms": 315.5,
+    "p50_ms": 73.98,
+    "p95_ms": 269.87
+  },
+  "read": {
+    "requests": 2077,
+    "duration_s": 60.45,
+    "throughput_rps": 34.4,
+    "p50_ms": 304.39,
+    "p95_ms": 916.25,
+    "p99_ms": 1712.8,
+    "max_ms": 30015.9,
+    "status_codes": {
+      "200": 1469,
+      "503": 595,
+      "ReadTimeout": 13
+    },
+    "error_rate_pct": 29.273,
+    "failure_samples": [
+      {
+        "at": "2026-12-21T20:30:25.393419+00:00",
+        "code": "503",
+        "ms": 517,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.393966+00:00",
+        "code": "503",
+        "ms": 520,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.394261+00:00",
+        "code": "503",
+        "ms": 542,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.394968+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.395268+00:00",
+        "code": "503",
+        "ms": 518,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.395876+00:00",
+        "code": "503",
+        "ms": 518,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.907005+00:00",
+        "code": "503",
+        "ms": 513,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.907397+00:00",
+        "code": "503",
+        "ms": 512,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.907913+00:00",
+        "code": "503",
+        "ms": 514,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.908446+00:00",
+        "code": "503",
+        "ms": 514,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.908689+00:00",
+        "code": "503",
+        "ms": 513,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:25.909641+00:00",
+        "code": "503",
+        "ms": 514,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:27.168804+00:00",
+        "code": "503",
+        "ms": 523,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:27.674781+00:00",
+        "code": "503",
+        "ms": 506,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:30.189975+00:00",
+        "code": "503",
+        "ms": 508,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:30.190234+00:00",
+        "code": "503",
+        "ms": 509,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:30.190475+00:00",
+        "code": "503",
+        "ms": 521,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:31.108001+00:00",
+        "code": "503",
+        "ms": 523,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:31.108627+00:00",
+        "code": "503",
+        "ms": 511,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:30:33.325457+00:00",
+        "code": "503",
+        "ms": 518,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      }
+    ],
+    "generator": "20 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 4.0,
+    "threshold": {
+      "endpoint": "GET /api/v1/crm/accounts",
+      "concurrency": 20,
+      "duration_s": 60,
+      "p95_ms_max": 250,
+      "p99_ms_max": 500,
+      "error_rate_pct_max": 1.0,
+      "throughput_rps_min": 50
+    },
+    "verdict": "FAIL",
+    "failed_thresholds": [
+      "p95 916.25 > 250",
+      "p99 1712.8 > 500",
+      "errors 29.273% > 1.0%",
+      "throughput 34.4 < 50"
+    ]
+  },
+  "write": {
+    "requests": 1674,
+    "duration_s": 60.07,
+    "throughput_rps": 27.9,
+    "p50_ms": 438.76,
+    "p95_ms": 524.54,
+    "p99_ms": 708.23,
+    "max_ms": 1349.6,
+    "status_codes": {
+      "503": 791,
+      "201": 883
+    },
+    "error_rate_pct": 47.252,
+    "failure_samples": [
+      {
+        "at": "2026-12-21T20:31:10.959642+00:00",
+        "code": "503",
+        "ms": 515,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.960121+00:00",
+        "code": "503",
+        "ms": 517,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.960692+00:00",
+        "code": "503",
+        "ms": 514,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.960878+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.961445+00:00",
+        "code": "503",
+        "ms": 516,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.962262+00:00",
+        "code": "503",
+        "ms": 518,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.962454+00:00",
+        "code": "503",
+        "ms": 517,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.963685+00:00",
+        "code": "503",
+        "ms": 516,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.964395+00:00",
+        "code": "503",
+        "ms": 516,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:10.965115+00:00",
+        "code": "503",
+        "ms": 517,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.480096+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.480373+00:00",
+        "code": "503",
+        "ms": 521,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.480626+00:00",
+        "code": "503",
+        "ms": 520,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.480997+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.481293+00:00",
+        "code": "503",
+        "ms": 521,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.481577+00:00",
+        "code": "503",
+        "ms": 520,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.481900+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.482822+00:00",
+        "code": "503",
+        "ms": 518,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.483385+00:00",
+        "code": "503",
+        "ms": 519,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      },
+      {
+        "at": "2026-12-21T20:31:11.483764+00:00",
+        "code": "503",
+        "ms": 520,
+        "body": "{\"detail\": {\"error\": \"Rate limiting store unavailable; request refused under fail_closed policy.\"}}"
+      }
+    ],
+    "generator": "10 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 3.4,
+    "threshold": {
+      "endpoint": "POST /api/v1/crm/accounts (RLS insert + audit)",
+      "concurrency": 10,
+      "duration_s": 60,
+      "p95_ms_max": 400,
+      "p99_ms_max": 800,
+      "error_rate_pct_max": 1.0,
+      "throughput_rps_min": 20
+    },
+    "verdict": "FAIL",
+    "failed_thresholds": [
+      "p95 524.54 > 400",
+      "errors 47.252% > 1.0%"
+    ]
+  },
+  "liveness": {
+    "requests": 25487,
+    "duration_s": 30.13,
+    "throughput_rps": 845.8,
+    "p50_ms": 52.81,
+    "p95_ms": 104.95,
+    "p99_ms": 219.75,
+    "max_ms": 318.7,
+    "status_codes": {
+      "200": 25487
+    },
+    "error_rate_pct": 0.0,
+    "failure_samples": [],
+    "generator": "50 threads x sync httpx keep-alive client, same host",
+    "generator_cpu_pct": 84.5,
+    "threshold": {
+      "endpoint": "GET /health",
+      "concurrency": 50,
+      "duration_s": 30,
+      "p95_ms_max": 100,
+      "error_rate_pct_max": 0.0
+    },
+    "verdict": "FAIL",
+    "failed_thresholds": [
+      "p95 104.95 > 100"
+    ]
+  },
+  "backend_rss_mb_end": 166.3,
+  "cleanup_leftover_rows": {
+    "users": 0,
+    "accounts": 0,
+    "outbox_events": 0,
+    "notification_logs": 0,
+    "audit_logs": 0
+  },
+  "verdict": "FAIL",
+  "free_ram_mb_end": 316,
+  "commit_base": "af42cbc",
+  "finished_at": "2026-12-21T20:33:13.365524+00:00"
+}

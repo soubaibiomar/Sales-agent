@@ -1,5 +1,7 @@
 # PRODUCTION RUNBOOK: DEPLOYMENT & OPERATIONS GUIDE
 
+> **Superseded for operations (2026-11-30, ADR-013):** Selia is deployed and operated locally. The current, executed procedure is in docs/LOCAL_PRODUCTION.md and docs/LOCAL_CICD.md. This document is kept as the original design reference.
+
 **Architecture Model**: Unified Multi-Tenant Enterprise SaaS  
 **Infrastructure Stack**: Docker Compose / Kubernetes, PostgreSQL 16, Redis 7, MinIO S3, Ollama  
 **Target Hardware Envelope**: Intel Core i7-13620H, RTX 4060 Laptop (8GB VRAM), 16GB DDR5 RAM  

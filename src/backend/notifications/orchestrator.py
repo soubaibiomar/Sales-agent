@@ -8,6 +8,11 @@ Enforces:
 3. Moroccan quiet hours suppression for marketing messages (21:00 to 09:00 & Sundays).
 4. Frequency capping (max 1 marketing send per 24 hours per recipient).
 5. Send-time recheck and reliable transactional outbox dispatch.
+6. (C13) Truthful lifecycle: a log is QUEUED at enqueue; SENT/DELIVERED/READ come only from the
+   outbox worker's provider receipt and verified provider callbacks (notifications/lifecycle.py).
+7. (C13) Opt-outs live in PostgreSQL (notification_opt_outs, FORCE RLS): every API and worker
+   process sees the same STOP, across restarts. They suppress MARKETING only - SECURITY and
+   TRANSACTIONAL messages (OTPs, payment/order confirmations) are never blocked by them.
 """
 import uuid
 import logging
@@ -20,14 +25,17 @@ except Exception:
     CASABLANCA_TZ = timezone(timedelta(hours=1))
 
 from sqlalchemy import select, and_, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.models.entities import (
     NotificationTemplate,
     NotificationLog,
+    NotificationOptOut,
     ChannelIdentity,
     OutboxEvent
 )
+from src.backend.notifications import lifecycle
 from src.backend.notifications.templates import DEFAULT_TEMPLATES, render_template_string
 from src.backend.domains.conversations.outbox import OutboxService, OutboxMessageClass
 
@@ -91,8 +99,6 @@ class MultiScriptOptOutManager:
         "قف", "الغاء", "إلغاء", "توقف"
     }
 
-    _in_memory_optouts: set = set()
-
     @classmethod
     def is_stop_directive(cls, text: str) -> bool:
         if not text:
@@ -121,16 +127,56 @@ class MultiScriptOptOutManager:
     @classmethod
     async def record_opt_out(
         cls,
+        session: AsyncSession,
         tenant_id: str,
         recipient: str,
         channel: str,
-        keyword: str = "stop"
-    ):
-        cls._in_memory_optouts.add((tenant_id, channel.upper(), recipient))
+        keyword: str = "stop",
+        reason: str = "STOP",
+    ) -> bool:
+        """
+        Persists a MARKETING opt-out in notification_opt_outs (C13; replaces the old per-process
+        in-memory set). Idempotent; visible to every process. The caller's session must be bound
+        to the tenant (RLS). Returns True when a new row was written.
+        """
+        chan = channel.upper()
+        exists = (await session.execute(select(NotificationOptOut.id).where(
+            NotificationOptOut.tenant_id == tenant_id,
+            NotificationOptOut.channel_type == chan,
+            NotificationOptOut.recipient_identifier == recipient,
+            NotificationOptOut.scope == "MARKETING",
+        ))).first()
+        if exists:
+            return False
+        try:
+            async with session.begin_nested():
+                session.add(NotificationOptOut(
+                    id=str(uuid.uuid4()), tenant_id=tenant_id, channel_type=chan,
+                    recipient_identifier=recipient, scope="MARKETING", reason=reason,
+                    keyword=(keyword or "")[:40] or None,
+                ))
+        except IntegrityError:
+            return False  # a concurrent process recorded the same opt-out first
+        return True
 
     @classmethod
-    def is_opted_out_memory(cls, tenant_id: str, recipient: str, channel: str) -> bool:
-        return (tenant_id, channel.upper(), recipient) in cls._in_memory_optouts
+    async def is_opted_out(cls, session: AsyncSession, tenant_id: str, recipient: str, channel: str) -> bool:
+        """Durable check shared by the orchestrator (enqueue time) and the outbox (send time)."""
+        chan = channel.upper()
+        row = (await session.execute(select(NotificationOptOut.id).where(
+            NotificationOptOut.tenant_id == tenant_id,
+            NotificationOptOut.channel_type == chan,
+            NotificationOptOut.recipient_identifier == recipient,
+            NotificationOptOut.scope == "MARKETING",
+        ))).first()
+        if row:
+            return True
+        identity = (await session.execute(select(ChannelIdentity.is_opted_out).where(
+            ChannelIdentity.tenant_id == tenant_id,
+            ChannelIdentity.channel_type == chan,
+            ChannelIdentity.identifier == recipient,
+        ))).first()
+        return bool(identity and identity[0])
 
 
 class NotificationOrchestrator:
@@ -191,40 +237,19 @@ class NotificationOrchestrator:
         if not is_opt_out:
             return False
 
-        stmt = select(ChannelIdentity).where(
+        _, keyword = MultiScriptOptOutManager.is_opt_out_phrase(directive_text)
+        await MultiScriptOptOutManager.record_opt_out(
+            self.db, tenant_id, recipient_identifier, channel_type, keyword=keyword or "stop")
+        # Keep an existing channel identity consistent. Unknown senders are NOT attached to an
+        # arbitrary contact any more: the opt-out row above needs no contact.
+        identity = (await self.db.execute(select(ChannelIdentity).where(
             ChannelIdentity.tenant_id == tenant_id,
             ChannelIdentity.channel_type == channel_type,
             ChannelIdentity.identifier == recipient_identifier
-        )
-        identity = (await self.db.execute(stmt)).scalars().first()
-
-        if identity:
+        ))).scalars().first()
+        if identity and not identity.is_opted_out:
             identity.is_opted_out = True
             identity.opt_out_at = utc_now()
-        else:
-            from src.backend.models.entities import Contact
-            contact_stmt = select(Contact).where(Contact.tenant_id == tenant_id)
-            contact = (await self.db.execute(contact_stmt)).scalars().first()
-            if not contact:
-                contact = Contact(
-                    id=str(uuid.uuid4()),
-                    tenant_id=tenant_id,
-                    display_name=recipient_identifier
-                )
-                self.db.add(contact)
-                await self.db.flush()
-
-            identity = ChannelIdentity(
-                id=str(uuid.uuid4()),
-                tenant_id=tenant_id,
-                contact_id=contact.id,
-                channel_type=channel_type,
-                identifier=recipient_identifier,
-                is_opted_out=True,
-                opt_out_at=utc_now()
-            )
-            self.db.add(identity)
-
         await self.db.flush()
         return True
 
@@ -234,15 +259,8 @@ class NotificationOrchestrator:
         channel_type: str,
         recipient_identifier: str
     ) -> bool:
-        if MultiScriptOptOutManager.is_opted_out_memory(tenant_id, recipient_identifier, channel_type):
-            return True
-        stmt = select(ChannelIdentity).where(
-            ChannelIdentity.tenant_id == tenant_id,
-            ChannelIdentity.channel_type == channel_type,
-            ChannelIdentity.identifier == recipient_identifier
-        )
-        identity = (await self.db.execute(stmt)).scalars().first()
-        return bool(identity and identity.is_opted_out)
+        return await MultiScriptOptOutManager.is_opted_out(
+            self.db, tenant_id, recipient_identifier, channel_type)
 
     async def check_marketing_frequency_cap(
         self,
@@ -256,7 +274,10 @@ class NotificationOrchestrator:
             NotificationLog.tenant_id == tenant_id,
             NotificationLog.recipient_identifier == recipient_identifier,
             NotificationLog.message_class == OutboxMessageClass.MARKETING,
-            NotificationLog.status.in_(["SENT", "DELIVERED"]),
+            # Queued and in-flight marketing counts against the budget too (C13), otherwise two
+            # back-to-back enqueues would both pass the cap before either was sent.
+            NotificationLog.status.in_([lifecycle.QUEUED, lifecycle.PROCESSING, lifecycle.SENT,
+                                        lifecycle.DELIVERED, lifecycle.READ, lifecycle.SIMULATED]),
             NotificationLog.created_at >= cutoff
         )
         count = (await self.db.execute(stmt)).scalar() or 0
@@ -377,7 +398,9 @@ class NotificationOrchestrator:
             now=eval_time
         )
 
-        # 6. Record Notification Log as DELIVERED
+        # 6. Record the Notification Log as QUEUED (C13). Nothing has been sent yet: the outbox
+        #    worker records SENT with the provider receipt, and only a verified provider callback
+        #    may record DELIVERED / READ.
         log_entry = NotificationLog(
             id=str(uuid.uuid4()),
             tenant_id=tenant_id,
@@ -387,11 +410,12 @@ class NotificationOrchestrator:
             message_class=msg_class,
             subject=rendered_subject,
             content=rendered_content,
-            status="DELIVERED",
+            status=lifecycle.QUEUED,
             retry_count=0,
+            outbox_event_id=outbox_ev.id,
             metadata_json={"outbox_event_id": outbox_ev.id},
             created_at=eval_time,
-            sent_at=eval_time
+            sent_at=None
         )
         self.db.add(log_entry)
         await self.db.flush()

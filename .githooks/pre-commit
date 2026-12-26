@@ -1,0 +1,8 @@
+#!/bin/sh
+# Selia workspace guard: refuses commits while a local pipeline validates this checkout,
+# or while another owner holds the workspace lease. See scripts/local/pipeline_guard.py.
+root="$(git rev-parse --show-toplevel)"
+py="$root/.venv/Scripts/python.exe"
+[ -x "$py" ] || py="$root/.venv/bin/python"
+[ -x "$py" ] || py="python"
+exec "$py" "$root/scripts/local/pipeline_guard.py" check-commit

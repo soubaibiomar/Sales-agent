@@ -1,0 +1,114 @@
+{
+ "mode": "mutations",
+ "base": "http://127.0.0.1:18791",
+ "startedAt": "2026-12-24T11:37:19.444Z",
+ "checks": [
+  {
+   "name": "own quote is locked",
+   "ok": true
+  },
+  {
+   "name": "a locked action opens nothing and says why",
+   "ok": true,
+   "detail": "Vous êtes à l’origine de cette demande : une autre personne doit la valider."
+  },
+  {
+   "name": "approve quote",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "server": "APPROVED"
+   }
+  },
+  {
+   "name": "approved in the database",
+   "ok": true
+  },
+  {
+   "name": "refuse quote",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "server": "REJECTED"
+   }
+  },
+  {
+   "name": "refund refusal is locked, own refund too",
+   "ok": true
+  },
+  {
+   "name": "approve refund (payment simulator)",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "server": "COMPLETED",
+    "approvedBy": "Claire Bennani"
+   }
+  },
+  {
+   "name": "order history shows the three recorded steps",
+   "ok": true,
+   "detail": [
+    "Commande créée24/12/2026 11:36 · Sara Idrissi · Paiement en attente",
+    "Paiement reçu24/12/2026 11:36 · Youssef Alaoui · Paiement en attente → Payée",
+    "En préparation24/12/2026 11:36 · Sara Idrissi · Payée → En préparationPréparation lancée"
+   ]
+  },
+  {
+   "name": "one blur layer at most per stack with the drawer open",
+   "ok": true,
+   "detail": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick",
+     "section.px-drawer.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   }
+  },
+  {
+   "name": "drawer fits a phone",
+   "ok": true
+  },
+  {
+   "name": "Escape closes the drawer",
+   "ok": true
+  },
+  {
+   "name": "takeover",
+   "ok": true,
+   "detail": {
+    "status": "HUMAN_ACTIVE",
+    "silenced": true
+   }
+  },
+  {
+   "name": "release",
+   "ok": true,
+   "detail": {
+    "status": "BOT_ACTIVE",
+    "silenced": false
+   }
+  },
+  {
+   "name": "no console error, external request or HTTP error during the real mutations",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "injected 500: shown at once, then rolled back with a reason",
+   "ok": true,
+   "detail": {
+    "optimistic": "NMNadia MansourWhatsApp · depuis le 24/12/2026Agent humainRendre à l’assistant IA",
+    "toast": "Prise en main impossible : Action impossible (erreur 500)."
+   }
+  }
+ ],
+ "pages": [],
+ "failed": 0,
+ "passed": 15
+}

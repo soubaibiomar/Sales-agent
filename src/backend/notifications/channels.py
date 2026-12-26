@@ -2,73 +2,65 @@
 Channel Delivery Adapters for Notifications.
 Step 07: Durable Workflows, Notifications and Peripheral Integrations
 (Controls 28, 31, 42-44, 57-59, 63-64; SAI-11; ADR-007)
+
+C13: these used to be log-only "simulated" senders that reported success for everything. They
+now delegate to the configured provider (integrations/providers/registry.py) and return its
+ProviderReceipt; a disabled channel raises ProviderDisabledError (fail closed). The PostgreSQL
+outbox remains the normal path - this map is for direct, synchronous callers.
 """
 from typing import Dict, Any, Optional
 import logging
+import uuid
+
+from src.backend.integrations.providers.base import ProviderReceipt
 
 logger = logging.getLogger("notifications.channels")
 
 
 class BaseNotificationChannel:
-    """Abstract interface for provider notification delivery."""
+    """Delivery through the configured provider for one channel."""
+    channel = ""
+
     async def deliver(
         self,
         recipient: str,
         content: str,
         subject: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None
-    ) -> bool:
-        raise NotImplementedError
+    ) -> ProviderReceipt:
+        from src.backend.integrations.providers.registry import get_provider_registry
+        provider = get_provider_registry().provider_for(self.channel)
+        return await provider.send(
+            recipient=recipient, content=content, subject=subject,
+            idempotency_key=str((metadata or {}).get("idempotency_key") or uuid.uuid4()),
+            metadata=metadata or {},
+        )
 
 
 class EmailNotificationChannel(BaseNotificationChannel):
-    """Simulated production SMTP / Email notification sender."""
-    async def deliver(
-        self,
-        recipient: str,
-        content: str,
-        subject: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
-    ) -> bool:
-        # Validate email address basic format
-        if "@" not in recipient or "." not in recipient:
-            raise ValueError(f"Invalid email address: {recipient}")
-        logger.info(f"[EMAIL DELIVERED] To: {recipient} | Subject: {subject} | Bytes: {len(content)}")
-        return True
+    channel = "EMAIL"
 
 
 class WhatsAppNotificationChannel(BaseNotificationChannel):
-    """Simulated WhatsApp Cloud API delivery adapter."""
-    async def deliver(
-        self,
-        recipient: str,
-        content: str,
-        subject: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
-    ) -> bool:
-        # Validate phone format (+...)
-        cleaned = recipient.replace(" ", "").replace("-", "")
-        if not cleaned.startswith("+") and not cleaned.isdigit():
-            raise ValueError(f"Invalid WhatsApp recipient phone number: {recipient}")
-        logger.info(f"[WHATSAPP DELIVERED] To: {recipient} | Length: {len(content)}")
-        return True
+    channel = "WHATSAPP"
+
+
+class SmsNotificationChannel(BaseNotificationChannel):
+    channel = "SMS"
 
 
 class InAppNotificationChannel(BaseNotificationChannel):
-    """In-app operational alert dispatcher."""
-    async def deliver(
-        self,
-        recipient: str,
-        content: str,
-        subject: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
-    ) -> bool:
-        logger.info(f"[IN_APP DELIVERED] Recipient: {recipient} | Subject: {subject}")
-        return True
+    """In-app alerts are stored rows; no external provider is involved."""
+    channel = "IN_APP"
+
+    async def deliver(self, recipient, content, subject=None, metadata=None) -> ProviderReceipt:
+        return ProviderReceipt(provider="in_app", channel="IN_APP", mode="internal",
+                               provider_message_id=f"inapp_{uuid.uuid4().hex}", provider_status="stored")
 
 
 NOTIFICATION_CHANNELS: Dict[str, BaseNotificationChannel] = {
     "EMAIL": EmailNotificationChannel(),
     "WHATSAPP": WhatsAppNotificationChannel(),
+    "SMS": SmsNotificationChannel(),
     "IN_APP": InAppNotificationChannel()
 }

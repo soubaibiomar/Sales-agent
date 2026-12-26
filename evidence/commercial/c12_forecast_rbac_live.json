@@ -1,0 +1,752 @@
+{
+  "checks": [
+    {
+      "name": "B trains before opt-in -> 403 TRAINING_NOT_AUTHORIZED",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 403
+    },
+    {
+      "name": "B opts in (tenant_admin + MFA)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "B lead_scoring after opt-in with too little history -> 422 INSUFFICIENT_HISTORY",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 422,
+      "observed": {
+        "closed_leads_usable": 3,
+        "positive": 0,
+        "negative": 3,
+        "excluded": {
+          "open_leads": 3,
+          "decided_before_prediction_time": 0
+        }
+      },
+      "required": {
+        "closed_leads_usable": 30,
+        "per_class": 5
+      }
+    },
+    {
+      "name": "B churn after opt-in with too little history -> 422 INSUFFICIENT_HISTORY",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 422,
+      "observed": {
+        "eligible_accounts_at_test_snapshot": 0,
+        "rows": 0,
+        "positive": 0,
+        "negative": 0,
+        "min_observed_days": 60
+      },
+      "required": {
+        "eligible_accounts_at_test_snapshot": 25,
+        "per_class": 5
+      }
+    },
+    {
+      "name": "B forecast_backtest after opt-in with too little history -> 422 INSUFFICIENT_HISTORY",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 422,
+      "observed": {
+        "days_with_sales": 0
+      },
+      "required": {
+        "days_with_sales": 14
+      }
+    },
+    {
+      "name": "governance change without step-up MFA -> 403",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 403
+    },
+    {
+      "name": "governance change by sales_rep -> 403",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 403
+    },
+    {
+      "name": "A opts in, min_roc_auc 0.65",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "A lead scoring lead_v1 (C=0.1) trained from PostgreSQL under RLS, temporal split, gate passed",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200,
+      "run": {
+        "mlflow_model_name": "selia_tenant_t-c12a-8c34868e_lead_scoring",
+        "mlflow_model_version": "1",
+        "mlflow_run_id": "17a92932609d44429107b4151c692c56",
+        "dataset_sha256": "c4ce560f5e1c8e422db4095a05f9a6500156dc37babf162e8648ab1c2e7f7886",
+        "row_count": 158,
+        "window_start": "2026-02-04T05:46:53.478908+00:00",
+        "window_end": "2026-12-04T19:05:47.136081+00:00",
+        "gate_reasons": [],
+        "excluded_leaky_columns": [
+          "status",
+          "score",
+          "converted_account_id",
+          "converted_contact_id",
+          "converted_opportunity_id",
+          "updated_at",
+          "opportunities",
+          "quotes",
+          "orders"
+        ]
+      },
+      "metrics": {
+        "test_roc_auc": 0.7359,
+        "test_pr_auc": 0.567,
+        "test_brier": 0.2001,
+        "test_mean_predicted": 0.393,
+        "test_observed_rate": 0.4043,
+        "calibration_method": "none (logistic-regression probabilities; Brier and mean-predicted vs observed reported)",
+        "gate_min_roc_auc": 0.65,
+        "counts": {
+          "n_train": 111,
+          "n_test": 47,
+          "train_positives": 45,
+          "test_positives": 19,
+          "train_window": [
+            "2026-02-04T05:46:53.478908+00:00",
+            "2026-09-01T23:07:29.211781+00:00"
+          ],
+          "test_window": [
+            "2026-09-02T01:50:00.163655+00:00",
+            "2026-12-04T19:05:47.136081+00:00"
+          ]
+        },
+        "observed": {
+          "closed_leads_usable": 158,
+          "positive": 64,
+          "negative": 94,
+          "excluded": {
+            "open_leads": 12,
+            "decided_before_prediction_time": 0
+          }
+        },
+        "rls_context_verified": true,
+        "regularization_c": 0.1
+      },
+      "baseline": {
+        "method": "constant training prior (majority-rate baseline)",
+        "test_roc_auc": 0.5,
+        "test_pr_auc": 0.4043,
+        "test_brier": 0.2408,
+        "train_prior": 0.4054
+      }
+    },
+    {
+      "name": "A lead scoring lead_v2 (C=1.0) trained from PostgreSQL under RLS, temporal split, gate passed",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200,
+      "run": {
+        "mlflow_model_name": "selia_tenant_t-c12a-8c34868e_lead_scoring",
+        "mlflow_model_version": "2",
+        "mlflow_run_id": "aa3bcdd0b6b344a39df434adf8f2f8af",
+        "dataset_sha256": "c4ce560f5e1c8e422db4095a05f9a6500156dc37babf162e8648ab1c2e7f7886",
+        "row_count": 158,
+        "window_start": "2026-02-04T05:46:53.478908+00:00",
+        "window_end": "2026-12-04T19:05:47.136081+00:00",
+        "gate_reasons": [],
+        "excluded_leaky_columns": [
+          "status",
+          "score",
+          "converted_account_id",
+          "converted_contact_id",
+          "converted_opportunity_id",
+          "updated_at",
+          "opportunities",
+          "quotes",
+          "orders"
+        ]
+      },
+      "metrics": {
+        "test_roc_auc": 0.7321,
+        "test_pr_auc": 0.5766,
+        "test_brier": 0.2108,
+        "test_mean_predicted": 0.3858,
+        "test_observed_rate": 0.4043,
+        "calibration_method": "none (logistic-regression probabilities; Brier and mean-predicted vs observed reported)",
+        "gate_min_roc_auc": 0.65,
+        "counts": {
+          "n_train": 111,
+          "n_test": 47,
+          "train_positives": 45,
+          "test_positives": 19,
+          "train_window": [
+            "2026-02-04T05:46:53.478908+00:00",
+            "2026-09-01T23:07:29.211781+00:00"
+          ],
+          "test_window": [
+            "2026-09-02T01:50:00.163655+00:00",
+            "2026-12-04T19:05:47.136081+00:00"
+          ]
+        },
+        "observed": {
+          "closed_leads_usable": 158,
+          "positive": 64,
+          "negative": 94,
+          "excluded": {
+            "open_leads": 12,
+            "decided_before_prediction_time": 0
+          }
+        },
+        "rls_context_verified": true,
+        "regularization_c": 1.0
+      },
+      "baseline": {
+        "method": "constant training prior (majority-rate baseline)",
+        "test_roc_auc": 0.5,
+        "test_pr_auc": 0.4043,
+        "test_brier": 0.2408,
+        "train_prior": 0.4054
+      }
+    },
+    {
+      "name": "v1 and v2 share the dataset fingerprint (same RLS extraction, different hyper-parameter)",
+      "scope": "live-PG",
+      "result": "PASS"
+    },
+    {
+      "name": "quality gate rejects a run below the tenant floor (min_roc_auc 0.99) and records it",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200,
+      "gate_reasons": [
+        "test ROC-AUC 0.7303 below the tenant gate 0.99"
+      ],
+      "mlflow_model_version": "3"
+    },
+    {
+      "name": "promotion of the gate-rejected version -> 409 QUALITY_GATE_FAILED",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 409
+    },
+    {
+      "name": "promote lead scoring v1",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "promote lead scoring v2",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "predict serves v2 with tenant_historical provenance and real coefficient drivers",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "rollback lead scoring to previous champion",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "predict serves v1 after rollback",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "A churn v1 trained (temporal snapshots, label windows end before the test snapshot)",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200,
+      "status": "trained",
+      "gate_reasons": [],
+      "metrics": {
+        "test_roc_auc": 0.9216,
+        "test_pr_auc": 0.9097,
+        "test_brier": 0.105,
+        "test_mean_predicted": 0.3151,
+        "test_observed_rate": 0.3818,
+        "calibration_method": "none (logistic-regression probabilities; Brier and mean-predicted vs observed reported)",
+        "recall_at_top_k": 0.5238,
+        "top_k": 11,
+        "gate_min_roc_auc": 0.65,
+        "counts": {
+          "n_train": 401,
+          "n_test": 55,
+          "train_positives": 78,
+          "test_positives": 21,
+          "train_window": [
+            "2025-09-29T10:02:47.872480+00:00",
+            "2026-08-25T10:02:47.872480+00:00"
+          ],
+          "test_window": [
+            "2026-10-24T10:02:47.872480+00:00",
+            "2026-10-24T10:02:47.872480+00:00"
+          ]
+        },
+        "observed": {
+          "eligible_accounts_at_test_snapshot": 55,
+          "rows": 456,
+          "positive": 99,
+          "negative": 357,
+          "min_observed_days": 60
+        },
+        "rls_context_verified": true,
+        "regularization_c": 1.0
+      },
+      "baseline": {
+        "method": "constant training prior (majority-rate baseline)",
+        "test_roc_auc": 0.5,
+        "test_pr_auc": 0.3818,
+        "test_brier": 0.2711,
+        "train_prior": 0.1945,
+        "recall_at_top_k": 0.2
+      }
+    },
+    {
+      "name": "promote churn v1",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "churn prediction by account: tenant_historical + drivers",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "A forecast walk-forward backtest vs naive baselines recorded (run log + MLflow)",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200,
+      "status": "rejected_gate",
+      "gate_reasons": [
+        "walk-forward WAPE not better than the best naive baseline"
+      ],
+      "model": {
+        "mae": 496741.55,
+        "rmse": 601894.31,
+        "smape_pct": 79.22,
+        "wape_pct": 69.73,
+        "points": 56,
+        "method": "walk-forward, 8 origin(s), horizon 7 d, Holt(alpha=0.35, beta=0.15)"
+      },
+      "baseline": {
+        "naive_persistence": {
+          "mae": 483269.84,
+          "rmse": 601150.88,
+          "smape_pct": 78.98,
+          "wape_pct": 67.84,
+          "points": 56
+        },
+        "seasonal_naive_7": {
+          "mae": 514247.05,
+          "rmse": 660933.17,
+          "smape_pct": 83.37,
+          "wape_pct": 72.19,
+          "points": 56
+        }
+      }
+    },
+    {
+      "name": "run log lists every train / reject / promote / rollback (append-only)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "GET /mlops/overview 200 with legacy keys + provenance tenant_historical",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "GET /analytics/forecast 200, provenance deterministic, latest backtest attached",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 200,
+      "status": "OK"
+    },
+    {
+      "name": "GET /analytics/forecast by sales_rep -> 403, names analytics:read, no figures (control 05)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 403
+    },
+    {
+      "name": "Best Next Action signal provenance = tenant_historical from the promoted champion",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "B cannot read A's runs (RLS)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "B cannot promote A's version -> 404",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 404
+    },
+    {
+      "name": "B cannot roll back A's model -> 404",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 404
+    },
+    {
+      "name": "B cannot score A's lead -> 404 (RLS hides it)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 404
+    },
+    {
+      "name": "B cannot score A's account -> 404",
+      "scope": "live-PG",
+      "result": "PASS",
+      "http": 404
+    },
+    {
+      "name": "B's own lead is never served by A's champion: labelled heuristic",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 200
+    },
+    {
+      "name": "commercial API: B's derived key presented for tenant A -> 401",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 401
+    },
+    {
+      "name": "commercial API: even with the admin key, B's scope has no access to A's registry -> 404",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 404
+    },
+    {
+      "name": "commercial API stopped -> /mlops/overview 503 fail-closed (no guessed values)",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 503
+    },
+    {
+      "name": "commercial API stopped -> prediction 503 (no heuristic substitution)",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "http": 503
+    },
+    {
+      "name": "after container restart: champion is still v1 and prediction history persisted",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "predictions_before": 4,
+      "predictions_after": 4
+    },
+    {
+      "name": "after restart: predict serves v1",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS"
+    },
+    {
+      "name": "commercial and academic credentials are refused by the other stack",
+      "scope": "academic stack",
+      "result": "NOT TESTED",
+      "reason": "run with --without-academic"
+    },
+    {
+      "name": "fixture rows removed from PostgreSQL (0 left)",
+      "scope": "live-PG",
+      "result": "PASS",
+      "leftover": {
+        "users": 0,
+        "activities": 0,
+        "support_tickets": 0,
+        "sales_orders": 0,
+        "opportunities": 0,
+        "leads": 0,
+        "accounts": 0,
+        "commercial_ml_runs": 0,
+        "tenant_ml_governance": 0,
+        "audit_logs": 0,
+        "tenants": 0
+      }
+    },
+    {
+      "name": "fixture MLflow registered models deleted, runs soft-deleted, fixture prediction rows purged",
+      "scope": "live-Commercial-MLOps",
+      "result": "PASS",
+      "registered_models_deleted": [
+        "selia_tenant_t-c12a-8c34868e_lead_scoring",
+        "selia_tenant_t-c12a-8c34868e_churn"
+      ],
+      "mlflow_experiments_soft_deleted": 3,
+      "prediction_rows_purged": "5",
+      "note": "MLflow keeps soft-deleted experiments/runs in its trash until `mlflow gc` (not run)"
+    },
+    {
+      "name": "academic :8090 overview, champions and prediction counts unchanged",
+      "scope": "academic stack",
+      "result": "NOT TESTED",
+      "reason": "run with --without-academic"
+    }
+  ],
+  "fixture": {
+    "label": "DISPOSABLE TEST FIXTURE (generated, seed 1212) - not customer data",
+    "tenant_a": "t-c12a-8c34868e",
+    "tenant_b": "t-c12b-8c34868e",
+    "tenant_a_leads": {
+      "converted": 64,
+      "disqualified": 94,
+      "open": 12
+    },
+    "tenant_a_accounts": {
+      "accounts": 55,
+      "churner_profiles": 22,
+      "orders": 1015
+    }
+  },
+  "generated_at": "2026-12-23T10:02:18.879574+00:00",
+  "commit_base": "22def07",
+  "backend": "uvicorn production app on 127.0.0.1:8771 (temporary, stopped at the end)",
+  "database": "PostgreSQL 16 127.0.0.1:55432/p_c12 as sales_app_user (FORCE RLS)",
+  "commercial_api": "http://127.0.0.1:8092",
+  "commercial_mlflow": "http://127.0.0.1:5055",
+  "is_production_conversion_validated": false,
+  "real_customer_conversion_impact": "NOT TESTED",
+  "lifecycle_samples": {
+    "prediction_after_promote_v2": {
+      "prediction_id": "pred-bb453324dd7e",
+      "tenant_id": "t-c12a-8c34868e",
+      "task_type": "commercial_lead_scoring",
+      "subject_id": "39043c83-7732-434d-8abe-12fc594ed796",
+      "probability": 0.5182,
+      "risk_band": "MEDIUM",
+      "provenance": "tenant_historical",
+      "model_name": "selia_tenant_t-c12a-8c34868e_lead_scoring",
+      "model_version": "2",
+      "mlflow_run_id": "aa3bcdd0b6b344a39df434adf8f2f8af",
+      "trained_at": "2026-12-23T10:02:40.853931+00:00",
+      "dataset_sha256": "c4ce560f5e1c8e422db4095a05f9a6500156dc37babf162e8648ab1c2e7f7886",
+      "algorithm": "logistic_regression",
+      "artifact_sha256": "2963274c9a743c42c571fd4922497c1a4a3123ece0d61f0cb9de89e9b6f3b3be",
+      "explanation": {
+        "method": "logistic-regression coefficient x standardized value (exact logit contribution)",
+        "drivers": [
+          {
+            "feature": "activities_in_window",
+            "value": 3.0,
+            "direction": "positive",
+            "contribution_logit": 0.5739,
+            "coefficient": 0.8591
+          },
+          {
+            "feature": "has_company",
+            "value": 0.0,
+            "direction": "negative",
+            "contribution_logit": -0.5094,
+            "coefficient": 0.4206
+          },
+          {
+            "feature": "has_email",
+            "value": 1.0,
+            "direction": "positive",
+            "contribution_logit": 0.2991,
+            "coefficient": 0.3761
+          },
+          {
+            "feature": "calls_in_window",
+            "value": 1.0,
+            "direction": "negative",
+            "contribution_logit": -0.2424,
+            "coefficient": -0.3174
+          },
+          {
+            "feature": "has_phone",
+            "value": 0.0,
+            "direction": "positive",
+            "contribution_logit": 0.1521,
+            "coefficient": -0.0841
+          }
+        ]
+      },
+      "observation_complete": true,
+      "is_production_conversion_validated": false,
+      "latency_ms": 59.499,
+      "win_probability": 0.5182,
+      "lead_id": "39043c83-7732-434d-8abe-12fc594ed796",
+      "advisory_note": "Advisory only. Trained and evaluated on this tenant's historical records with a temporal hold-out; impact on real conversion after deployment has not been measured."
+    },
+    "churn_prediction": {
+      "prediction_id": "pred-5d150225e63b",
+      "tenant_id": "t-c12a-8c34868e",
+      "task_type": "commercial_churn",
+      "subject_id": "a0af96f6-05fa-4caa-98ea-695daf2b51c5",
+      "probability": 0.2716,
+      "risk_band": "LOW",
+      "provenance": "tenant_historical",
+      "model_name": "selia_tenant_t-c12a-8c34868e_churn",
+      "model_version": "1",
+      "mlflow_run_id": "6444fa6778fa4532993049c7eb78adce",
+      "trained_at": "2026-12-23T10:02:53.848404+00:00",
+      "dataset_sha256": "e53a5931f4f1c588e6afbd0b8869a9f5e9612c07d612eca8097847c68989a7e3",
+      "algorithm": "logistic_regression",
+      "artifact_sha256": "799776d5dbbd324305321d5c1e5bf3f0a22ac98bd77d6d365daa6d042d8f2164",
+      "explanation": {
+        "method": "logistic-regression coefficient x standardized value (exact logit contribution)",
+        "drivers": [
+          {
+            "feature": "days_since_last_order",
+            "value": 81.0,
+            "direction": "positive",
+            "contribution_logit": 2.5264,
+            "coefficient": 1.65
+          },
+          {
+            "feature": "tenure_days",
+            "value": 473.0,
+            "direction": "negative",
+            "contribution_logit": -0.9532,
+            "coefficient": -0.2588
+          },
+          {
+            "feature": "support_tickets_90d",
+            "value": 0.0,
+            "direction": "negative",
+            "contribution_logit": -0.6354,
+            "coefficient": 1.0175
+          },
+          {
+            "feature": "orders_90d",
+            "value": 2.0,
+            "direction": "positive",
+            "contribution_logit": 0.3709,
+            "coefficient": -0.382
+          },
+          {
+            "feature": "revenue_90d_mad",
+            "value": 4187.44,
+            "direction": "negative",
+            "contribution_logit": -0.2401,
+            "coefficient": 0.2068
+          }
+        ]
+      },
+      "observation_complete": true,
+      "is_production_conversion_validated": false,
+      "latency_ms": 58.231,
+      "churn_probability": 0.2716,
+      "account_id": "a0af96f6-05fa-4caa-98ea-695daf2b51c5",
+      "advisory_note": "Advisory only. Trained and evaluated on this tenant's historical records with a temporal hold-out; impact on real conversion after deployment has not been measured."
+    },
+    "run_log_statuses": [
+      [
+        "lead_scoring",
+        "trained",
+        "1"
+      ],
+      [
+        "lead_scoring",
+        "trained",
+        "2"
+      ],
+      [
+        "lead_scoring",
+        "rejected_gate",
+        "3"
+      ],
+      [
+        "lead_scoring",
+        "promoted",
+        "1"
+      ],
+      [
+        "lead_scoring",
+        "promoted",
+        "2"
+      ],
+      [
+        "lead_scoring",
+        "rolled_back",
+        "1"
+      ],
+      [
+        "churn",
+        "trained",
+        "1"
+      ],
+      [
+        "churn",
+        "promoted",
+        "1"
+      ],
+      [
+        "forecast_backtest",
+        "rejected_gate",
+        null
+      ]
+    ],
+    "bna_signal": {
+      "win_probability": 0.4196,
+      "risk_band": "MEDIUM",
+      "model_name": "selia_tenant_t-c12a-8c34868e_lead_scoring",
+      "model_version": "1",
+      "mlflow_run_id": "17a92932609d44429107b4151c692c56",
+      "dataset_sha256": "c4ce560f5e1c8e422db4095a05f9a6500156dc37babf162e8648ab1c2e7f7886",
+      "provenance": "tenant_historical",
+      "top_drivers": [
+        {
+          "feature": "has_company",
+          "value": 0.0,
+          "direction": "negative",
+          "contribution_logit": -0.3072,
+          "coefficient": 0.2536
+        },
+        {
+          "feature": "activities_in_window",
+          "value": 3.0,
+          "direction": "positive",
+          "contribution_logit": 0.2081,
+          "coefficient": 0.3115
+        },
+        {
+          "feature": "has_email",
+          "value": 1.0,
+          "direction": "positive",
+          "contribution_logit": 0.1923,
+          "coefficient": 0.2418
+        }
+      ],
+      "is_production_conversion_validated": false,
+      "note": "Predictive score from this tenant's promoted model, trained on its own historical outcomes and evaluated on a temporal hold-out; advisory, its impact on real conversion after deployment is not measured. Secondary signal only."
+    }
+  },
+  "versions": {
+    "lead_v1": "1",
+    "lead_v2": "2",
+    "lead_rejected": "3",
+    "churn": "1",
+    "lead_model_name": "selia_tenant_t-c12a-8c34868e_lead_scoring"
+  },
+  "summary": {
+    "pass": 41,
+    "fail": 0,
+    "not_tested": 2
+  }
+}

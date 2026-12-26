@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import quote_in_scope
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.core.config import settings
 from src.backend.core.database import bind_tenant_context
@@ -97,7 +98,8 @@ async def create_draft_quote(
         payment_terms=req.payment_terms,
         valid_days=req.valid_days,
         notes=req.notes,
-        created_by_user_id=context.user_id
+        created_by_user_id=context.user_id,
+        site_id=context.resolve_site(req.site_id)
     )
     return map_quote_to_response(quote, [])
 
@@ -111,7 +113,7 @@ async def list_quotes(
     context: SecurityContext = Depends(require_permission("quotes:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
-    stmt = select(Quote).where(Quote.tenant_id == context.tenant_id)
+    stmt = select(Quote).where(Quote.tenant_id == context.tenant_id, *context.scope.quotes())
     if status_filter:
         stmt = stmt.where(Quote.status == status_filter.upper())
     if opportunity_id:
@@ -136,6 +138,7 @@ async def get_quote(
     context: SecurityContext = Depends(require_permission("quotes:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await quote_in_scope(db, context, quote_id)
     quote = await QuotationService.get_quote(db, context.tenant_id, quote_id)
     if not quote:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quote not found")
@@ -151,6 +154,7 @@ async def update_and_price_quote(
     context: SecurityContext = Depends(require_permission("quotes:write")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await quote_in_scope(db, context, quote_id)
     try:
         raw_items = [it.model_dump() for it in req.items]
         quote = await QuotationService.update_and_price_quote(
@@ -179,6 +183,7 @@ async def issue_quote(
     context: SecurityContext = Depends(require_permission("quotes:write")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await quote_in_scope(db, context, quote_id)
     try:
         quote, doc = await QuotationService.issue_quote(
             session=db,
@@ -209,6 +214,7 @@ async def send_quote(
     context: SecurityContext = Depends(require_permission("quotes:write")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await quote_in_scope(db, context, quote_id)
     try:
         quote = await QuotationService.send_quote(
             session=db,
@@ -356,6 +362,7 @@ async def get_quote_document(
     context: SecurityContext = Depends(require_permission("quotes:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
+    await quote_in_scope(db, context, quote_id)
     doc_stmt = (
         select(QuoteDocument)
         .where(

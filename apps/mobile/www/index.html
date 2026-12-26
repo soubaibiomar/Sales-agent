@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: wss: http://127.0.0.1:8000 ws://127.0.0.1:8000 http://10.0.2.2:8000 ws://10.0.2.2:8000; media-src 'self' data: blob:; img-src 'self' data:;">
+  <title>Selia — Native Qualification Shell (C10/C11)</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <main class="native-shell">
+    <header class="native-header">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <h1>Selia</h1>
+        <p class="subtitle">C10/C11 Isolated Native Qualification Shell</p>
+      </div>
+    </header>
+
+    <section class="status-card">
+      <h2>Runtime Diagnostics</h2>
+      <dl class="meta-grid">
+        <dt>Platform</dt><dd id="diagPlatform">detecting...</dd>
+        <dt>Secure Storage</dt><dd id="diagStorage">checking...</dd>
+        <dt>Session State</dt><dd id="diagSession">restoring...</dd>
+        <dt>Backend Origin</dt><dd id="diagOrigin">unconfigured</dd>
+      </dl>
+    </section>
+
+    <section class="control-card">
+      <h2>1. Pre-Authorized Dev Environment</h2>
+      <div class="field-row">
+        <label for="envSelect">Authorized Profile (Allowlist Locked)</label>
+        <select id="envSelect">
+          <option value="local-windows">Local Windows Dev (http://127.0.0.1:8000)</option>
+          <option value="android-emulator">Android Emulator (http://10.0.2.2:8000)</option>
+        </select>
+      </div>
+      <button type="button" id="btnApplyOrigin" class="btn-lime">Switch Profile &amp; Restore Session</button>
+    </section>
+
+    <section class="control-card">
+      <h2>2. RS256 Authentication &amp; Step-Up MFA</h2>
+      <div class="field-row">
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" autocomplete="username" placeholder="user@tenant.ma">
+      </div>
+      <div class="field-row">
+        <label for="passInput">Password</label>
+        <input id="passInput" type="password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div class="field-row">
+        <label for="tenantInput">Tenant ID (optional)</label>
+        <input id="tenantInput" type="text" placeholder="Optional tenant slug/id">
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnLogin" class="btn-carbon">Sign In</button>
+        <button type="button" id="btnLogout" class="btn-outline">Logout &amp; Wipe</button>
+      </div>
+
+      <div id="mfaPanel" class="mfa-panel" hidden>
+        <div class="field-row">
+          <label for="mfaCodeInput">MFA TOTP Code (6 digits)</label>
+          <input id="mfaCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+        </div>
+        <button type="button" id="btnVerifyMfa" class="btn-lime">Verify MFA Code</button>
+      </div>
+      <p id="actionLog" class="action-log" role="status">Initializing trusted backend...</p>
+    </section>
+
+    <section class="control-card">
+      <h2>3. Authenticated Voice WebSocket Conversation</h2>
+      <div class="field-row">
+        <label for="voiceModeSelect">Voice Mode</label>
+        <select id="voiceModeSelect">
+          <option value="CUSTOMER">Customer Voice Agent</option>
+          <option value="MANAGER">Manager Voice Copilot</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnStartVoice" class="btn-lime">Start Voice Call</button>
+        <button type="button" id="btnBargeIn" class="btn-outline" disabled>Interrupt (Barge-In)</button>
+        <button type="button" id="btnEndVoice" class="btn-carbon" disabled>End Call</button>
+      </div>
+      <div id="voiceTranscript" class="transcript-box" aria-live="polite">No active voice session.</div>
+    </section>
+
+    <p class="gate-note">Isolated native qualification shell only. Production UI migration remains gated on owner C08/C09 visual approval.</p>
+  </main>
+  <script src="vendor/native_bridge.js"></script>
+  <script src="vendor/api_client.js"></script>
+  <script src="shell.js"></script>
+</body>
+</html>

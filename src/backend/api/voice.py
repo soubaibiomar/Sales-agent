@@ -5,15 +5,18 @@ Real-Time WebSocket Streaming, and Telephony/SIP Inbound Gateway.
 Step 10: Complete Customer Voice AI & Manager Voice AI Copilot
 (Controls 04-07, 28, 35, 39-40, 48-49, 55, 63-67, 70; SAI-01 to SAI-05, SAI-09 to SAI-12)
 """
+import asyncio
 import base64
 import json
 import time
 import logging
+from functools import partial
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Header, WebSocket, WebSocketDisconnect, Query, Request
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.backend.core.rate_limit import RateLimitUnavailable
 from src.backend.core.database import get_db_session
 from src.backend.core.auth_middleware import (
     get_security_context,
@@ -23,7 +26,7 @@ from src.backend.core.auth_middleware import (
 )
 from src.backend.core.config import settings
 from src.backend.core.auth_middleware import security_bearer, get_correlation_id
-from src.backend.core.database import bind_tenant_context
+from src.backend.core.database import bind_tenant_context, resolve_channel_tenant
 from src.backend.core.step_up import verify_user_totp
 from src.backend.models.entities import TenantChannelIntegration
 from src.backend.voice.service import VoiceSessionService, VoiceSessionNotFoundError
@@ -333,6 +336,9 @@ async def escalate_to_human(
 
     session.status = "TRANSFERRED"
     await db.commit()
+    from src.backend.sales_intel.post_call import schedule_post_call, session_factory_for
+    schedule_post_call(tenant_id, session_id, "TRANSFERRED", session_factory=session_factory_for(db),
+                       caller_identifier=session.caller_identifier)
 
     from datetime import datetime, timezone
     return VoiceHandoffResponse(
@@ -356,6 +362,10 @@ async def end_voice_session(
     try:
         session = await service.end_session(tenant_id, session_id)
         await db.commit()
+        # SSI-06: post-call analysis + CRM persistence, off the request path, same engine, idempotent.
+        from src.backend.sales_intel.post_call import schedule_post_call, session_factory_for
+        schedule_post_call(tenant_id, session_id, "COMPLETED", session_factory=session_factory_for(db),
+                           caller_identifier=session.caller_identifier)
         disc_text = CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT.get(
             session.language,
             CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT["fr-FR"]
@@ -383,6 +393,47 @@ async def end_voice_session(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
+_MAX_MANAGER_AUDIO_BYTES = 1_000_000  # 30 s of 16 kHz mono PCM16 plus a WAV header
+
+
+def _manager_audio_pcm16(raw: bytes) -> bytes:
+    """WAV (mono 16-bit, any rate) or raw 16 kHz PCM16 -> 16 kHz PCM16."""
+    if raw[:4] == b"RIFF":
+        import io
+        import wave
+        from src.backend.voice.speech_engines import resample_pcm16
+        with wave.open(io.BytesIO(raw)) as w:
+            if w.getnchannels() != 1 or w.getsampwidth() != 2:
+                raise ValueError("WAV audio must be mono 16-bit PCM")
+            return resample_pcm16(w.readframes(w.getnframes()), w.getframerate(), 16000)
+    if len(raw) % 2:
+        raise ValueError("raw audio must be 16-bit PCM")
+    return raw
+
+
+async def _transcribe_manager_audio(audio_b64: str, language: Optional[str]):
+    import asyncio as _aio
+    import binascii
+    from src.backend.voice.speech_engines import SpeechEngineUnavailableError, SpeechToTextEngine
+    try:
+        raw = base64.b64decode(audio_b64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="audio_base64 is not valid base64")
+    if not raw or len(raw) > _MAX_MANAGER_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="audio must be between 1 byte and 30 seconds")
+    try:
+        pcm = _manager_audio_pcm16(raw)
+    except Exception:  # noqa: BLE001 - malformed container
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported audio format")
+    try:
+        heard = await _aio.to_thread(SpeechToTextEngine.transcribe, pcm, 16000, language)
+    except SpeechEngineUnavailableError:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="speech recognition unavailable")
+    if not heard.text.strip():
+        raise HTTPException(status_code=422, detail="no speech recognised in the audio")
+    return heard
+
+
 @router.post("/copilot/command", response_model=ManagerCommandResponse)
 async def execute_manager_voice_command(
     req: ManagerCommandRequest,
@@ -395,7 +446,15 @@ async def execute_manager_voice_command(
     """
     from src.backend.voice.manager_copilot import ManagerVoiceCopilot
     copilot = ManagerVoiceCopilot(db, ctx.tenant_id, ctx.user_id)
-    cmd = req.command_text or "Donne-moi le chiffre d'affaires"
+    heard = None
+    if req.command_text and req.command_text.strip():
+        cmd = req.command_text
+    elif req.audio_base64:
+        # C14: the spoken command is really transcribed (before, audio was ignored and a default question ran).
+        heard = await _transcribe_manager_audio(req.audio_base64, req.language)
+        cmd = heard.text
+    else:
+        raise HTTPException(status_code=422, detail="command_text or audio_base64 is required")
 
     try:
         res = await copilot.process_manager_command(cmd)
@@ -403,7 +462,11 @@ async def execute_manager_voice_command(
             session_id="copilot_session",
             insight_text=res["insight_text"],
             action_preview=res.get("action_preview"),
-            requires_confirmation=res["requires_confirmation"]
+            requires_confirmation=res["requires_confirmation"],
+            sales_intelligence=res.get("sales_intelligence"),
+            transcript=heard.text if heard else None,
+            transcript_language=heard.language if heard else None,
+            transcript_confidence=heard.confidence if heard else None,
         )
     except PromptInjectionDetectedError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -517,117 +580,151 @@ async def websocket_voice_streaming(
     })
 
     vad = VoiceActivityDetector(energy_threshold=400.0, silence_timeout_ms=500.0)
-    barge_in_mgr = BargeInManager()
-    is_active_playback = False
-    speech_buffer = bytearray()
+    # 6 frames of 20 ms: as long as the VAD needs to call it speech, so a click does not cut the reply.
+    barge_in_mgr = BargeInManager(consecutive_frames_required=6)
+    # Two tasks: read_client never waits for a turn, so interruptions and keep-alives work during a long one.
+    # run_jobs is the only user of the database session and runs one job at a time, in order.
+    jobs: asyncio.Queue = asyncio.Queue(maxsize=8)
+    turn_running = False
+    silence_reply = False  # interrupted before the reply was ready: send its text without audio
+    client_gone = False
 
-    try:
+    async def send(frame: Dict[str, Any]) -> None:
+        if not client_gone:
+            await websocket.send_json(frame)
+
+    async def run_turn(**turn_input) -> None:
+        nonlocal turn_running, silence_reply
+        turn_running, silence_reply = True, False
+        try:
+            turn_res = await service.process_turn(tenant_id=t_id, session_id=session_id, **turn_input)
+            await db.commit()
+            await bind_tenant_context(db, t_id)
+        finally:
+            turn_running = False
+        await send({
+            "type": "TURN_COMPLETED",
+            "turn_index": turn_res["turn_index"],
+            "user_transcript": turn_res["user_transcript"],
+            "agent_response": turn_res["agent_response_text"],
+            "audio_base64": None if silence_reply else turn_res.get("audio_base64"),
+            "interrupted": silence_reply,
+            "detected_language": turn_res.get("detected_language")
+        })
+
+    async def verify_caller(otp_code: str) -> None:
+        v_res = await service.verify_caller_identity(t_id, session_id, otp_code)
+        await db.commit()
+        await bind_tenant_context(db, t_id)
+        await send({"type": "CALLER_VERIFIED", "verified": v_res["verified"], "message": v_res["message"]})
+
+    async def request_otp() -> None:
+        try:
+            await service.issue_caller_otp(t_id, session_id)
+            await send({"type": "OTP_SENT", "session_id": session_id})
+        except OtpDeliveryUnavailableError:
+            await send({"type": "OTP_UNAVAILABLE", "session_id": session_id})
+
+    async def run_jobs() -> None:
+        while (job := await jobs.get()) is not None:
+            await job()
+
+    async def read_client() -> None:
+        nonlocal silence_reply
+        speech_buffer = bytearray()
+        speech_announced = False
         while True:
             message = await websocket.receive()
+            if message.get("type") == "websocket.disconnect":
+                # normal client close: receiving again would raise RuntimeError and be logged as a failure
+                logger.info(f"WebSocket client disconnected for voice session {session_id}")
+                return
             if "bytes" in message and message["bytes"]:
                 pcm_data = message["bytes"]
                 chunk = AudioChunk(pcm_data)
                 vad_result = vad.process_chunk(chunk)
 
-                # Check barge-in during active agent playback
-                if is_active_playback:
-                    interrupted, cancel_token = barge_in_mgr.process_chunk(chunk)
-                    if interrupted:
-                        is_active_playback = False
-                        await websocket.send_json({
-                            "type": "BARGE_IN_TRIGGERED",
-                            "session_id": session_id,
-                            "cancel_token": cancel_token
-                        })
-                        continue
+                # Only while the client reports that a reply is playing (PLAYBACK_STARTED / PLAYBACK_ENDED).
+                interrupted, cancel_token = barge_in_mgr.process_chunk(chunk)
+                if interrupted:
+                    speech_announced = True  # the interruption already says that the caller speaks
+                    await send({"type": "BARGE_IN_TRIGGERED", "session_id": session_id, "cancel_token": cancel_token})
 
-                # Accumulate speech frames
+                # Accumulate speech frames (the ones that interrupted the reply are the caller's first words)
                 if vad_result["is_speech_frame"]:
                     speech_buffer.extend(pcm_data)
-                    if vad_result["in_speech_turn"] and len(speech_buffer) == len(pcm_data):
-                        await websocket.send_json({"type": "VAD_SPEECH_START"})
+                    if vad_result["in_speech_turn"] and not speech_announced:
+                        speech_announced = True
+                        await send({"type": "VAD_SPEECH_START"})
 
                 # On turn complete: process turn through service
                 if vad_result["turn_completed"] and len(speech_buffer) > 0:
-                    await websocket.send_json({"type": "VAD_SPEECH_STOP"})
-                    audio_turn_chunk = AudioChunk(bytes(speech_buffer))
+                    await send({"type": "VAD_SPEECH_STOP"})
+                    speech_announced = False
+                    await jobs.put(partial(run_turn, audio_chunk=AudioChunk(bytes(speech_buffer))))
                     speech_buffer.clear()
-
-                    turn_res = await service.process_turn(
-                        tenant_id=t_id,
-                        session_id=session_id,
-                        audio_chunk=audio_turn_chunk
-                    )
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    is_active_playback = True
-
-                    await websocket.send_json({
-                        "type": "TURN_COMPLETED",
-                        "turn_index": turn_res["turn_index"],
-                        "user_transcript": turn_res["user_transcript"],
-                        "agent_response": turn_res["agent_response_text"],
-                        "audio_base64": turn_res.get("audio_base64"),
-                        "detected_language": turn_res.get("detected_language")
-                    })
 
             elif "text" in message and message["text"]:
                 data = json.loads(message["text"])
                 msg_type = data.get("type", "TEXT_TURN").upper()
 
                 if msg_type == "TEXT_TURN":
-                    text_input = data.get("text", "")
-                    turn_res = await service.process_turn(
-                        tenant_id=t_id,
-                        session_id=session_id,
-                        input_text=text_input
-                    )
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    is_active_playback = True
-                    await websocket.send_json({
-                        "type": "TURN_COMPLETED",
-                        "turn_index": turn_res["turn_index"],
-                        "user_transcript": turn_res["user_transcript"],
-                        "agent_response": turn_res["agent_response_text"],
-                        "audio_base64": turn_res.get("audio_base64"),
-                        "detected_language": turn_res.get("detected_language")
-                    })
+                    await jobs.put(partial(run_turn, input_text=data.get("text", "")))
+
+                elif msg_type == "PLAYBACK_STARTED":
+                    barge_in_mgr.set_ai_speaking(True)
+
+                elif msg_type == "PLAYBACK_ENDED":
+                    barge_in_mgr.set_ai_speaking(False)
 
                 elif msg_type == "BARGE_IN":
-                    is_active_playback = False
                     barge_in_mgr.abort()
-                    await websocket.send_json({
+                    silence_reply = turn_running
+                    await send({
                         "type": "BARGE_IN_CONFIRMED",
                         "session_id": session_id,
                         "status": "PLAYBACK_CANCELLED"
                     })
 
                 elif msg_type == "VERIFY_CALLER":
-                    otp_code = data.get("otp_code", "")
-                    v_res = await service.verify_caller_identity(t_id, session_id, otp_code)
-                    await db.commit()
-                    await bind_tenant_context(db, t_id)
-                    await websocket.send_json({
-                        "type": "CALLER_VERIFIED",
-                        "verified": v_res["verified"],
-                        "message": v_res["message"]
-                    })
+                    await jobs.put(partial(verify_caller, data.get("otp_code", "")))
 
                 elif msg_type == "REQUEST_OTP":
-                    try:
-                        await service.issue_caller_otp(t_id, session_id)
-                        await websocket.send_json({"type": "OTP_SENT", "session_id": session_id})
-                    except OtpDeliveryUnavailableError:
-                        await websocket.send_json({"type": "OTP_UNAVAILABLE", "session_id": session_id})
+                    await jobs.put(request_otp)
 
                 elif msg_type == "PING":
-                    await websocket.send_json({"type": "PONG", "timestamp": time.time()})
+                    await send({"type": "PONG", "timestamp": time.time()})
+
+    reader, worker = asyncio.create_task(read_client()), asyncio.create_task(run_jobs())
+    try:
+        await asyncio.wait({reader, worker}, return_when=asyncio.FIRST_COMPLETED)
+        if reader.done():
+            # The turn in progress is finished and saved, as it may have changed a quote; the waiting ones are dropped.
+            client_gone = reader.exception() is None
+            while not jobs.empty():
+                jobs.get_nowait()
+            jobs.put_nowait(None)
+            await worker
+            await reader
+        else:
+            await worker  # raises what stopped it
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected cleanly for voice session {session_id}")
     except Exception as e:
-        logger.warning(f"Voice WebSocket session {session_id} ended: {e}")
+        # Never leave the client waiting on a dead session: report a generic error frame
+        # (no internal details) and close with 1011 so callers and tests fail fast.
+        logger.warning(f"Voice WebSocket session {session_id} ended: {type(e).__name__}: {e}")
+        try:
+            await websocket.send_json({"type": "ERROR", "session_id": session_id,
+                                       "error": "VOICE_SESSION_FAILED", "error_class": type(e).__name__})
+            await websocket.close(code=1011)
+        except Exception:  # noqa: BLE001 - the socket may already be gone
+            pass
+    finally:
+        for task in (reader, worker):
+            task.cancel()
+        await asyncio.gather(reader, worker, return_exceptions=True)
 
 
 # =============================================================================
@@ -656,11 +753,18 @@ async def _verify_telephony_request(request: Request, db: AsyncSession) -> tuple
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Signed telephony callback required (signature, timestamp and called number).")
 
-    integration = (await db.execute(select(TenantChannelIntegration).where(and_(
-        TenantChannelIntegration.channel_type == "VOICE_SIP",
-        TenantChannelIntegration.provider_asset_id == str(called_number),
-        TenantChannelIntegration.is_active.is_(True)
-    )))).scalars().first()
+    # FORCE RLS (migration 021): resolve the number's owner via the SECURITY DEFINER lookup,
+    # bind that tenant, then read its integration under RLS.
+    owner = await resolve_channel_tenant(db, "VOICE_SIP", str(called_number))
+    integration = None
+    if owner and owner[1]:
+        await bind_tenant_context(db, owner[0])
+        integration = (await db.execute(select(TenantChannelIntegration).where(and_(
+            TenantChannelIntegration.tenant_id == owner[0],
+            TenantChannelIntegration.channel_type == "VOICE_SIP",
+            TenantChannelIntegration.provider_asset_id == str(called_number),
+            TenantChannelIntegration.is_active.is_(True)
+        )))).scalars().first()
     secret = integration.webhook_secret if integration else None
     if not integration or not secret:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown or unconfigured telephony number.")
@@ -719,21 +823,32 @@ async def telephony_inbound_webhook(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing caller identifier.")
 
     try:
-        call_rate_limiter.acquire_call_slot(caller_id)
+        await call_rate_limiter.acquire_call_slot_shared(tenant_id, caller_id)
     except CallRateLimitExceededError as e:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
+    except RateLimitUnavailable:
+        # F-29 fail_closed: without the shared counters a call cannot be admitted metered,
+        # so it is refused as busy (the carrier plays its busy treatment and may retry).
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="Call admission temporarily unavailable (busy).",
+                            headers={"Retry-After": "30"})
 
-    await bind_tenant_context(db, tenant_id)
-    service = VoiceSessionService(db)
-    session = await service.create_session(
-        tenant_id=tenant_id,
-        voice_mode="CUSTOMER",
-        channel_type="SIP",
-        caller_identifier=caller_id,
-        language="fr-FR",
-        recording_consent=False  # off by default until explicit consent is captured (SAI-04)
-    )
-    await db.commit()
+    try:
+        await bind_tenant_context(db, tenant_id)
+        service = VoiceSessionService(db)
+        session = await service.create_session(
+            tenant_id=tenant_id,
+            voice_mode="CUSTOMER",
+            channel_type="SIP",
+            caller_identifier=caller_id,
+            language="fr-FR",
+            recording_consent=False  # off by default until explicit consent is captured (SAI-04)
+        )
+        await db.commit()
+    except Exception:
+        # A call that never got a session must not keep holding the caller's slot.
+        await call_rate_limiter.release_call_slot_shared(tenant_id, caller_id)
+        raise
 
     session_token = issue_voice_session_token(tenant_id, session.session_id)
     disc_text = CustomerVoiceAgent.MANDATORY_DISCLOSURE_TEXT["fr-FR"]
@@ -753,19 +868,19 @@ async def telephony_status_webhook(
     db: AsyncSession = Depends(get_db_session)
 ):
     """Releases rate limiter slots on call termination (signed callbacks only)."""
-    params, _integration = await _verify_telephony_request(request, db)
+    params, integration = await _verify_telephony_request(request, db)
     caller_id = params.get("From") or params.get("caller_id")
     if caller_id:
-        call_rate_limiter.release_call_slot(caller_id)
+        await call_rate_limiter.release_call_slot_shared(integration.tenant_id, caller_id)
     return {"status": "ACKNOWLEDGED"}
 
 
 @router.post("/callbacks")
 async def request_voice_callback(
     req: Dict[str, Any],
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("conversations:write"))
 ):
-    """Registers customer callback request when operators are unavailable."""
+    """Registers customer callback request when operators are unavailable (staff only, control 05)."""
     tenant_id = ctx.tenant_id
     caller_id = req.get("caller_id")
     if not caller_id:
@@ -782,8 +897,68 @@ async def request_voice_callback(
 
 @router.get("/callbacks")
 async def list_voice_callbacks(
-    ctx: SecurityContext = Depends(get_security_context)
+    ctx: SecurityContext = Depends(require_permission("conversations:read"))
 ):
-    """Lists registered customer callbacks for this tenant."""
+    """Lists registered customer callbacks for this tenant: caller names and phone numbers (control 05)."""
     callbacks = callback_queue.list_callbacks(tenant_id=ctx.tenant_id)
     return {"tenant_id": ctx.tenant_id, "callbacks": callbacks}
+
+
+# ----------------------------------------------------------------------------- retention (Group C)
+from pydantic import BaseModel as _BaseModel, Field as _Field  # noqa: E402
+from src.backend.core.auth_middleware import require_permission as _require_permission  # noqa: E402
+from src.backend.core.step_up import is_step_up_satisfied as _is_step_up_satisfied  # noqa: E402
+
+
+class LegalHoldRequest(_BaseModel):
+    hold: bool
+    reason: str = _Field(default="", max_length=500)
+    mfa_code: Optional[str] = None
+
+
+class RetentionPolicyRequest(_BaseModel):
+    audio_days: int = _Field(ge=1, le=90)
+    transcript_days: int = _Field(ge=1, le=365)
+    mfa_code: Optional[str] = None
+
+
+@router.post("/recordings/{recording_id}/legal-hold")
+async def set_recording_legal_hold(recording_id: str, req: LegalHoldRequest,
+                                   ctx: SecurityContext = Depends(_require_permission("recordings:legal_hold")),
+                                   db: AsyncSession = Depends(get_db_session)):
+    """Places or releases a legal hold on one of the caller's tenant's recordings (MFA, audited)."""
+    from src.backend.storage.recordings import RecordingRetentionService
+    if not await _is_step_up_satisfied(db, ctx, req.mfa_code):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"error": "Step-up MFA required.", "mfa_required": True})
+    try:
+        found = await RecordingRetentionService(db, store=None).set_legal_hold(
+            ctx.tenant_id, recording_id, req.hold, ctx.user_id, req.reason)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if not found:  # unknown id and another tenant's id look the same (no enumeration)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found.")
+    return {"recording_id": recording_id, "legal_hold": req.hold}
+
+
+@router.put("/retention-policy")
+async def set_retention_policy(req: RetentionPolicyRequest,
+                               ctx: SecurityContext = Depends(_require_permission("recordings:retention")),
+                               db: AsyncSession = Depends(get_db_session)):
+    """Shortens this tenant's audio/transcript retention (never beyond 90 / 365 days)."""
+    from datetime import datetime as _dt, timezone as _tz
+    from sqlalchemy import select as _select
+    from src.backend.models.entities import AuditEvent, TenantRetentionPolicy
+    if not await _is_step_up_satisfied(db, ctx, req.mfa_code):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"error": "Step-up MFA required.", "mfa_required": True})
+    row = (await db.execute(_select(TenantRetentionPolicy).where(
+        TenantRetentionPolicy.tenant_id == ctx.tenant_id))).scalar_one_or_none()
+    before = {"audio_days": row.audio_days, "transcript_days": row.transcript_days} if row else None
+    if row is None:
+        row = TenantRetentionPolicy(tenant_id=ctx.tenant_id, audio_days=req.audio_days, transcript_days=req.transcript_days)
+        db.add(row)
+    row.audio_days, row.transcript_days = req.audio_days, req.transcript_days
+    row.updated_by, row.updated_at = ctx.user_id, _dt.now(_tz.utc)
+    db.add(AuditEvent(tenant_id=ctx.tenant_id, actor_id=ctx.user_id, event_type="RETENTION_POLICY_UPDATED",
+                      resource_type="tenant_retention_policy", resource_id=ctx.tenant_id, action="UPDATE",
+                      payload={"before": before, "after": {"audio_days": req.audio_days, "transcript_days": req.transcript_days}}))
+    return {"tenant_id": ctx.tenant_id, "audio_days": req.audio_days, "transcript_days": req.transcript_days}

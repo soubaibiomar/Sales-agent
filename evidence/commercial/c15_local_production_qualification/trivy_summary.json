@@ -1,0 +1,440 @@
+{
+ "image": "selia/sales-ai-platform:73c5143",
+ "tool": "Trivy 0.77.0",
+ "database": "2026-12-22T13:16:59Z",
+ "gate": "stage 18 fails on HIGH or CRITICAL findings that have a fix: 0 found",
+ "all_findings": {
+  "HIGH / no fix yet": 53,
+  "LOW / no fix yet": 68,
+  "MEDIUM / no fix yet": 71,
+  "UNKNOWN / no fix yet": 19
+ },
+ "total": 211,
+ "high_and_critical_without_a_fix": [
+  {
+   "id": "CVE-2026-76642",
+   "package": "bsdutils",
+   "installed": "1:2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "bsdutils",
+   "installed": "1:2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "bsdutils",
+   "installed": "1:2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "bsdutils",
+   "installed": "1:2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-91094",
+   "package": "dpkg",
+   "installed": "1.22.22",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "dpkg: dpkg: Arbitrary file modification or deletion via symlink traversal in quilt packages"
+  },
+  {
+   "id": "CVE-2026-54369",
+   "package": "libacl1",
+   "installed": "2.3.2-2+b1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "acl: Symlink traversal privilege escalation via libacl functions"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "libblkid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "libblkid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "libblkid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "libblkid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-146838",
+   "package": "libc-bin",
+   "installed": "2.41-12+deb13u6",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+  },
+  {
+   "id": "CVE-2026-146838",
+   "package": "libc6",
+   "installed": "2.41-12+deb13u6",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "liblastlog2-2",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "liblastlog2-2",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "liblastlog2-2",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "liblastlog2-2",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "libmount1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "libmount1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "libmount1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "libmount1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2025-69720",
+   "package": "libncursesw6",
+   "installed": "6.5+20250216-2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "libsmartcols1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "libsmartcols1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "libsmartcols1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "libsmartcols1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-119373",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5"
+  },
+  {
+   "id": "CVE-2026-119374",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index"
+  },
+  {
+   "id": "CVE-2026-119379",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets"
+  },
+  {
+   "id": "CVE-2026-119586",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: sqlite: Arbitrary command execution via .recover command"
+  },
+  {
+   "id": "CVE-2026-154739",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: SQLite: Arbitrary code execution via heap buffer overflow in FTS5 NEAR queries"
+  },
+  {
+   "id": "CVE-2026-154740",
+   "package": "libsqlite3-0",
+   "installed": "3.46.1-7+deb13u2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "sqlite: sqlite: Arbitrary code execution via heap buffer overflow in FTS5"
+  },
+  {
+   "id": "CVE-2026-16742",
+   "package": "libsystemd0",
+   "installed": "257.13-1~deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+  },
+  {
+   "id": "CVE-2025-69720",
+   "package": "libtinfo6",
+   "installed": "6.5+20250216-2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+  },
+  {
+   "id": "CVE-2026-16742",
+   "package": "libudev1",
+   "installed": "257.13-1~deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "libuuid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "libuuid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "libuuid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "libuuid1",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "login",
+   "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "login",
+   "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "login",
+   "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "login",
+   "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "mount",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "mount",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "mount",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "mount",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  },
+  {
+   "id": "CVE-2025-69720",
+   "package": "ncurses-base",
+   "installed": "6.5+20250216-2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+  },
+  {
+   "id": "CVE-2025-69720",
+   "package": "ncurses-bin",
+   "installed": "6.5+20250216-2",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+  },
+  {
+   "id": "CVE-2026-9538",
+   "package": "perl-base",
+   "installed": "5.40.1-6+deb13u1",
+   "severity": "HIGH",
+   "status": "fix_deferred",
+   "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+  },
+  {
+   "id": "CVE-2026-76642",
+   "package": "util-linux",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+  },
+  {
+   "id": "CVE-2026-78408",
+   "package": "util-linux",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+  },
+  {
+   "id": "CVE-2026-78409",
+   "package": "util-linux",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+  },
+  {
+   "id": "CVE-2026-78410",
+   "package": "util-linux",
+   "installed": "2.41.5-0+deb13u1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+  }
+ ],
+ "distinct_high_cves_without_a_fix": 16
+}

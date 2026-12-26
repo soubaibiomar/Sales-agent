@@ -61,6 +61,7 @@ async def get_test_backup_db():
             email="backup_admin@corp.com",
             hashed_password=SecurityService.hash_password("AdminPass123!"),
             full_name="Backup Admin",
+            site_id="site_backup_1",
             is_active=True,
             is_verified=True
         )
@@ -185,6 +186,7 @@ async def test_backup_and_restore_cycle_integrity():
                 u_restored = (await s_target.execute(select(User).where(User.id == "user_backup_1"))).scalars().first()
                 assert u_restored is not None
                 assert u_restored.email == "backup_admin@corp.com"
+                assert u_restored.site_id == "site_backup_1"  # losing it would make a site-limited user tenant-wide
 
                 ur_restored = (await s_target.execute(select(UserRole).where(UserRole.user_id == "user_backup_1"))).scalars().first()
                 assert ur_restored is not None

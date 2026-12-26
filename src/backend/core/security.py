@@ -174,10 +174,12 @@ class SecurityService:
         permissions: List[str],
         mfa_verified: bool = False,
         expires_delta: Optional[timedelta] = None,
-        family_id: Optional[str] = None
+        family_id: Optional[str] = None,
+        token_type: str = "access"
     ) -> Tuple[str, str, datetime]:
         """
-        Issues a signed JWT access token.
+        Issues an RS256-signed JWT access token (token_type "mfa_pending" for the 5-minute
+        token between password and TOTP: it can only be exchanged at /auth/mfa/verify).
         `family_id` links the token to its login session so that refresh-token reuse
         can revoke every token of the session (F-21).
         Returns (token_string, jti, expiration_datetime).
@@ -197,18 +199,15 @@ class SecurityService:
             "jti": jti,
             "iat": int(now.timestamp()),
             "exp": int(expires.timestamp()),
-            "iss": "sales-ai-platform",
-            "aud": "sales-ai-api"
+            "iss": settings.jwt_issuer,
+            "aud": settings.jwt_audience
         }
         if family_id:
             payload["fam"] = family_id
-        
-        token = jwt.encode(
-            payload,
-            settings.jwt_secret_key,
-            algorithm=settings.jwt_algorithm
-        )
-        return token, jti, expires
+        if token_type != "access":
+            payload["type"] = token_type
+        from src.backend.core.signing_keys import keyring
+        return keyring.sign(payload), jti, expires
 
     @staticmethod
     def create_refresh_token(
@@ -230,27 +229,21 @@ class SecurityService:
             "jti": jti,
             "iat": int(now.timestamp()),
             "exp": int(expires.timestamp()),
-            "iss": "sales-ai-platform",
-            "aud": "sales-ai-api"
+            "iss": settings.jwt_issuer,
+            "aud": settings.jwt_audience
         }
-        
-        token = jwt.encode(
-            payload,
-            settings.jwt_secret_key,
-            algorithm=settings.jwt_algorithm
-        )
-        return token, jti, expires
+        from src.backend.core.signing_keys import keyring
+        return keyring.sign(payload), jti, expires
 
     @staticmethod
     def decode_token(token: str) -> Dict[str, Any]:
         """
-        Decodes and cryptographically validates JWT token.
-        Raises jwt.PyJWTError on invalid signature, expiration, audience, or issuer.
+        Validates an RS256 token against the key ring: alg pinned to RS256, known usable kid,
+        signature, iss, aud, exp, iat, sub and jti (core/signing_keys.py).
+        Raises jwt.PyJWTError on any failure.
         """
-        return jwt.decode(
-            token,
-            settings.jwt_secret_key,
-            algorithms=[settings.jwt_algorithm],
-            audience="sales-ai-api",
-            issuer="sales-ai-platform"
-        )
+        from src.backend.core.signing_keys import SigningKeyUnavailable, keyring
+        try:
+            return keyring.verify(token, audience=settings.jwt_audience, issuer=settings.jwt_issuer)
+        except SigningKeyUnavailable as exc:
+            raise jwt.InvalidKeyError(str(exc)) from exc

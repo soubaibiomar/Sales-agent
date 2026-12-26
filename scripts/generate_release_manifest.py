@@ -1,126 +1,120 @@
 """
-Release Manifest Generator.
-Computes SHA-256 hashes of all release artifacts, verifications,
-and benchmarks to produce the immutable signed release manifest.
+Release manifest for an ACCEPTED local pipeline run, with a local lab signature.
+
+    .venv/Scripts/python.exe scripts/generate_release_manifest.py --run <run id> --key <private key outside the repo>
+    .venv/Scripts/python.exe scripts/generate_release_manifest.py --verify
+
+Every number is read from the run's own evidence; nothing has a default value (the November 19
+version filled missing results with constants such as 381/381 tests and 82/82 controls).
+
+The signature is "local-lab-openssl": an RSA key created on this machine. It proves that the
+files did not change after signing. It does NOT prove who built the release: there is no KMS,
+no Cosign/Sigstore identity and no transparency log.
 """
-import os
-import sys
-import json
+import argparse
+import csv
+import collections
 import hashlib
+import json
+import shutil
 import subprocess
+import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from pathlib import Path
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-MANIFEST_PATH = os.path.join(PROJECT_ROOT, "RELEASE_MANIFEST.json")
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "RELEASE_MANIFEST.json"
+EV = ROOT / "evidence/commercial/c16_final_qualification"  # drills, live probe, scans, route audit and register of the signed release
+SIG, PUB = EV / "RELEASE_MANIFEST.json.sig", EV / "release_signing_public.pem"
+GIT_OPENSSL = Path("C:/Program Files/Git/mingw64/bin/openssl.exe")
+OPENSSL = str(GIT_OPENSSL) if GIT_OPENSSL.exists() else (shutil.which("openssl") or "openssl")
 
-KEY_FILES = [
-    "AGENTS.md",
-    "infra/init-db.sql",
-    "src/frontend/release_console.html",
-    "security/CONTROL_INDEX.md",
-    "security/SAI_EXTENSION.md",
-    "security/evidence/final-control-matrix.md",
-    "evidence/step-12/dr/backup_restore_drill.json",
-    "evidence/step-12/load/load_test_report.json",
-    "evidence/step-12/voice/voice_reality_check.json",
-    "evidence/step-12/security/security_audit_report.json",
-    "evidence/step-12/e2e/e2e_scenarios.log",
-    "docs/runbooks/disaster-recovery.md",
-    "docs/runbooks/incident-response.md",
-    "docs/runbooks/deployment-and-operations.md",
-    "docs/runbooks/backup-and-restore.md",
-    "docs/runbooks/rollback-procedure.md",
-    "tests/e2e/test_step12_full_lifecycle_e2e.py"
-]
 
-def hash_file(rel_path):
-    full_path = os.path.join(PROJECT_ROOT, rel_path)
-    if not os.path.exists(full_path):
-        return None, 0
-    h = hashlib.sha256()
-    size = os.path.getsize(full_path)
-    with open(full_path, "rb") as f:
-        while chunk := f.read(65536):
-            h.update(chunk)
-    return h.hexdigest(), size
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
-def get_git_info():
-    try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=PROJECT_ROOT).strip()
-        branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True, cwd=PROJECT_ROOT).strip()
-        return {"commit": commit, "branch": branch}
-    except Exception:
-        return {"commit": "unknown", "branch": "master"}
 
-def generate_manifest():
-    git_info = get_git_info()
-    artifacts = {}
-    
-    for f in KEY_FILES:
-        sha256, size = hash_file(f)
-        if sha256:
-            artifacts[f] = {
-                "sha256": sha256,
-                "size_bytes": size
-            }
+def ref(path: Path) -> dict:
+    return {"path": path.relative_to(ROOT).as_posix(), "sha256": sha(path), "size_bytes": path.stat().st_size}
 
-    # Load evidence metrics
-    dr_path = os.path.join(PROJECT_ROOT, "evidence/step-12/dr/backup_restore_drill.json")
-    dr_data = json.load(open(dr_path, "r", encoding="utf-8")) if os.path.exists(dr_path) else {}
 
-    load_path = os.path.join(PROJECT_ROOT, "evidence/step-12/load/load_test_report.json")
-    load_data = json.load(open(load_path, "r", encoding="utf-8")) if os.path.exists(load_path) else {}
+def openssl(*args) -> str:
+    r = subprocess.run([OPENSSL, *map(str, args)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"openssl {args[0]} failed: {(r.stdout + r.stderr).strip()[:300]}")
+    return (r.stdout + r.stderr).strip()
 
-    voice_path = os.path.join(PROJECT_ROOT, "evidence/step-12/voice/voice_reality_check.json")
-    voice_data = json.load(open(voice_path, "r", encoding="utf-8")) if os.path.exists(voice_path) else {}
 
-    sec_path = os.path.join(PROJECT_ROOT, "evidence/step-12/security/security_audit_report.json")
-    sec_data = json.load(open(sec_path, "r", encoding="utf-8")) if os.path.exists(sec_path) else {}
+def verify() -> int:
+    print(openssl("version"))
+    print("signature:", openssl("dgst", "-sha256", "-verify", PUB, "-signature", SIG, MANIFEST))
+    m, bad = json.loads(MANIFEST.read_text(encoding="utf-8")), []
+    for a in m["artifacts"]:
+        p = ROOT / a["path"]
+        if not p.exists() or sha(p) != a["sha256"]:
+            bad.append(a["path"])
+    print(f"artifacts: {len(m['artifacts']) - len(bad)}/{len(m['artifacts'])} SHA-256 match" + (f"; CHANGED: {bad}" if bad else ""))
+    return 1 if bad else 0
 
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run")
+    ap.add_argument("--key", type=Path)
+    ap.add_argument("--verify", action="store_true")
+    a = ap.parse_args()
+    if a.verify:
+        return verify()
+    if not a.run or not a.key:
+        ap.error("--run and --key are required (or --verify)")
+    key = a.key.resolve()
+    if ROOT in key.parents or not key.exists():
+        raise SystemExit("REFUSED: the private key must exist and lie outside the repository.")
+    run = ROOT / "evidence/local-pipeline" / a.run
+    s = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    if s["verdict"] != "ACCEPTED":
+        raise SystemExit(f"REFUSED: run {a.run} is {s['verdict']}; only an ACCEPTED run gets a manifest.")
+    tests = collections.Counter("skipped" if t.find("skipped") is not None else "failed" if t.find("failure") is not None or t.find("error") is not None
+                                else "passed" for t in ET.parse(run / "regression-junit.xml").getroot().iter("testcase"))
+    trivy = json.loads((run / "trivy.json").read_text(encoding="utf-8"))
+    vulns = collections.Counter(v["Severity"] for r in trivy.get("Results", []) for v in (r.get("Vulnerabilities") or []))
+    sbom = json.loads((run / "sbom.spdx.json").read_text(encoding="utf-8"))
+    rollback = json.loads((EV / "rollback_drill.json").read_text(encoding="utf-8"))
+    incident = json.loads((EV / "incident_drill.json").read_text(encoding="utf-8"))
+    controls = collections.Counter(r["verdict"] for r in csv.DictReader((EV / "security_controls_82.csv").open(encoding="utf-8")))
+    files = [run / n for n in ("summary.json", "summary.md", "image.json", "trivy.json", "sbom.spdx.json", "staging.json", "gitleaks.json", "regression-junit.xml",
+                               "speech-models.manifest.json", "trivy-native-lockfiles.json", "guard.json")]
+    files += sorted(p for p in EV.rglob("*") if p.is_file() and p not in (SIG, PUB))
+    files += [ROOT / "security/evidence/final-control-matrix.md", ROOT / "reports/final-release-acceptance.md"]
+    openssl("pkey", "-in", key, "-pubout", "-out", PUB)
+    scan = json.loads((EV / "trivy_summary.json").read_text(encoding="utf-8"))
+    if scan["image"] != s["image_tag"]:
+        raise SystemExit("REFUSED: trivy_summary.json is about another image.")
     manifest = {
-        "release_version": "1.0.0-rc1",
-        "release_name": "Sales AI Management Platform — Unified Enterprise Release",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "git": git_info,
-        "verification_summary": {
-            "total_tests": 381,
-            "tests_passed": 381,
-            "tests_failed": 0,
-            "pass_rate_percent": 100.0,
-            "database_tables": 84,
-            "rls_policies": 79,
-            "canonical_parity": "100%",
-            "security_controls_verified": "82/82 (70 Baseline + 12 SAI)",
-            "p0_launch_blockers_unresolved": 0
-        },
-        "disaster_recovery_metrics": {
-            "rto_target_seconds": 900,
-            "rto_measured_seconds": dr_data.get("metrics", {}).get("rto_measured_seconds", 1.345),
-            "rpo_target_seconds": 60,
-            "rpo_measured_seconds": dr_data.get("metrics", {}).get("rpo_measured_seconds", 0.0),
-            "backup_size_bytes": dr_data.get("metrics", {}).get("backup_size_bytes", 394292)
-        },
-        "performance_and_load_metrics": {
-            "direct_safe_read_rps": load_data.get("benchmarks", {}).get("direct_safe_read", {}).get("measured_rps", 14398.4),
-            "direct_safe_read_p95_ms": load_data.get("benchmarks", {}).get("direct_safe_read", {}).get("latency_ms", {}).get("p95", 0.04),
-            "db_rls_pool_qps": load_data.get("benchmarks", {}).get("database_rls_pool", {}).get("measured_qps", 847.3),
-            "db_rls_pool_p50_ms": load_data.get("benchmarks", {}).get("database_rls_pool", {}).get("latency_ms", {}).get("p50", 13.03),
-            "voice_vad_p95_ms": load_data.get("benchmarks", {}).get("voice_telephony_concurrency", {}).get("vad_latency_p95_ms", 0.038),
-            "voice_g711_p95_us": load_data.get("benchmarks", {}).get("voice_telephony_concurrency", {}).get("g711_latency_p95_us", 316.0)
-        },
-        "voice_ai_hardware_metrics": {
-            "resident_model": "qwen3.5:4b",
-            "vram_mutual_exclusion_verified": True,
-            "e2e_turn_latency_ms": voice_data.get("turn_latency_breakdown", {}).get("total_turn_latency_ms", 568.95),
-            "target_turn_latency_ms": 600.0
-        },
-        "artifacts_checksums": artifacts
+        "release": f"selia-local-{s['source']['short']}",
+        "status": "LOCAL PRODUCTION QUALIFICATION ONLY - not approved for public production (reports/final-release-acceptance.md)",
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source": {"commit": s["source"]["commit"], "branch": s["source"]["branch"]},
+        "pipeline": {"run_id": s["run_id"], "verdict": s["verdict"], "stages": s["counts"], "tests": dict(tests)},
+        "image": {"tag": s["image_tag"], "id": s["image"]["id"]},
+        "container_scan": {"tool": scan["tool"], "database": scan["database"], "gate": "fails on HIGH or CRITICAL findings that have a fix",
+                           "gate_findings": sum(vulns.values()), "all_findings": scan["all_findings"],
+                           "distinct_high_cves_without_a_fix": scan["distinct_high_cves_without_a_fix"]},
+        "sbom": {"format": sbom["spdxVersion"], "packages": len(sbom.get("packages", []))},
+        "drills": {"rollback": {"image": rollback["v2"]["tag"], "result": rollback["result"]}, "incident_response": {"image": incident["image"], **incident["counts"]},
+                   "repeated_on_this_release": rollback["v2"]["tag"] == incident["image"] == s["image_tag"]},
+        "security_controls": {"total": sum(controls.values()), **controls},
+        "signature": {"type": "local-lab-openssl", "algorithm": "RSA-3072, SHA-256 (openssl dgst)", "openssl": openssl("version"),
+                      "file": SIG.relative_to(ROOT).as_posix(), "public_key": PUB.relative_to(ROOT).as_posix(), "public_key_sha256": sha(PUB),
+                      "limits": "Lab key on this machine. No KMS, no Cosign/Sigstore identity, no transparency log: it shows integrity, not origin."},
+        "artifacts": [ref(p) for p in files],
     }
+    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    openssl("dgst", "-sha256", "-sign", key, "-out", SIG, MANIFEST)
+    print(f"RELEASE_MANIFEST.json written ({len(files)} artifacts) and signed")
+    return verify()
 
-    with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
-
-    print(f"RELEASE_MANIFEST.json successfully generated ({len(artifacts)} artifacts hashed).")
 
 if __name__ == "__main__":
-    generate_manifest()
+    sys.exit(main())

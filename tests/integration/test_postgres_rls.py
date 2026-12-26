@@ -20,8 +20,9 @@ import psycopg
 import uuid
 import threading
 import time
+from tests.pg_target import PG_TARGET
 
-PG_CONN_STR = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_CONN_STR = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 def get_connection():
     return psycopg.connect(PG_CONN_STR, autocommit=False)
@@ -33,7 +34,7 @@ def _admin_conn_str() -> str:
     from pathlib import Path
     compose = (Path(__file__).resolve().parents[2] / "infra" / "docker-compose.yml").read_text(encoding="utf-8")
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", compose).group(1)
-    return f"postgresql://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql://postgres:{pw}@{PG_TARGET}"
 
 def set_tenant_context(cur, tenant_id: str):
     """Sets local transaction-bound tenant context via injection-safe set_config."""

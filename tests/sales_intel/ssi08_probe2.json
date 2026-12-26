@@ -1,0 +1,70 @@
+{
+ "note": "Written after the second freeze, by the same author. First pass recorded before any fix; its misses were then used for the last widening. Not from native speakers or real managers.",
+ "positive": {
+  "NEXT_ACTION": {
+   "ar-MA": ["ما الذي توصي به بخصوص هذا العميل؟", "ما هي الخطوات المقبلة مع هذا الزبون؟"],
+   "ary-Arab": ["قول ليا شنو ندير مع هاد البروسبي", "شنو المرحلة الجاية مع هاد الزبون؟"],
+   "ary-Latn": ["goul lia ach ndir m3a had lklian", "chno lmer7ala jaya m3a had lprospect"]
+  },
+  "COACHING": {
+   "ar-MA": ["كيف نرفع مستوى فريق المبيعات؟", "ما هي نقاط ضعف الوكيل الصوتي؟"],
+   "ary-Arab": ["كيفاش نعاونو الفريق يولي حسن؟", "شنو خاصنا نحسنو فالمكالمات ديالنا؟"],
+   "ary-Latn": ["chno khass l'agent ybeddel f les appels", "kifach nhassno lperformance dyal l'agent"]
+  },
+  "WHY_HOT": {
+   "ar-MA": ["ما الدليل على أن هذا العميل ساخن؟", "لماذا أعطيتم هذا العميل تصنيفا عاليا؟"],
+   "ary-Arab": ["كيفاش عرفتي هاد الكليان سخون؟", "علاش كتقول هاد الزبون سخون؟"],
+   "ary-Latn": ["3lach katgoul had lklian skhoun", "kifach had lead wella hot"]
+  },
+  "TOP_QUALIFIED": {
+   "ar-MA": ["من هم أكثر الزبائن استعدادا للشراء؟", "أعطني قائمة العملاء المؤهلين"],
+   "ary-Arab": ["شكون الكليان اللي باغيين يشريو بصح؟", "شكون هوما البروسبي السخونين دابا؟"],
+   "ary-Latn": ["chkoun top 5 dyal les prospects", "3tini lklian li mo2ahlin mezyan"]
+  },
+  "OBJECTIONS": {
+   "ar-MA": ["ما أبرز اعتراضات الزبائن على السعر؟", "ما الذي يعترض عليه العملاء؟"],
+   "ary-Arab": ["واش كاينين شي اعتراضات جداد؟", "على شنو كيعترض الكليان؟"],
+   "ary-Latn": ["wach kaynin chi objections jdad", "3la ach kay3terdo les clients"]
+  },
+  "QUOTES_AWAITING": {
+   "ar-MA": ["هل هناك عروض أسعار لم تتم الإجابة عليها؟", "ما عدد عروض الأسعار قيد الانتظار؟"],
+   "ary-Arab": ["أشمن دوفي باقي بلا جواب؟", "الكليان باقي ما قرروش فالدوفيات؟"],
+   "ary-Latn": ["achmen devis baqi bla jawab", "chhal mn devis 7na kantsennaw"]
+  },
+  "FOLLOW_UPS": {
+   "ar-MA": ["من هم العملاء الذين لم نتصل بهم منذ مدة؟", "ما هي المتابعات المقررة اليوم؟"],
+   "ary-Arab": ["شكون الكليان اللي كيتسناو نعيطو ليهم؟", "شكون خاصنا نرجعو نعيطو ليه؟"],
+   "ary-Latn": ["chkoun li khassna nrej3o n3ayto lih", "chkoun lklian li kaytsennawna n3ayto lihom"]
+  },
+  "LOST_REASONS": {
+   "ar-MA": ["لماذا فشلت هذه الصفقات؟", "ما أسباب خسارتنا للعملاء؟"],
+   "ary-Arab": ["علاش طارو لينا هاد الصفقات؟", "شنو السبب باش خسرنا هاد الكليان؟"],
+   "ary-Latn": ["3lach tarou lina les affaires", "chno sbab lkhsara dyal les clients"]
+  },
+  "PRODUCT_INTEREST": {
+   "ar-MA": ["ما هي المنتجات التي يفضلها العملاء؟", "أي المنتجات عليها إقبال كبير؟"],
+   "ary-Arab": ["شنو أكثر منتوج كيسولو عليه الناس؟", "شنو المنتوجات اللي مطلوبين هاد الأيام؟"],
+   "ary-Latn": ["chno aktar produit matloub", "ach mn mantouj 3ajeb lklian"]
+  },
+  "ATTENTION": {
+   "ar-MA": ["ما هي الفرص الراكدة منذ أسبوعين؟", "هل هناك صفقات على وشك الضياع؟"],
+   "ary-Arab": ["شنو الفرص اللي ما تحركوش هاد الأيام؟", "واش كاينين شي صفقات معطلين؟"],
+   "ary-Latn": ["wach kaynin chi affaires m3etlin", "chno les opportunités li ma t7erkouch"]
+  },
+  "FORECAST": {
+   "ar-MA": ["كم نتوقع من المبيعات في نهاية الشهر؟", "ما تقديراتك لمبيعات الربع القادم؟"],
+   "ary-Arab": ["شحال كتوقع ديال المبيعات فآخر الشهر؟", "شنو التوقعات ديال رمضان فالبيع؟"],
+   "ary-Latn": ["chhal katwe93 dyal les ventes f lekher dyal chher", "3tini forecast dyal lbi3"]
+  }
+ },
+ "negative": [
+  "بعد غدا عندي اجتماع", "شنو المناسب ليا نشري سيارة؟", "نهضر معاك من بعد", "شكون تكلم معاك؟",
+  "واش الفريق خدام اليوم؟", "شحال من مكالمة دازت اليوم؟", "chhal mn appel daz lyoum", "فين هي لائحة المنتجات؟",
+  "عطيني قائمة العملاء", "3tini la liste dyal les clients", "3tini la liste dyal les produits", "ما هي عروض رمضان؟",
+  "واش وافق الكليان؟", "الكليان ربح مسابقة", "شحال ربحنا هاد الشهر؟", "ch7al rbe7na had chher",
+  "غادي نمشي للسوق", "ghadi nmchi daba", "شنو الهدف ديال الاجتماع؟", "ما هو عدد الفرص المفتوحة؟",
+  "واش كاين شي خطأ فالنظام؟", "kayn chi erreur f système", "فين كاين المستودع؟", "شنو ثمن التوصيل؟",
+  "واش خلص الكليان الفاكتورة؟", "wach khelles lklian lfacture", "عاود ليا الجواب", "3awed lia afak",
+  "ما اسم مدير الشركة؟", "حدد لي موعدا مع العميل غدا"
+ ]
+}

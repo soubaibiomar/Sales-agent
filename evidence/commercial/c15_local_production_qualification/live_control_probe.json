@@ -1,0 +1,117 @@
+{
+ "probe": "C15 live controls",
+ "image": "selia/sales-ai-platform:73c5143",
+ "time_utc": "2026-12-22T16:55:54+00:00",
+ "ok": 10,
+ "not_ok": 1,
+ "checks": [
+  {
+   "control": "27",
+   "check": "foreign origin gets no CORS permission",
+   "ok": true,
+   "observed": "HTTP 400, allow-origin=None"
+  },
+  {
+   "control": "27",
+   "check": "own origin is allowed, not '*'",
+   "ok": true,
+   "observed": "https://localhost"
+  },
+  {
+   "control": "47",
+   "check": "no cookie is set (page, health, failed login)",
+   "ok": true,
+   "observed": "[200, 200, 401]"
+  },
+  {
+   "control": "46",
+   "check": "security headers on the login page",
+   "ok": true,
+   "observed": "all present"
+  },
+  {
+   "control": "12",
+   "check": "unknown route gives no internals",
+   "ok": true,
+   "observed": "{\"detail\":\"Not Found\"}"
+  },
+  {
+   "control": "48",
+   "check": "plain HTTP redirects to HTTPS",
+   "ok": true,
+   "observed": "https://localhost/app/login.html"
+  },
+  {
+   "control": "36",
+   "check": "image runs as non-root and holds no source map, env file or key under /srv",
+   "ok": true,
+   "observed": "10001 0 src"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-api: recorded settings",
+   "ok": null,
+   "observed": "memory=4096 MB cpus=4.0 read_only=True cap_drop=['ALL'] published=[]"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-worker: recorded settings",
+   "ok": null,
+   "observed": "memory=1024 MB cpus=1.0 read_only=True cap_drop=['ALL'] published=[]"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-proxy: recorded settings",
+   "ok": null,
+   "observed": "memory=0 MB cpus=0.0 read_only=False cap_drop=['ALL'] published=['127.0.0.1:8443', '127.0.0.1:8080']"
+  },
+  {
+   "control": "29",
+   "check": "selia-prod-proxy published on loopback only",
+   "ok": true,
+   "observed": "['127.0.0.1:8443', '127.0.0.1:8080']"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-prometheus: recorded settings",
+   "ok": null,
+   "observed": "memory=0 MB cpus=0.0 read_only=False cap_drop=['ALL'] published=[]"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-postgres: recorded settings",
+   "ok": null,
+   "observed": "memory=2048 MB cpus=2.0 read_only=False cap_drop=None published=[]"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-redis: recorded settings",
+   "ok": null,
+   "observed": "memory=512 MB cpus=1.0 read_only=False cap_drop=None published=[]"
+  },
+  {
+   "control": "64",
+   "check": "selia-prod-minio: recorded settings",
+   "ok": null,
+   "observed": "memory=1024 MB cpus=1.0 read_only=False cap_drop=None published=[]"
+  },
+  {
+   "control": "64",
+   "check": "every container has a memory limit",
+   "ok": false,
+   "observed": "without a limit: ['selia-prod-proxy', 'selia-prod-prometheus']"
+  },
+  {
+   "control": "69",
+   "check": "redirect targets outside the app are refused",
+   "ok": true,
+   "observed": "accepted: none"
+  },
+  {
+   "control": "08",
+   "check": "anonymous list and read of a bucket are refused (TEST object store, same image as production)",
+   "ok": true,
+   "observed": "[403, 403]"
+  }
+ ]
+}

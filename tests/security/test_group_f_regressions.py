@@ -107,7 +107,9 @@ async def test_metrics_require_token_when_configured():
     assert "salesai_http_requests_total" in r.text
     assert "salesai_dependency_up" in r.text
     # bounded cardinality: raw paths/IDs never become label values
-    assert "12345" not in r.text
+    # Labels only: a measured duration such as 0.0056...99123457 can contain these digits by chance.
+    labels = re.findall(r"^\w+\{(.*)\}", r.text, re.M)
+    assert labels and not any("12345" in label for label in labels)
 
 
 def test_metrics_token_required_outside_development():
@@ -205,6 +207,19 @@ def test_runner_rejects_changed_migration(tmp_path):
     assert files[0][0] == "000" and len(files[0][2]) == 64
 
 
+def test_migration_checksum_ignores_checkout_line_endings_but_not_content(tmp_path):
+    """A Windows (CRLF) and a Linux (LF) checkout of the same migration must not be reported as
+    'changed after it was applied'; a real edit still must."""
+    from src.backend.migrations import runner
+    (tmp_path / "lf").mkdir(); (tmp_path / "crlf").mkdir(); (tmp_path / "edit").mkdir()
+    lf_bytes, crlf_bytes = bytes([10]), bytes([13, 10])
+    (tmp_path / "lf" / "000_a.sql").write_bytes(b"CREATE TABLE t (id int);" + lf_bytes + b"SELECT 1;" + lf_bytes)
+    (tmp_path / "crlf" / "000_a.sql").write_bytes(b"CREATE TABLE t (id int);" + crlf_bytes + b"SELECT 1;" + crlf_bytes)
+    (tmp_path / "edit" / "000_a.sql").write_bytes(b"CREATE TABLE t (id bigint);" + lf_bytes + b"SELECT 1;" + lf_bytes)
+    lf, crlf, edit = (runner.discover(tmp_path / d)[0][2] for d in ("lf", "crlf", "edit"))
+    assert lf == crlf and lf != edit
+
+
 # ---------------------------------------------------------------- container / proxy / CI
 def test_dockerfile_is_non_root_and_excludes_secrets():
     df = read("Dockerfile")
@@ -265,3 +280,27 @@ def test_backup_drill_evidence_passed():
     report = json.loads(read("evidence/claude-inspection/group_f/backup_restore_drill.json"))
     assert report["result"] == "PASS" and not report["row_count_mismatches"]
     assert report["wrong_key_rejected"] and report["tamper_rejected"] and report["truncation_rejected"]
+
+
+@pytest.mark.asyncio
+async def test_c14_redis_gates_readiness_only_under_fail_closed(monkeypatch):
+    """C14: an unreachable Redis makes the instance NOT_READY when the rate limiter fails closed (production),
+    and is reported but not gating under local_strict (development)."""
+    from src.backend.core import operations
+
+    async def ok():
+        return {}
+
+    async def down():
+        raise ConnectionError("redis://user:secret@redis:6379 refused")
+
+    from src.backend.core.config import settings
+    with patch.dict(operations.CHECKS, {"database": (ok, True), "redis": (down, operations._redis_required),
+                                        "ollama": (ok, False)}):
+        monkeypatch.setattr(settings, "rate_limit_redis_failure_policy", "fail_closed")
+        r = await operations.readiness(timeout=0.5)
+        assert r["status"] == "NOT_READY" and r["dependencies"]["redis"]["required"] is True
+        assert "secret" not in str(r) and r["dependencies"]["redis"]["error"] == "ConnectionError"
+        monkeypatch.setattr(settings, "rate_limit_redis_failure_policy", "local_strict")
+        r = await operations.readiness(timeout=0.5)
+        assert r["status"] == "READY" and r["dependencies"]["redis"]["status"] == "DOWN"

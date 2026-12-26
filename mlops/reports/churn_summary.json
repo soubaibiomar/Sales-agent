@@ -1,0 +1,49 @@
+{
+  "use_case": "customer_churn",
+  "dataset_origin": "SYNTHETIC",
+  "observation_window_days": 90,
+  "label_maturity_days": 30,
+  "winner_algorithm": "baseline_logreg",
+  "winner_version": "1",
+  "promotion": {
+    "action": "PROMOTE",
+    "model_name": "selia-customer-churn",
+    "new_champion_version": "1",
+    "previous_champion_version": null,
+    "artifact_sha256": "f98fc5f19d6f439b15576c34bdb7beb2d55f2c706b75ef0d442c6fa22932a328",
+    "reason": "Churn champion (baseline_logreg): val_roc_auc=0.845"
+  },
+  "winner_val_metrics": {
+    "val_roc_auc": 0.845,
+    "val_f1": 0.5781,
+    "val_accuracy": 0.775
+  },
+  "winner_test_metrics": {
+    "test_roc_auc": 0.8156,
+    "test_f1": 0.563,
+    "test_accuracy": 0.7542
+  },
+  "comparison": [
+    {
+      "algorithm": "baseline_logreg",
+      "run_id": "0ccc8a69f736406e99ea72fc23ef2367",
+      "val_roc_auc": 0.845,
+      "val_f1": 0.5781,
+      "val_accuracy": 0.775
+    },
+    {
+      "algorithm": "candidate_rf",
+      "run_id": "48dff203dee141c285cfab9b742473f9",
+      "val_roc_auc": 0.8254,
+      "val_f1": 0.5271,
+      "val_accuracy": 0.7458
+    },
+    {
+      "algorithm": "baseline_dummy",
+      "run_id": "53c95edabdda486989fe509a48195f38",
+      "val_roc_auc": 0.4915,
+      "val_f1": 0.2897,
+      "val_accuracy": 0.5708
+    }
+  ]
+}

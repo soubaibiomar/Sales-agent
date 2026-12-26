@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "models": {
+  "faster-whisper-small": {
+   "repo": "Systran/faster-whisper-small",
+   "revision": "536b0662742c02347bc0e980a01041f333bce120",
+   "upstream_verified": true
+  },
+  "piper": {
+   "voices": [
+    "ar_JO-kareem-medium",
+    "en_US-lessac-medium",
+    "fr_FR-siwis-medium"
+   ]
+  }
+ },
+ "files": {
+  "huggingface/hub/models--Systran--faster-whisper-small/refs/main": {
+   "size": 40,
+   "sha256": "8d5d066ac370fbf2b2921929949086f12e8466dacb5269c2d4bef92de48844c9"
+  },
+  "huggingface/hub/models--Systran--faster-whisper-small/snapshots/536b0662742c02347bc0e980a01041f333bce120/config.json": {
+   "size": 2370,
+   "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+  },
+  "huggingface/hub/models--Systran--faster-whisper-small/snapshots/536b0662742c02347bc0e980a01041f333bce120/model.bin": {
+   "size": 483546902,
+   "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+  },
+  "huggingface/hub/models--Systran--faster-whisper-small/snapshots/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json": {
+   "size": 2203239,
+   "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+  },
+  "huggingface/hub/models--Systran--faster-whisper-small/snapshots/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt": {
+   "size": 459861,
+   "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+  },
+  "piper-voices/ar_JO-kareem-medium.onnx": {
+   "size": 63201294,
+   "sha256": "9e95cab07b679da603bba17c4dec7ab3111320571964ee95c0379603c086491e"
+  },
+  "piper-voices/ar_JO-kareem-medium.onnx.json": {
+   "size": 5024,
+   "sha256": "ea6d9b9d9076dbdb6bf5c98c6a141ef154959d2359709b37855727964e7d6c4d"
+  },
+  "piper-voices/en_US-lessac-medium.onnx": {
+   "size": 63201294,
+   "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f"
+  },
+  "piper-voices/en_US-lessac-medium.onnx.json": {
+   "size": 4885,
+   "sha256": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0"
+  },
+  "piper-voices/fr_FR-siwis-medium.onnx": {
+   "size": 63221984,
+   "sha256": "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef"
+  },
+  "piper-voices/fr_FR-siwis-medium.onnx.json": {
+   "size": 6369,
+   "sha256": "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43"
+  }
+ },
+ "manifest_id": "3ee340ede85ee505"
+}

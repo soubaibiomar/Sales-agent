@@ -1,0 +1,5 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\c5aab694ab58-19268\.venv\Scripts\python.exe -m pip_audit -r requirements.txt --progress-spinner off
+# started 2026-12-22T16:03:37Z timeout=900s
+No known vulnerabilities found
+
+# finished 2026-12-22T16:03:53Z exit=0 timed_out=False

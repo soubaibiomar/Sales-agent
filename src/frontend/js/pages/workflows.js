@@ -8,9 +8,9 @@
   const RUN = ['PENDING', 'RUNNING', 'RETRYING', 'COMPENSATING'], FAIL = ['FAILED', 'DEAD_LETTER', 'COMPENSATED'];
   const label = (t) => TYPE[String(t || '').toUpperCase()] || String(t || '—').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
 
-  function renderRules(rules, ok) {
+  function renderRules(rules, res) {
     const tbody = $('ruleRows');
-    if (!ok) { V.rowState(tbody, 4, 'error', 'Règles indisponibles.'); return; }
+    if (!res.ok) { V.failRow(tbody, 4, res); return; }
     tbody.innerHTML = rules.length ? rules.map(r => '<tr><td data-label=""><strong>' + V.esc(r.name) + '</strong></td>' +
       '<td data-label="Déclencheur"><code>' + V.esc(r.trigger_event) + '</code></td><td data-label="Action">' + V.esc(label(r.action_type)) + '</td>' +
       '<td data-label="Statut">' + V.pill(r.is_active ? 'ACTIVE' : 'INACTIVE') + '</td></tr>').join('')
@@ -21,7 +21,7 @@
     const list = L.mount({
       url: '/api/v1/workflows/executions', accountsUrl: false, lookups: { rules: '/api/v1/workflows/automations/rules' },
       cols: 6, dateField: 'created_at', noun: 'exécutions', empty: 'Aucune exécution de workflow.',
-      onLoaded: (ctx) => renderRules(ctx.rules, ctx.rulesOk),
+      onSide: (ctx) => renderRules(ctx.rules, ctx.rulesRes),
       chips: [['all', 'Toutes', null], ['run', 'En cours', RUN], ['done', 'Terminées', ['COMPLETED']], ['fail', 'Échecs', FAIL]],
       search: (w) => [w.workflow_type, w.current_step, w.correlation_id].join(' '),
       kpis: (rows) => L.kpi('grid', '', 'Exécutions', rows.length) + L.kpi('arrow', 'sand', 'En cours', rows.filter(w => RUN.indexOf(w.status) !== -1).length) +
@@ -33,6 +33,7 @@
         '<td data-label="Démarré">' + V.esc(V.ago(w.created_at)) + '</td><td data-label="Terminé">' + V.esc(w.completed_at ? V.date(w.completed_at) : '—') + '</td>' +
         '<td data-label="Statut">' + V.pill(w.status) + '</td></tr>'
     });
+    window.SeliaPrecision.gate($('btnResume'), 'workflows:manage');
     $('btnResume').addEventListener('click', async () => {
       const btn = $('btnResume'); btn.disabled = true;
       const res = await V.getJson('/api/v1/workflows/recovery/resume', { method: 'POST' });

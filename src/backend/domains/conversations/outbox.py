@@ -13,7 +13,42 @@ from sqlalchemy import select, or_, and_, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import engine, AsyncSessionLocal
-from src.backend.models.entities import OutboxEvent, AuditEvent, ChannelIdentity, Tenant
+from src.backend.core.operations import redact
+from src.backend.core.pii import recipient_reference
+from src.backend.models.entities import OutboxEvent, AuditEvent, ChannelIdentity, Tenant, NotificationLog
+
+
+def _jittered(seconds: float) -> float:
+    import random
+    return seconds * random.uniform(1.0, 1.2)
+
+
+async def _sync_notification_log(session: AsyncSession, event_row: OutboxEvent, *, status: str,
+                                 receipt=None, error: Optional[str] = None, now: Optional[datetime] = None) -> None:
+    """
+    C13: mirrors the outbox outcome onto the notification log the orchestrator created for this
+    event (PROCESSING / SENT / SIMULATED / QUEUED-for-retry / FAILED / CANCELLED). Delivery and
+    read states are never written here - only verified provider callbacks write them.
+    """
+    log = (await session.execute(select(NotificationLog).where(
+        NotificationLog.tenant_id == event_row.tenant_id,
+        NotificationLog.outbox_event_id == event_row.id,
+    ))).scalars().first()
+    if log is None or log.status in ("DELIVERED", "READ", "BOUNCED"):
+        return
+    when = now or datetime.now(timezone.utc)
+    log.status = status
+    log.retry_count = event_row.retry_count
+    if receipt is not None:
+        log.provider_name = receipt.provider
+        log.provider_message_id = receipt.provider_message_id
+        log.provider_status = receipt.provider_status
+        if status == "SENT":
+            log.sent_at = when
+    if error is not None:
+        log.error_reason = error[:500]
+    if status == "FAILED":
+        log.failed_at = when
 
 class OutboxStatus:
     PENDING = "PENDING"
@@ -167,6 +202,8 @@ class OutboxService:
             ev.claim_expires_at = lease_expires
             claimed_data.append((ev.id, token, ev))
 
+        for ev in claimed_events:
+            await _sync_notification_log(session, ev, status="PROCESSING", now=current_time)
         await session.flush()
         await session.commit()  # Locks released before network calls!
 
@@ -183,38 +220,41 @@ class OutboxService:
                         text("SELECT set_config('app.current_tenant_id', :t, true)"),
                         {"t": str(ev.tenant_id)}
                     )
-                id_stmt = select(ChannelIdentity).where(
-                    ChannelIdentity.tenant_id == ev.tenant_id,
-                    ChannelIdentity.channel_type == ev.channel_type,
-                    ChannelIdentity.identifier == ev.recipient_identifier
-                )
-                id_res = await session.execute(id_stmt)
-                identity = id_res.scalars().first()
-                if identity and identity.is_opted_out:
+                # C13: durable opt-outs (notification_opt_outs + channel identities), every process.
+                from src.backend.notifications.orchestrator import MultiScriptOptOutManager
+                if await MultiScriptOptOutManager.is_opted_out(
+                        session, ev.tenant_id, ev.recipient_identifier, ev.channel_type):
                     is_suppressed = True
 
             if is_suppressed:
-                results.append((event_id, token, OutboxStatus.CANCELLED, "Suppressed: recipient has opted out (STOP directive)", True))
+                results.append((event_id, token, OutboxStatus.CANCELLED, "Suppressed: recipient has opted out (STOP directive)", True, None))
                 continue
 
+            # outcome: (receipt|None, retry_after|None, terminal: bool)
             success = True
             error_msg = None
+            outcome = (None, None, False)
             if dispatcher_callable:
                 try:
-                    res_bool = await dispatcher_callable(ev)
-                    if not res_bool:
+                    res_obj = await dispatcher_callable(ev)
+                    if hasattr(res_obj, "provider_message_id"):
+                        outcome = (res_obj, None, False)  # C13 ProviderReceipt
+                    elif not res_obj:
                         success = False
                         error_msg = "Dispatcher returned false/unsuccessful"
                 except Exception as exc:
+                    from src.backend.integrations.providers.base import safe_reason
                     success = False
-                    error_msg = str(exc)
+                    # Provider errors carry status/exception class only - never recipients or bodies.
+                    error_msg = safe_reason(exc) if hasattr(exc, "reason") else str(exc)[:300]
+                    outcome = (None, getattr(exc, "retry_after", None), bool(getattr(exc, "terminal", False)))
             else:
                 success = True
 
             if success:
-                results.append((event_id, token, OutboxStatus.DELIVERED, None, False))
+                results.append((event_id, token, OutboxStatus.DELIVERED, None, False, outcome))
             else:
-                results.append((event_id, token, OutboxStatus.FAILED, error_msg, False))
+                results.append((event_id, token, OutboxStatus.FAILED, error_msg, False, outcome))
 
         # -------------------------------------------------------------
         # PHASE C: Finalize State with Fencing Token in short DB Tx
@@ -226,7 +266,8 @@ class OutboxService:
             )
 
         finalized_events = []
-        for event_id, token, outcome_status, error_msg, is_suppressed in results:
+        for event_id, token, outcome_status, error_msg, is_suppressed, outcome in results:
+            receipt, retry_after, terminal = outcome or (None, None, False)
             fetch_stmt = select(OutboxEvent).where(
                 OutboxEvent.id == event_id,
                 OutboxEvent.claim_token == token
@@ -250,14 +291,23 @@ class OutboxService:
                 event_row.status = OutboxStatus.CANCELLED
                 event_row.last_error = error_msg
                 event_row.processed_at = current_time
+                await _sync_notification_log(session, event_row, status="CANCELLED", error=error_msg, now=current_time)
             elif outcome_status == OutboxStatus.DELIVERED:
+                # Outbox DELIVERED = relayed to the provider (or legacy in-process dispatcher). The
+                # notification log says SENT (provider receipt) or SIMULATED - never DELIVERED.
                 event_row.status = OutboxStatus.DELIVERED
                 event_row.processed_at = current_time
                 event_row.last_error = None
+                if receipt is not None:
+                    event_row.provider_name = receipt.provider
+                    event_row.provider_message_id = receipt.provider_message_id
+                    await _sync_notification_log(
+                        session, event_row, status="SIMULATED" if receipt.simulated else "SENT",
+                        receipt=receipt, now=current_time)
             else:
                 event_row.retry_count += 1
                 event_row.last_error = error_msg
-                if event_row.retry_count >= event_row.max_retries:
+                if terminal or event_row.retry_count >= event_row.max_retries:
                     event_row.status = OutboxStatus.DEAD_LETTER
                     event_row.processed_at = current_time
 
@@ -270,19 +320,26 @@ class OutboxService:
                         resource_id=event_row.id,
                         action="DEAD_LETTER_EXHAUSTED",
                         status="FAILURE",
+                        # C14: audit_logs is immutable (hash chain), so it never receives the cleartext
+                        # recipient: masked form + tenant-scoped keyed digest, and the error text redacted.
                         payload_json=json.dumps({
-                            "error": error_msg,
+                            "error": redact(error_msg or ""),
                             "retry_count": event_row.retry_count,
                             "channel_type": event_row.channel_type,
-                            "recipient": event_row.recipient_identifier,
+                            **recipient_reference(event_row.tenant_id, event_row.recipient_identifier or ""),
                             "event_type": event_row.event_type
                         })
                     )
                     session.add(audit)
+                    await _sync_notification_log(session, event_row, status="FAILED", error=error_msg, now=current_time)
                 else:
                     event_row.status = OutboxStatus.FAILED
                     delay_seconds = backoff_base_seconds ** event_row.retry_count
+                    if retry_after is not None:
+                        # Provider Retry-After (429/503) is a floor, with jitter so retries don't stampede.
+                        delay_seconds = max(delay_seconds, _jittered(float(retry_after)))
                     event_row.next_retry_at = current_time + timedelta(seconds=delay_seconds)
+                    await _sync_notification_log(session, event_row, status="QUEUED", error=error_msg, now=current_time)
 
             finalized_events.append(event_row)
 
@@ -326,12 +383,16 @@ class OutboxService:
         event = res.scalars().first()
         if not event:
             raise ValueError(f"Outbox event {event_id} not found in tenant {tenant_id}")
+        if event.status != OutboxStatus.DEAD_LETTER:
+            # C13: only dead letters can be redriven - redriving a relayed event would send it twice.
+            raise ValueError(f"Outbox event {event_id} is {event.status}, not DEAD_LETTER; refusing redrive")
 
         event.status = OutboxStatus.PENDING
         event.retry_count = 0
         event.next_retry_at = current_time
         event.last_error = None
         event.processed_at = None
+        await _sync_notification_log(session, event, status="QUEUED", now=current_time)
 
         audit = AuditEvent(
             id=str(uuid.uuid4()),

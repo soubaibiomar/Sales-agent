@@ -1,0 +1,9 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\quality.py
+# started 2026-12-02T10:12:30Z timeout=300s
+C:\Users\omar\Documents\Sales agent\scripts\local\checks\common.py:114: SyntaxWarning: "\;" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\;"? A raw string is also an option.
+  f"find /models/huggingface/hub/{WHISPER_REPO_DIR} -name model.bin -exec stat -c '%s %n' {{}} \;")
+C:\Users\omar\Documents\Sales agent\scripts\local\checks\common.py:114: SyntaxWarning: "\;" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\;"? A raw string is also an option.
+  f"find /models/huggingface/hub/{WHISPER_REPO_DIR} -name model.bin -exec stat -c '%s %n' {{}} \;")
+Code quality PASS: sources compile, no conflict markers/breakpoints, CSP-clean frontend, prod ports private
+
+# finished 2026-12-02T10:12:34Z exit=0 timed_out=False
