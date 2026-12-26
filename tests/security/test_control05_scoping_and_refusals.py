@@ -145,8 +145,8 @@ def world():
 
 
 @asynccontextmanager
-async def _client(monkeypatch):
-    engine = create_async_engine(_dev_pg_url("app"), pool_size=10, max_overflow=20)
+async def _client(monkeypatch, db_role="app"):
+    engine = create_async_engine(_dev_pg_url(db_role), pool_size=10, max_overflow=20)
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     monkeypatch.setattr(database, "AsyncSessionLocal", factory)
     monkeypatch.setattr(auth_middleware, "AsyncSessionLocal", factory)
@@ -158,9 +158,9 @@ async def _client(monkeypatch):
         await engine.dispose()
 
 
-def run(monkeypatch, body):
+def run(monkeypatch, body, db_role="app"):
     async def main():
-        async with _client(monkeypatch) as client:
+        async with _client(monkeypatch, db_role) as client:
             await body(client)
     asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)  # psycopg async refuses the Windows proactor loop
 
@@ -219,6 +219,29 @@ def test_a_hidden_order_answers_exactly_like_one_that_does_not_exist(world, monk
         for i in (world.id("o_foreign_order"), "does-not-exist"):
             assert (await client.get(f"{API}/orders/{i}", headers=world.headers("manager"))).status_code == 404
     run(monkeypatch, body)
+
+
+@pytest.mark.parametrize("db_role", ["app", "su"])  # su bypasses RLS: the queries must hold the limit on their own
+def test_history_and_refund_queue_follow_the_orders_scope(world, monkeypatch, db_role):
+    for name in ORDERS:
+        world.su.execute(
+            "INSERT INTO refund_requests(id,tenant_id,order_id,amount_cents,reason,status) VALUES (%s,%s,%s,1,'r','REQUESTED')",
+            (world.id("rf_" + name), world.t, world.id("o_" + name)))
+
+    async def body(client):
+        for who, expected in VISIBLE.items():
+            h = world.headers(who)
+            for name in ORDERS:
+                r = await client.get(f"{API}/orders/{world.id('o_' + name)}/history", headers=h)
+                assert r.status_code == (200 if name in expected else 403), (who, name)
+        hidden = [same_body(await client.get(f"{API}/orders/{i}/history", headers=world.headers("amina")))
+                  for i in (world.id("o_bilal"), world.id("o_foreign_order"), "does-not-exist")]
+        assert hidden == [(403, {"error": "Access denied."})] * 3
+        assert (await client.get(f"{API}/orders/does-not-exist/history", headers=world.headers("manager"))).status_code == 404
+        for who in ("admin", "manager", "mgr_casa"):
+            r = await client.get(f"{API}/payments/refunds", headers=world.headers(who))
+            assert r.status_code == 200 and names(world, r.json(), "rf_") == VISIBLE[who], who
+    run(monkeypatch, body, db_role)
 
 
 def test_the_database_limits_queries_that_forget_the_scope(world, monkeypatch):

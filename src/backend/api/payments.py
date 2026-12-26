@@ -206,7 +206,7 @@ async def list_refund_requests(
         .join(SalesOrder, and_(SalesOrder.id == RefundRequest.order_id, SalesOrder.tenant_id == ctx.tenant_id))
         .outerjoin(requester, and_(requester.id == RefundRequest.requested_by_user_id, requester.tenant_id == ctx.tenant_id))
         .outerjoin(approver, and_(approver.id == RefundRequest.approved_by_user_id, approver.tenant_id == ctx.tenant_id))
-        .where(RefundRequest.tenant_id == ctx.tenant_id)
+        .where(RefundRequest.tenant_id == ctx.tenant_id, *ctx.operations_scope.orders())
     )
     if status_filter:
         stmt = stmt.where(RefundRequest.status.in_(status_filter))

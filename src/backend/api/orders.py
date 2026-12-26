@@ -172,10 +172,10 @@ async def get_order_history(
     ctx: SecurityContext = Depends(require_permission("orders:read")),
     db: AsyncSession = Depends(get_db_session)
 ):
-    """Timestamped status transitions of one order, from the audit trail. Another tenant's order is a 404."""
-    found = await get_order_status_history(db, ctx.tenant_id, order_id)
+    """Timestamped status transitions of one order, from the audit trail. Same visibility as the order itself."""
+    found = await get_order_status_history(db, ctx.tenant_id, order_id, ctx.scope)
     if found is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+        raise await order_hidden_or_missing(db, ctx, order_id)
     order, events, complete = found
     return OrderStatusHistoryResponse(
         order_id=order.id, order_number=order.order_number, current_status=order.status,

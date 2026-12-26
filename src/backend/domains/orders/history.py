@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
 from src.backend.models.entities import AuditEvent, RefundRequest, SalesOrder, User
 
 ORDER_EVENTS = ("ORDER_CREATED", "ORDER_CREATED_FROM_QUOTE", "ORDER_STATUS_CHANGED", "ORDER_PAID")
@@ -46,11 +47,11 @@ def read_payload(raw: Any) -> Dict[str, Any]:
 
 
 async def get_order_status_history(
-    db: AsyncSession, tenant_id: str, order_id: str
+    db: AsyncSession, tenant_id: str, order_id: str, scope: AccessScope = TENANT_WIDE
 ) -> Optional[Tuple[SalesOrder, List[Dict[str, Any]], bool]]:
-    """Returns (order, events oldest first, complete), or None when the tenant has no such order."""
+    """Returns (order, events oldest first, complete), or None when no such order exists within `scope`."""
     order = (await db.execute(select(SalesOrder).where(and_(
-        SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id)))).scalar_one_or_none()
+        SalesOrder.id == order_id, SalesOrder.tenant_id == tenant_id, *scope.orders())))).scalar_one_or_none()
     if order is None:
         return None
 
