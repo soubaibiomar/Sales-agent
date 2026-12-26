@@ -9,11 +9,13 @@
 
   async function load() {
     const res = await V.getJson('/api/v1/observability/ai-metrics');
-    if (!res.ok) { $('kpis').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(res)) + '</p>'; V.rowState($('execRows'), 7, 'error', V.errorText(res)); return; }
-    const m = res.data || {};
+    const refused = res.status === 403;
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
+    if (!res.ok) { $('kpis').innerHTML = V.failHtml(res); V.failRow($('execRows'), 7, res); return; }
+    const m = res.data || {}, measured = (v) => (m.total_inferences ? v : null);   // no call yet: nothing was measured
     $('kpis').innerHTML = kpi('sparkle', '', 'Appels au modèle', fmt(m.total_inferences), (m.cold_starts_count || 0) + ' démarrage(s) à froid') +
-      kpi('chart', 'sand', 'Premier jeton (moyenne)', fmt(m.avg_ttft_ms, 'ms')) + kpi('arrow', '', 'Débit moyen', fmt(m.avg_throughput_tok_s, 'jetons/s')) +
-      kpi('target', 'terra', 'Taux d’erreur', fmt(m.error_rate_pct, '%'), fmt(m.total_tokens || 0) + ' jetons au total');
+      kpi('chart', 'sand', 'Premier jeton (moyenne)', fmt(measured(m.avg_ttft_ms), 'ms')) + kpi('arrow', '', 'Débit moyen', fmt(measured(m.avg_throughput_tok_s), 'jetons/s')) +
+      kpi('target', 'terra', 'Taux d’erreur', fmt(measured(m.error_rate_pct), '%'), fmt(m.total_tokens || 0) + ' jetons au total');
     const rows = m.recent_executions || [];
     $('execRows').innerHTML = rows.length ? rows.map(x => '<tr><td data-label=""><strong>' + V.esc(x.agent_role || '—') + '</strong></td>' +
       '<td data-label="Modèle"><code>' + V.esc(x.model_name) + '</code></td><td data-label="Jetons" class="num">' + V.esc(fmt(x.total_tokens)) + '</td>' +

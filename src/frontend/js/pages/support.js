@@ -5,9 +5,9 @@
   const $ = (id) => document.getElementById(id);
   const ACTION = { REFUND: 'Remboursement', REPLACE: 'Échange', REPLACEMENT: 'Échange', REPAIR: 'Réparation', CREDIT: 'Avoir' };
 
-  function renderRmas(rmas, ok) {
+  function renderRmas(rmas, res) {
     const tbody = $('rmaRows');
-    if (!ok) { V.rowState(tbody, 5, 'error', 'Retours indisponibles.'); return; }
+    if (!res.ok) { V.failRow(tbody, 5, res); return; }
     tbody.innerHTML = rmas.length ? rmas.map(r => '<tr><td data-label=""><strong>' + V.esc(r.rma_number) + '</strong></td>' +
       '<td data-label="Motif">' + V.esc(r.reason || '—') + '</td><td data-label="Action demandée">' + V.esc(ACTION[r.requested_action] || r.requested_action || '—') + '</td>' +
       '<td data-label="Remboursement (MAD)" class="num">' + V.esc(r.refund_amount_cents ? V.money(r.refund_amount_cents, '').trim() : '—') + '</td>' +
@@ -18,8 +18,8 @@
     const list = L.mount({
       url: '/api/v1/support/tickets', lookups: { rmas: '/api/v1/support/rmas' }, cols: 6, dateField: 'created_at', noun: 'tickets',
       empty: 'Aucun ticket. Tout est sous contrôle.',
-      onLoaded: (ctx) => {
-        renderRmas(ctx.rmas, ctx.rmasOk);
+      onSide: (ctx) => {
+        renderRmas(ctx.rmas, ctx.rmasRes);
         $('tAccount').innerHTML = '<option value="">Sans client</option>' + Array.from(ctx.names.entries())
           .map(([id, name]) => '<option value="' + V.esc(id) + '">' + V.esc(name) + '</option>').join('');
       },
@@ -30,13 +30,14 @@
         return L.kpi('chat', '', 'Tickets ouverts', open.length) +
           L.kpi('target', 'terra', 'Urgents', open.filter(t => ['HIGH', 'URGENT', 'CRITICAL'].indexOf(t.priority) !== -1).length) +
           L.kpi('doc', '', 'Résolus', rows.filter(t => ['RESOLVED', 'CLOSED'].indexOf(t.status) !== -1).length) +
-          L.kpi('cart', 'sand', 'Retours (RMA)', (ctx.rmas || []).length);
+          L.kpi('cart', 'sand', 'Retours (RMA)', ctx.rmasOk ? ctx.rmas.length : '—');
       },
       row: (t, names) => '<tr><td data-label=""><strong>' + V.esc(t.ticket_number) + '</strong></td>' +
         '<td data-label="Sujet">' + V.esc(t.subject) + '</td><td data-label="Client">' + V.esc(names.get(t.account_id) || '—') + '</td>' +
         '<td data-label="Priorité">' + V.pill(t.priority) + '</td><td data-label="Créé le">' + V.esc(V.ago(t.created_at)) + '</td>' +
         '<td data-label="Statut">' + V.pill(t.status) + '</td></tr>'
     });
+    window.SeliaPrecision.gate($('btnNew'), 'support:manage');
     $('btnNew').addEventListener('click', () => window.SalesAI.openModal('newModal'));
     $('newModalForm').addEventListener('submit', (e) => {
       e.preventDefault();

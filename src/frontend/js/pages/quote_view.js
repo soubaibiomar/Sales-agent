@@ -20,6 +20,8 @@
 
   function linkError(res) {
     if (res.status === 401) return 'Ce lien est invalide ou a expiré. Demandez un nouveau lien à votre interlocuteur.';
+    if (res.status === 403) return 'Accès restreint : ce lien ne donne pas accès à ce devis. Demandez un nouveau lien à votre interlocuteur.';
+    if (res.status === 429) return 'Trop de demandes. Réessayez dans une minute.';
     if (res.status === 409) return 'Ce devis a été modifié depuis l’envoi du lien. Demandez un nouveau lien.';
     if (res.status === 410) return 'Ce devis a expiré.';
     if (res.status === 404) return 'Devis introuvable.';

@@ -10,6 +10,8 @@
  *   kpis(rows, names, ctx) -> html, row(item, names, ctx) -> html, cols,
  *   search(item, names, ctx) -> string, dateField, noun, empty, onLoaded(ctx),
  *   onOpen(item, names, ctx)     (optional) called for a row rendered with data-open="<id>"
+ *   onSide(ctx, names)           (optional) called on every load, even when the main list is refused, to draw a
+ *                                second table from a lookup. ctx[key + 'Res'] = {ok, status} says how it went.
  * })
  * Page markup ids: kpis, chips, search, yearSelect (optional), rows, pager. */
 (function () {
@@ -61,13 +63,14 @@
       const [res, acc, ...extra] = await Promise.all(calls);
       // A refusal is stated as such: no zero totals, no filters over data the role may not see.
       const denied = res.status === 403;
+      names = new Map((acc.ok ? V.list(acc.data) : []).map(a => [a.id, a.name]));
+      ctx = { names: names };
+      lookupKeys.forEach((k, i) => { ctx[k] = extra[i].ok ? V.list(extra[i].data) : []; ctx[k + 'Ok'] = extra[i].ok; ctx[k + 'Res'] = { ok: extra[i].ok, status: extra[i].status }; });
+      if (cfg.onSide) cfg.onSide(ctx, names);
       [$('kpis'), $('chips'), $('pager')].forEach(el => { if (el) el.hidden = !res.ok; });
       if ($('search') && $('search').closest) { const bar = $('search').closest('.list-toolbar'); if (bar) bar.hidden = denied; }
       if (denied) { V.restrictedRow($('rows'), cfg.cols); return; }
       if (!res.ok) { V.rowState($('rows'), cfg.cols, 'error', V.errorText(res)); return; }
-      names = new Map((acc.ok ? V.list(acc.data) : []).map(a => [a.id, a.name]));
-      ctx = { names: names };
-      lookupKeys.forEach((k, i) => { ctx[k] = extra[i].ok ? V.list(extra[i].data) : []; ctx[k + 'Ok'] = extra[i].ok; });
       items = V.list(res.data, cfg.listKey);
       if (cfg.transform) items = cfg.transform(items, ctx) || items;
       if (cfg.onLoaded) cfg.onLoaded(ctx, items);

@@ -184,6 +184,9 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"]
 )
+# Outermost: the web chat widget's two routes have their own per-widget rule, without credentials.
+from src.backend.api.webchat_cors import WebChatCorsMiddleware
+app.add_middleware(WebChatCorsMiddleware)
 
 # Every 403 is written to the tenant's audit log (control 05).
 from src.backend.core.refusal_audit import install_refusal_audit

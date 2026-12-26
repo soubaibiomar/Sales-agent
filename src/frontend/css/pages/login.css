@@ -1,11 +1,9 @@
 /* Selia — Connexion */
 .login-body { min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
 .login-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 960px; min-height: 560px;
-  background: var(--s-surface); border: 1px solid var(--s-border); border-radius: 24px; overflow: hidden; box-shadow: var(--s-shadow-lg); }
+  background: var(--s-surface); border: 1px solid var(--s-border); border-radius: 16px; overflow: hidden; }
 .login-brand { position: relative; overflow: hidden; padding: 44px 40px; display: flex; flex-direction: column; gap: 14px;
-  background: radial-gradient(110% 90% at 0% 100%, #26310F 0%, var(--selia-carbon) 60%); color: var(--s-on-dark); }
-.login-brand::after { content: ""; position: absolute; left: -60px; bottom: -80px; width: 320px; height: 200px; border-radius: 50%; background: rgba(197, 245, 54, 0.10); }
-.login-brand::before { content: ""; position: absolute; right: -70px; bottom: 40px; width: 220px; height: 140px; border-radius: 50%; background: rgba(223, 255, 154, 0.08); }
+  background: var(--selia-carbon); color: var(--s-on-dark); }
 .login-brand .selia-wordmark { font-size: 2.1rem; color: var(--s-on-dark); }
 .login-brand .login-tagline { margin: -6px 0 18px; letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.8rem; font-weight: 600; color: var(--selia-lime); }
 .login-brand h2 { margin: auto 0 0; font-size: 1.7rem; line-height: 1.25; color: var(--s-on-dark); position: relative; z-index: 1; }
@@ -18,12 +16,12 @@
 .login-card form { display: flex; flex-direction: column; gap: 8px; }
 .login-card form[hidden] { display: none; }
 .login-card label { font-size: 0.84rem; font-weight: 600; color: var(--s-text); margin-top: 8px; }
-.login-card input { height: 46px; padding: 0 14px; border: 1px solid var(--s-border); border-radius: 12px; font-size: 0.95rem; color: var(--s-text); background: #FFFFFF; }
+.login-card input { height: 46px; padding: 0 14px; border: 1px solid var(--s-border-strong); border-radius: var(--px-r-sm); font-size: 1rem; color: var(--s-text); background: #FFFFFF; }
 .login-card input:focus { outline: none; border-color: var(--s-olive); box-shadow: var(--focus-ring); }
 .login-advanced { margin-top: 6px; font-size: 0.84rem; color: var(--s-text-2); }
-.login-advanced summary { cursor: pointer; }
-.login-submit { margin-top: 18px; height: 48px; border: 0; border-radius: 12px; background: var(--selia-carbon); color: var(--selia-offwhite); font-weight: 700; font-size: 0.95rem;
-  cursor: pointer; box-shadow: 0 6px 16px rgba(11, 11, 11, 0.18); }
+.login-advanced summary { cursor: pointer; padding: 10px 0; }
+.login-submit { margin-top: 18px; height: 48px; border: 0; border-radius: var(--px-r-sm); background: var(--selia-carbon); color: var(--selia-offwhite); font-weight: 700; font-size: 0.95rem;
+  cursor: pointer; }
 .login-submit:hover { background: var(--s-olive-600); }
 .login-submit:disabled { opacity: 0.7; cursor: progress; }
 .login-message { min-height: 22px; margin-top: 14px; color: var(--s-danger); font-size: 0.9rem; font-weight: 500; }

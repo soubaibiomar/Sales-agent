@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Selia — Notifications</title>
   <link rel="stylesheet" href="css/design_system.css">
+  <link rel="stylesheet" href="css/selia_precision.css">
   <link rel="stylesheet" href="css/pages/notifications.css">
 </head>
 <body>
@@ -14,7 +15,7 @@
     <aside class="sidebar"><div data-app-nav></div></aside>
     <div class="main-wrapper">
       <header class="topbar"></header>
-      <main class="content-wrapper" id="main">
+      <main class="content-wrapper px" id="main">
         <div class="page-header">
           <div class="page-title-group"><h1>Notifications</h1><p>Messages envoyés aux clients, modèles et désinscriptions.</p></div>
           <div class="page-actions"><button type="button" class="btn btn-outline" id="btnOptOut" data-icon="user">Désinscrire un destinataire</button><button type="button" class="btn btn-primary" id="btnSend" data-icon="chat">Envoyer une notification</button></div>
@@ -51,6 +52,7 @@
     </div>
   </div>
   <script src="js/app_shell.js"></script>
+  <script src="js/precision.js"></script>
   <script src="js/list_page.js"></script>
   <script src="js/pages/notifications.js"></script>
   <script src="js/vendor/gsap.min.js"></script>

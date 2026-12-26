@@ -1,233 +1,105 @@
+/* Selia — MLOps & Intelligence Prédictive: overview, lead score and drift simulation through the authenticated
+ * bridge (/api/v1/mlops). Every figure comes from the service; without an answer the page says why and shows none. */
 (function () {
   'use strict';
+  const V = window.SalesViews, L = window.SeliaList;
+  const $ = (id) => document.getElementById(id);
+  const num = (v, digits) => (v == null || isNaN(Number(v)) ? '—' : Number(v).toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 
-  const els = {
-    tenantBadge: document.getElementById('mlopsTenantBadge'),
-    userBadge: document.getElementById('mlopsUserBadge'),
-    btnRefresh: document.getElementById('btnRefreshOverview'),
-    banner: document.getElementById('mlopsBanner'),
-    kpis: document.getElementById('mlopsKpis'),
-    leadForm: document.getElementById('leadScoreForm'),
-    btnFeast: document.getElementById('btnFeastPredict'),
-    leadOut: document.getElementById('leadScoreOutput'),
-    expBody: document.querySelector('#experimentsTable tbody'),
-    submodels: document.getElementById('submodelsBox'),
-    driftBox: document.getElementById('driftMetricsBox'),
-    delayedBox: document.getElementById('delayedEvalBox'),
-    btnDrift: document.getElementById('btnSimDrift'),
-    histBody: document.querySelector('#historyTable tbody'),
-    histTag: document.getElementById('historyTenantTag')
-  };
-
-  function showBanner(msg, isError) {
-    els.banner.textContent = msg;
-    els.banner.className = 'mlops-banner show ' + (isError ? 'err' : 'ok');
+  function showBanner(text, isError) {
+    $('mlopsBanner').textContent = text;
+    $('mlopsBanner').className = 'mlops-banner ' + (isError ? 'err' : 'ok');
+    $('mlopsBanner').hidden = !text;
   }
 
-  function hydrateIdentity() {
-    const sess = window.SalesApi && window.SalesApi.session ? window.SalesApi.session() : null;
-    if (sess) {
-      if (els.tenantBadge) els.tenantBadge.textContent = sess.tenant_id || '—';
-      if (els.userBadge) els.userBadge.textContent = sess.email || sess.full_name || '—';
-      if (els.histTag) els.histTag.textContent = sess.tenant_id || '—';
+  /** A refusal can be the role or the missing second factor; an outage means the ML stack is not running. */
+  function reason(res) {
+    if (res.status === 503 || res.status === 502 || res.status === 504) return 'Le service prédictif n’est pas démarré ou n’est pas configuré pour votre organisation (erreur ' + res.status + ').';
+    return V.actionError(res);
+  }
+
+  function renderKpis(d) {
+    const champ = d.champion || {}, drift = d.drift_summary || {}, late = d.delayed_evaluation || {};
+    $('mlopsKpis').innerHTML =
+      L.kpi('sparkle', '', 'Modèle en service', V.esc(champ.version ? 'v' + champ.version : '—'), champ.algorithm || 'Aucun modèle chargé') +
+      L.kpi('target', '', 'ROC-AUC (test)', V.esc(num(champ.test_roc_auc, 4)), 'Validation : ' + num(champ.val_roc_auc, 4)) +
+      L.kpi('chart', 'sand', 'Dérive (PSI max.)', V.esc(num((drift.custom_controls || {}).max_psi, 2)), !drift.custom_controls ? 'Aucun rapport' : drift.overall_drift_alert ? 'Alerte de dérive' : 'Distribution stable') +
+      L.kpi('doc', 'terra', 'Exactitude constatée', late.accuracy != null ? V.esc(num(late.accuracy * 100, 1)) + '<small>%</small>' : '—', (late.labeled_count || 0) + ' résultat(s) connu(s)');
+  }
+
+  function renderModels(d) {
+    const rows = (d.training_summary && d.training_summary.comparison) || [];
+    if (!rows.length) V.rowState($('experimentRows'), 4, 'empty', 'Aucune comparaison enregistrée.');
+    else $('experimentRows').innerHTML = rows.map(r => '<tr><td data-label=""><strong>' + V.esc(r.algorithm) + '</strong></td><td data-label="ROC-AUC (validation)" class="num">' + V.esc(num(r.val_roc_auc, 4)) + '</td>' +
+      '<td data-label="F1 (validation)" class="num">' + V.esc(num(r.val_f1, 4)) + '</td><td data-label="Brier (validation)" class="num">' + V.esc(num(r.val_brier, 4)) + '</td></tr>').join('');
+    const fc = d.forecasting_summary, ch = d.churn_summary, notes = [];
+    if (fc) notes.push('Prévision des ventes (' + fc.winner_algorithm + ') : erreur moyenne de ' + num((fc.winner_test_metrics || {}).test_mae, 0) + ' MAD sur le jeu de test, données synthétiques.');
+    if (ch) notes.push('Départ des clients (' + ch.winner_algorithm + ') : ROC-AUC de ' + num((ch.winner_test_metrics || {}).test_roc_auc, 4) + ' sur le jeu de test, données synthétiques.');
+    $('submodelsBox').innerHTML = notes.map(n => '<p class="px-note">' + V.esc(n) + '</p>').join('');
+  }
+
+  function renderDrift(d) {
+    const drift = d.drift_summary, late = d.delayed_evaluation || {};
+    $('driftMetricsBox').textContent = drift && drift.evidently
+      ? drift.evidently.number_of_drifted_columns + ' colonne(s) en dérive sur ' + drift.evidently.number_of_columns + ' (Evidently). PSI maximal : ' + num((drift.custom_controls || {}).max_psi, 2) + '. ' + (drift.overall_drift_alert ? 'Alerte active.' : 'Pas d’alerte.')
+      : 'Aucun rapport de dérive.';
+    $('delayedEvalBox').textContent = late.labeled_count
+      ? late.labeled_count + ' prédiction(s) comparée(s) au résultat réel. Exactitude : ' + num(late.accuracy, 3) + '. F1 : ' + num(late.f1, 3) + '.'
+      : 'Aucune prédiction n’a encore de résultat réel.';
+  }
+
+  function renderHistory(d) {
+    const rows = d.recent_predictions || [];
+    if (!rows.length) { V.rowState($('historyRows'), 7, 'empty', 'Aucune prédiction pour votre organisation.'); return; }
+    $('historyRows').innerHTML = rows.map(r => '<tr><td data-label=""><code>' + V.esc(String(r.prediction_id || '—').slice(0, 12)) + '</code></td><td data-label="Lead">' + V.esc(r.lead_id || '—') + '</td>' +
+      '<td data-label="Source">' + V.esc(r.feature_source || '—') + '</td><td data-label="Version">' + V.esc(r.model_version ? 'v' + r.model_version : '—') + '</td>' +
+      '<td data-label="Résultat" class="num">' + V.esc(r.probability != null ? num(r.probability, 3) : num(r.predicted_value, 2)) + '</td><td data-label="Latence" class="num">' + V.esc(num(r.latency_ms, 1)) + ' ms</td>' +
+      '<td data-label="Résultat réel">' + V.esc(r.actual_label != null ? r.actual_label : r.actual_value != null ? r.actual_value : 'En attente') + '</td></tr>').join('');
+  }
+
+  const call = (path, body) => V.getJson('/api/v1/mlops' + path, body === undefined ? undefined
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  async function refresh() {
+    const user = window.SalesApi.user() || {};
+    $('mlopsTenantBadge').textContent = $('historyTenantTag').textContent = user.tenantId || '—';
+    $('mlopsUserBadge').textContent = user.email || user.fullName || '—';
+    const res = await call('/overview');
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = !res.ok; });
+    if (!res.ok) {
+      $('mlopsKpis').innerHTML = res.status === 403 ? V.restrictedHtml() : '<p class="data-state data-state--error" role="alert">' + V.esc(reason(res)) + '</p>';
+      return;
     }
+    renderKpis(res.data); renderModels(res.data); renderDrift(res.data); renderHistory(res.data);
   }
 
-  function addCell(tr, text) {
-    const td = document.createElement('td');
-    td.textContent = String(text == null ? '—' : text);
-    tr.appendChild(td);
+  async function score(path, body) {
+    $('leadScoreOutput').textContent = 'Calcul en cours…';
+    const res = await call(path, body);
+    $('leadScoreOutput').textContent = res.ok ? JSON.stringify(res.data, null, 2) : reason(res);
+    if (res.ok) refresh();
   }
 
-  function renderKpis(data) {
-    els.kpis.textContent = '';
-    const champ = data.champion || {};
-    const drift = data.drift_summary || {};
-    const delayed = data.delayed_evaluation || {};
-    const cards = [
-      {
-        label: 'Modèle Champion Actif',
-        val: champ.version ? 'v' + champ.version : 'N/A',
-        sub: champ.algorithm || 'Non chargé'
-      },
-      {
-        label: 'Test ROC-AUC (Held-out)',
-        val: champ.test_roc_auc != null ? Number(champ.test_roc_auc).toFixed(4) : 'N/A',
-        sub: 'Val ROC-AUC: ' + (champ.val_roc_auc != null ? Number(champ.val_roc_auc).toFixed(4) : 'N/A')
-      },
-      {
-        label: 'Drift Statistique (Max PSI)',
-        val: drift.custom_controls ? Number(drift.custom_controls.max_psi).toFixed(2) : 'N/A',
-        sub: drift.overall_drift_alert ? 'ALERTE DRIFT ACTIVE' : 'Distribution stable'
-      },
-      {
-        label: 'Vérité Terrain Différée',
-        val: delayed.accuracy != null ? (Number(delayed.accuracy) * 100).toFixed(1) + '%' : 'En attente',
-        sub: 'Échantillons labellisés: ' + (delayed.labeled_count || 0)
-      }
-    ];
-    cards.forEach(function (c) {
-      const box = document.createElement('div');
-      box.className = 'mlops-kpi';
-      const l = document.createElement('div');
-      l.className = 'mlops-kpi-label';
-      l.textContent = c.label;
-      const v = document.createElement('div');
-      v.className = 'mlops-kpi-value';
-      v.textContent = c.val;
-      const s = document.createElement('div');
-      s.className = 'mlops-kpi-sub';
-      s.textContent = c.sub;
-      box.append(l, v, s);
-      els.kpis.appendChild(box);
+  function init() {
+    window.SeliaPrecision.gate($('btnSimDrift'), 'ai:manage');
+    $('leadScoreForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const n = (id) => Number($(id).value);
+      score('/predict/lead', { lead_id: 'UI-' + Date.now(), estimated_amount_mad: n('fAmount'), discount_pct: n('fDiscount'), interactions_count: n('fInteractions'),
+        response_time_hours: n('fResponse'), days_in_stage: n('fDays'), account_tenure_months: n('fTenure'), has_voice_contact: $('fChannel').value === 'voice' ? 1 : 0,
+        channel: $('fChannel').value, segment: $('fSegment').value, region: 'casablanca' });
     });
-  }
-
-  function renderExperiments(data) {
-    els.expBody.textContent = '';
-    const rows = (data.training_summary && data.training_summary.comparison) || [];
-    rows.forEach(function (r) {
-      const tr = document.createElement('tr');
-      addCell(tr, r.algorithm);
-      addCell(tr, r.val_roc_auc);
-      addCell(tr, r.val_f1);
-      addCell(tr, r.val_brier);
-      els.expBody.appendChild(tr);
+    $('btnFeastPredict').addEventListener('click', () => score('/predict/lead/by-id', { lead_id: 'LEAD-10000' }));
+    $('btnSimDrift').addEventListener('click', async () => {
+      const res = await V.getJson('/api/v1/mlops/monitoring/drift/simulate', { method: 'POST' });
+      showBanner(res.ok ? 'Simulation terminée. PSI maximal : ' + num(((res.data || {}).custom_controls || {}).max_psi, 2) + '.' : reason(res), !res.ok);
+      if (res.ok) refresh();
     });
-
-    els.submodels.textContent = '';
-    const fc = data.forecasting_summary;
-    if (fc) {
-      const box = document.createElement('div');
-      box.className = 'mlops-metrics-box';
-      box.textContent = 'Prévision Ventes (' + fc.winner_algorithm + ', split chronologique): Test MAE = ' +
-        fc.winner_test_metrics.test_mae + ' MAD (SYNTHETIC)';
-      els.submodels.appendChild(box);
-    }
-    const ch = data.churn_summary;
-    if (ch) {
-      const box = document.createElement('div');
-      box.className = 'mlops-metrics-box';
-      box.textContent = 'Churn Client (' + ch.winner_algorithm + ', fenêtre 90j/30j): Test ROC-AUC = ' +
-        ch.winner_test_metrics.test_roc_auc + ' (SYNTHETIC)';
-      els.submodels.appendChild(box);
-    }
+    document.querySelectorAll('[data-tool-port]').forEach(b => b.addEventListener('click', () => {
+      window.open('http://127.0.0.1:' + b.getAttribute('data-tool-port') + (b.getAttribute('data-tool-path') || '/'), '_blank', 'noopener,noreferrer');
+    }));
+    $('btnRefreshOverview').addEventListener('click', refresh);
+    refresh();
   }
-
-  function renderDriftAndDelayed(data) {
-    const d = data.drift_summary;
-    if (d && d.evidently) {
-      els.driftBox.textContent = 'Evidently: ' + d.evidently.number_of_drifted_columns + '/' +
-        d.evidently.number_of_columns + ' colonnes en drift | Max PSI: ' +
-        d.custom_controls.max_psi + ' | Alerte: ' + (d.overall_drift_alert ? 'OUI' : 'NON');
-    } else {
-      els.driftBox.textContent = 'Aucun rapport de drift généré.';
-    }
-
-    const del = data.delayed_evaluation || {};
-    els.delayedBox.textContent = 'Évaluation différée (' + (del.status || 'N/A') + '): ' +
-      (del.labeled_count || 0) + ' prédictions labellisées | Accuracy: ' +
-      (del.accuracy != null ? del.accuracy : 'N/A') + ' | F1: ' +
-      (del.f1 != null ? del.f1 : 'N/A');
-  }
-
-  function renderHistory(data) {
-    els.histTag.textContent = data.selia_tenant_id || data.tenant_id || '—';
-    els.histBody.textContent = '';
-    (data.recent_predictions || []).forEach(function (item) {
-      const tr = document.createElement('tr');
-      addCell(tr, item.prediction_id);
-      addCell(tr, item.lead_id || '—');
-      addCell(tr, item.feature_source);
-      addCell(tr, 'v' + item.model_version);
-      addCell(tr, item.probability != null ? Number(item.probability).toFixed(3) : (item.predicted_value != null ? Number(item.predicted_value).toFixed(2) : '—'));
-      addCell(tr, Number(item.latency_ms).toFixed(1) + ' ms');
-      addCell(tr, item.actual_label != null ? item.actual_label : (item.actual_value != null ? item.actual_value : 'En attente'));
-      els.histBody.appendChild(tr);
-    });
-  }
-
-  async function apiCall(path, options) {
-    const res = await window.SalesApi.fetch('/api/v1/mlops' + path, options || {});
-    let body = {};
-    try {
-      body = await res.json();
-    } catch (_) {
-      body = { detail: 'Réponse non JSON (HTTP ' + res.status + ')' };
-    }
-    return { res: res, body: body };
-  }
-
-  async function refreshOverview() {
-    hydrateIdentity();
-    try {
-      const out = await apiCall('/overview', { method: 'GET' });
-      if (!out.res.ok) {
-        showBanner('Pont MLOps (' + out.res.status + '): ' + (out.body.detail || 'Erreur'), true);
-        return;
-      }
-      renderKpis(out.body);
-      renderExperiments(out.body);
-      renderDriftAndDelayed(out.body);
-      renderHistory(out.body);
-      showBanner('Connecté via Selia RS256 — Tenant: ' + (out.body.selia_tenant_id || out.body.tenant_id), false);
-    } catch (err) {
-      showBanner('Impossible de joindre /api/v1/mlops/overview (' + err.message + ').', true);
-    }
-  }
-
-  els.leadForm.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const payload = {
-      lead_id: 'UI-' + Date.now(),
-      estimated_amount_mad: Number(document.getElementById('fAmount').value),
-      discount_pct: Number(document.getElementById('fDiscount').value),
-      interactions_count: Number(document.getElementById('fInteractions').value),
-      response_time_hours: Number(document.getElementById('fResponse').value),
-      days_in_stage: Number(document.getElementById('fDays').value),
-      account_tenure_months: Number(document.getElementById('fTenure').value),
-      has_voice_contact: document.getElementById('fChannel').value === 'voice' ? 1 : 0,
-      channel: document.getElementById('fChannel').value,
-      segment: document.getElementById('fSegment').value,
-      region: 'casablanca'
-    };
-    const out = await apiCall('/predict/lead', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    els.leadOut.textContent = JSON.stringify(out.body, null, 2);
-    if (out.res.ok) refreshOverview();
-  });
-
-  els.btnFeast.addEventListener('click', async function () {
-    const out = await apiCall('/predict/lead/by-id', {
-      method: 'POST',
-      body: JSON.stringify({ lead_id: 'LEAD-10000' })
-    });
-    els.leadOut.textContent = JSON.stringify(out.body, null, 2);
-    if (out.res.ok) refreshOverview();
-  });
-
-  els.btnDrift.addEventListener('click', async function () {
-    const out = await apiCall('/monitoring/drift/simulate', { method: 'POST' });
-    if (out.res.ok) {
-      showBanner('Simulation Drift terminée — Max PSI: ' + out.body.custom_controls.max_psi, false);
-      refreshOverview();
-    } else {
-      showBanner('Simulation drift refusée (' + out.res.status + '): ' + (out.body.detail || 'Accès refusé'), true);
-    }
-  });
-
-  document.querySelectorAll('.tool-pill[data-tool-port]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const port = btn.getAttribute('data-tool-port');
-      const path = btn.getAttribute('data-tool-path') || '/';
-      if (/^\d{2,5}$/.test(port || '')) {
-        window.open('http://127.0.0.1:' + port + path, '_blank', 'noopener,noreferrer');
-      }
-    });
-  });
-
-  els.btnRefresh.addEventListener('click', refreshOverview);
-  refreshOverview();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
