@@ -14,7 +14,7 @@
   const FUNNEL_FR = { 'Captured Leads': 'Prospects captés', 'Qualified Leads': 'Prospects qualifiés', 'Quotations Issued': 'Devis émis', 'Quotations Accepted': 'Devis acceptés', 'Closed Won Orders': 'Commandes gagnées' };
   let d = null;
   const fill = (host, nodes) => { host.textContent = ''; [].concat(nodes).forEach(n => n && host.appendChild(n)); };
-  const err = (res, what) => F.state('error', what + ' indisponible', V.errorText(res));
+  const err = (res, what) => F.failure(res, what + ' indisponible');
   const t = (iso) => new Date(iso).getTime();
   const within = (iso, a, b) => { const x = t(iso); return x >= a && x < b; };
   const pct = (v) => (Math.round((v || 0) * 10) / 10).toLocaleString('fr-FR') + ' %';

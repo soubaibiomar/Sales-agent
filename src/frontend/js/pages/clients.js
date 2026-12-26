@@ -56,7 +56,7 @@
       ? [['Compte'], ['Secteur', 'c-hide'], ['Ville', 'c-hide'], ['Commandé (MAD)', 'num'], ['Opport.', 'num c-hide'], ['Statut'], ['Activité', 'c-hide']]
       : [['Prospect'], ['Température'], ['Score', 'c-hide'], ['Statut', 'c-hide'], ['Source', 'c-hide'], ['Mis à jour', 'c-hide']])
       .map(([t, c]) => h('th', { scope: 'col', class: c || '', text: t }))));
-    if (!res || !res.ok) { fill(body, h('tr', h('td', { colspan: 7 }, F.state('error', (view === 'accounts' ? 'Comptes' : 'Prospects') + ' indisponibles', res ? V.errorText(res) : '')))); fill($('pager'), []); return; }
+    if (!res || !res.ok) { fill(body, h('tr', h('td', { colspan: 7 }, F.failure(res, (view === 'accounts' ? 'Comptes' : 'Prospects') + ' indisponibles')))); fill($('pager'), []); return; }
     const all = rows(), pages = Math.max(1, Math.ceil(all.length / PAGE));
     page = Math.min(page, pages);
     if (!all.length) {
@@ -110,7 +110,7 @@
   // ---------------------------------------------------------------- pipeline board
   function renderKanban() {
     const host = $('kanban');
-    if (!D.pipeline || !D.pipeline.ok) { fill(host, F.state('error', 'Pipeline indisponible', D.pipeline ? V.errorText(D.pipeline) : '')); return; }
+    if (!D.pipeline || !D.pipeline.ok) { fill(host, F.failure(D.pipeline, 'Pipeline indisponible')); return; }
     const st = D.pipeline.data.stages || {}, names = new Map(D.accounts.map(a => [a.id, a.name])), q = norm($('clientSearch').value.trim());
     fill(host, STAGES.map(([k, label]) => {
       const list = ((st[k] || {}).opportunities || []).filter(o => !q || norm(o.title).indexOf(q) !== -1 || norm(names.get(o.account_id)).indexOf(q) !== -1);
@@ -146,7 +146,7 @@
     const opps = D.opps.filter(o => o.account_id === a.id), orders = D.orders.filter(o => o.account_id === a.id && o.status !== 'CANCELLED'), quotes = D.quotes.filter(q => q.account_id === a.id);
     const kv = [['Type', a.account_type === 'CUSTOMER' ? 'Client' : 'Prospect'], ['Secteur', a.industry], ['Téléphone', a.phone], ['ICE', a.tax_identifier], ['Adresse', a.billing_address], ['Site', a.website], ['Créé', V.date(a.created_at)]]
       .filter(([, v]) => v);
-    const oppList = !D.res.opps.ok ? F.state('error', 'Opportunités indisponibles', V.errorText(D.res.opps))
+    const oppList = !D.res.opps.ok ? F.failure(D.res.opps, 'Opportunités indisponibles')
       : opps.length ? h('ul.list', opps.slice(0, 6).map(o => h('li', h('div.grow', h('span.title', { text: o.title }), h('span.sub', { text: V.money(o.amount_cents, o.currency) + ' · probabilité ' + o.probability_percent + ' %' })), statusOf(o.stage))))
       : h('p.muted', { text: 'Aucune opportunité pour ce compte.' });
     fill($('profile'), [
@@ -187,7 +187,7 @@
     btn.disabled = true; fill(host, F.state('loading', 'Calcul en cours…', ''));
     const res = await V.getJson('/api/v1/sales-intel/leads/' + encodeURIComponent(l.id) + '/next-actions');
     btn.disabled = false;
-    if (!res.ok) { fill(host, F.state('error', 'Recommandations indisponibles', res.status === 403 ? 'Votre rôle ne permet pas de lire ces recommandations.' : V.errorText(res))); return; }
+    if (!res.ok) { fill(host, F.failure(res, 'Recommandations indisponibles')); return; }
     const recs = (res.data.recommendations || []).slice(0, 4);
     const sig = res.data.predictive_signals || {}, lead = sig.lead_score;
     fill(host, [

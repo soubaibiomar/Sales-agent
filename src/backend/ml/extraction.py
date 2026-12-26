@@ -14,7 +14,7 @@ from sqlalchemy import and_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import bind_tenant_context
-from src.backend.ml.features import WON_ORDER_STATUSES
+from src.backend.domains.orders.statuses import WON_ORDER_STATUSES
 from src.backend.models.entities import Account, Activity, Lead, Opportunity, SalesOrder, SupportTicket
 
 

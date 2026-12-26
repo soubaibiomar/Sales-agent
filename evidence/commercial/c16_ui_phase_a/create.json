@@ -1,0 +1,34 @@
+{
+ "mode": "create",
+ "base": "http://127.0.0.1:18791",
+ "startedAt": "2026-12-24T11:28:53.125Z",
+ "checks": [
+  {
+   "name": "create product",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "name": "add stock",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "name": "create, price and issue a quote",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no console error on catalogue, stock and quote creation",
+   "ok": true,
+   "detail": {
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  }
+ ],
+ "pages": [],
+ "failed": 0,
+ "passed": 4
+}

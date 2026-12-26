@@ -58,6 +58,8 @@ async def p0_env():
                        mfa_secret=SecurityService.encrypt_mfa_secret(MGR_TOTP_SEED) if uid != REP_A else None))
         s.add(SalesOrder(id="so_a", tenant_id=TA, order_number="SO-P0-1", terms_hash="h",
                          grand_total_cents=100000, currency="MAD", payment_status="PAID", status="CONFIRMED"))
+        s.add(PaymentIntent(tenant_id=TA, order_id="so_a", provider="STRIPE_SANDBOX", status="SUCCEEDED",
+                            provider_intent_id="pi_p0_paid", amount_cents=100000, currency="MAD"))
         s.add(SalesOrder(id="so_a2", tenant_id=TA, order_number="SO-P0-2", terms_hash="h",
                          grand_total_cents=50000, currency="MAD"))
         s.add(PaymentIntent(tenant_id=TA, order_id="so_a2", provider="STRIPE_SANDBOX",

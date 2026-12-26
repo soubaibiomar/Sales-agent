@@ -1,7 +1,8 @@
 /**
  * SELIA — shared motion layer (GSAP 3.12, vendored; CSP-safe, no inline styles in markup).
  *
- * Motion is purposeful only: page/card entrance, the quick-create sheet and the dock.
+ * Motion is purposeful only: page/card entrance, the quick-create sheet, the detail drawer and the palette.
+ * Tweens last 120-200 ms and touch transform/opacity only; table rows and blur are never animated.
  * Every animation is registered through gsap.matchMedia() with BOTH reduced-motion queries:
  *   - (prefers-reduced-motion: no-preference) -> short transform + opacity entrances;
  *   - (prefers-reduced-motion: reduce)        -> opacity only, near-instant.
@@ -32,7 +33,7 @@
         if (reduce) {
           gsap.from(targets, { autoAlpha: 0, duration: 0.15, ease: 'none', clearProps: 'opacity,visibility' });
         } else {
-          gsap.from(targets, { autoAlpha: 0, y: 14, duration: 0.35, ease: 'power2.out', stagger: { amount: 0.25 },
+          gsap.from(targets, { autoAlpha: 0, y: 14, duration: 0.2, ease: 'power2.out', stagger: { amount: 0.12 },
             clearProps: 'transform,opacity,visibility' });
         }
       }
@@ -41,10 +42,25 @@
         const el = e && e.detail && e.detail.sheet;
         if (!el) return;
         if (reduce) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
-        else gsap.fromTo(el, { y: 48, autoAlpha: 0.4 }, { y: 0, autoAlpha: 1, duration: 0.28, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
+        else gsap.fromTo(el, { y: 48, autoAlpha: 0.4 }, { y: 0, autoAlpha: 1, duration: 0.2, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
       };
-      if (doc) doc.addEventListener('selia:sheet-open', onSheet);
-      return function cleanup() { if (doc) doc.removeEventListener('selia:sheet-open', onSheet); };
+      // Detail drawer (js/precision.js): slides from the edge it is attached to.
+      const onDrawer = function (e) {
+        const el = e && e.detail && e.detail.drawer;
+        if (!el) return;
+        if (reduce) { gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' }); return; }
+        const phone = !!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches);
+        gsap.fromTo(el, { x: phone ? 0 : 32, y: phone ? 32 : 0, autoAlpha: 0 },
+          { x: 0, y: 0, autoAlpha: 1, duration: 0.18, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
+      };
+      // Command palette: opacity only, its centring uses a CSS transform.
+      const onPalette = function (e) {
+        const el = e && e.detail && e.detail.palette;
+        if (el) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
+      };
+      const wired = { 'selia:sheet-open': onSheet, 'selia:drawer-open': onDrawer, 'selia:palette-open': onPalette };
+      if (doc) Object.keys(wired).forEach(function (k) { doc.addEventListener(k, wired[k]); });
+      return function cleanup() { if (doc) Object.keys(wired).forEach(function (k) { doc.removeEventListener(k, wired[k]); }); };
     });
 
     state.revert = function () { mm.revert(); state.enabled = false; };
@@ -54,7 +70,7 @@
       const list = Array.prototype.slice.call(els.length != null ? els : [els], 0, 24);
       if (!list.length) return;
       if (state.reduced) gsap.from(list, { autoAlpha: 0, duration: 0.12, clearProps: 'opacity,visibility' });
-      else gsap.from(list, { autoAlpha: 0, y: 10, duration: 0.35, ease: 'power2.out', stagger: 0.03, clearProps: 'transform,opacity,visibility' });
+      else gsap.from(list, { autoAlpha: 0, y: 10, duration: 0.18, ease: 'power2.out', stagger: 0.02, clearProps: 'transform,opacity,visibility' });
     };
     return state;
   }

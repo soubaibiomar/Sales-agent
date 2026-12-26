@@ -8,6 +8,7 @@ from typing import Dict, Any, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_
 
+from src.backend.domains.orders.statuses import FULFILLED_ORDER_STATUSES
 from src.backend.models.entities import (
     SalesOrder,
     Invoice,
@@ -161,7 +162,7 @@ class CommerceAnalyticsService:
         # Total completed orders
         orders_count = (await self.session.execute(
             select(func.count(SalesOrder.id)).where(
-                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(["DELIVERED", "COMPLETED"]))
+                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(FULFILLED_ORDER_STATUSES))
             )
         )).scalar() or 0
 

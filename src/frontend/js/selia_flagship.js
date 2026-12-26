@@ -72,7 +72,13 @@
   }
 
   function state(kind, title, text) {
-    return h('p.fx-state' + (kind === 'error' ? '.fx-state--error' : ''), { role: kind === 'error' ? 'alert' : 'status' }, h('span', h('strong', { text: title }), text || ''));
+    return h('p.fx-state' + (kind === 'error' || kind === 'restricted' ? '.fx-state--' + kind : ''), { role: kind === 'error' ? 'alert' : 'status' }, h('span', h('strong', { text: title }), text || ''));
+  }
+
+  /** A failed read: a refusal (403) says "Accès restreint" and is not styled as a fault; anything else is an error. */
+  function failure(res, title) {
+    if (res && res.status === 403) return state('restricted', 'Accès restreint', 'Votre rôle ne permet pas de consulter ces données.');
+    return state('error', title, res ? root.SalesViews.errorText(res) : '');
   }
 
   function srTable(caption, head, rows) {
@@ -170,5 +176,5 @@
     return h('span.delta.delta--' + kind, { text: (kind === 'up' ? '↑ ' : kind === 'down' ? '↓ ' : '') + sign + Math.abs(pct).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %' + (suffix || '') });
   }
 
-  root.SeliaFX = { h, svg, prov, temp, tempOf, HOT_MIN, WARM_MIN, state, srTable, area, bars, initials, fmtInt, mad, madShort, deltaBadge };
+  root.SeliaFX = { h, svg, prov, temp, tempOf, HOT_MIN, WARM_MIN, state, failure, srTable, area, bars, initials, fmtInt, mad, madShort, deltaBadge };
 })(typeof window !== 'undefined' ? window : globalThis);

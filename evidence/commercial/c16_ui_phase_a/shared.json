@@ -1,0 +1,342 @@
+{
+ "mode": "shared",
+ "base": "http://127.0.0.1:18791",
+ "startedAt": "2026-12-24T11:36:43.800Z",
+ "checks": [
+  {
+   "name": "agent_workspace: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "ai_governance: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "ai_operations_dashboard: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "integrations: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "invoices: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "logistics: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "mlops_lab: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18791/api/v1/mlops/overview"
+    ],
+    "external": [],
+    "http": [
+     "503 GET /api/v1/mlops/overview"
+    ]
+   }
+  },
+  {
+   "name": "notifications: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "pipeline: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "procurement: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "profile: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "quote_view: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "release_console: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "saas_admin_dashboard: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "schedule: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "support: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "voice_observability: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "workflows: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  },
+  {
+   "name": "workflow_reliability_dashboard: opens without script error, external request or overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "console": [],
+    "external": [],
+    "http": []
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": "agent_workspace",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "ai_governance",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "ai_operations_dashboard",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "integrations",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "invoices",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "logistics",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "mlops_lab",
+   "overflowPx": 0,
+   "console": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18791/api/v1/mlops/overview"
+   ],
+   "external": [],
+   "http": [
+    "503 GET /api/v1/mlops/overview"
+   ]
+  },
+  {
+   "page": "notifications",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "pipeline",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "procurement",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "profile",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "quote_view",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "release_console",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "saas_admin_dashboard",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "schedule",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "support",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "voice_observability",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "workflows",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  },
+  {
+   "page": "workflow_reliability_dashboard",
+   "overflowPx": 0,
+   "console": [],
+   "external": [],
+   "http": []
+  }
+ ],
+ "failed": 0,
+ "passed": 19
+}

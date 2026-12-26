@@ -345,7 +345,8 @@ async def next_action(db, tenant, language, text=""):
 
 async def forecast_inputs(db, tenant) -> Dict[str, Any]:
     """Deterministic forecast features from the tenant's own records (no invented numbers)."""
-    from src.backend.models.entities import Lead, Quote, SalesOrder
+    from src.backend.domains.analytics.revenue import paid_revenue
+    from src.backend.models.entities import Lead, Quote
     now = _utc()
     pipeline = (await db.execute(select(func.coalesce(func.sum(Quote.grand_total_cents), 0)).where(and_(
         Quote.tenant_id == tenant, Quote.status.in_(OPEN_QUOTE))))).scalar_one() / 100
@@ -355,10 +356,7 @@ async def forecast_inputs(db, tenant) -> Dict[str, Any]:
     disc = [d / s * 100 for s, d in quotes if s]
 
     async def revenue(start, end):
-        v = (await db.execute(select(func.coalesce(func.sum(SalesOrder.grand_total_cents), 0)).where(and_(
-            SalesOrder.tenant_id == tenant, SalesOrder.payment_status == "PAID",
-            SalesOrder.created_at >= start, SalesOrder.created_at < end)))).scalar_one()
-        return v / 100
+        return (await paid_revenue(db, tenant, "MAD", start=start, end=end)).net_cents / 100
     prev = await revenue(now - timedelta(days=30), now)
     roll = await revenue(now - timedelta(days=90), now)
     return {"month_index": 1, "month_of_year": now.month, "active_pipeline_mad": float(pipeline), "qualified_leads": int(qualified),
@@ -386,7 +384,7 @@ async def forecast(db, tenant, language, text="", predictor=None):
         t = (f"Aucune prévision modèle disponible ({status}). Faits vérifiés : {facts}" if _fr(language)
              else f"No model forecast available ({status}). Verified facts: {facts}")
     return _answer("FORECAST", t, {"inputs": feats, "prediction": pred, "mlops_status": status},
-                   [{"source": "quotes"}, {"source": "leads"}, {"source": "sales_orders.payment_status=PAID"}],
+                   [{"source": "quotes"}, {"source": "leads"}, {"source": "sales_orders (paid, net of refunds)"}],
                    "model output (if any) quoted verbatim; inputs from authoritative tables",
                    ["Forecast models are trained on SYNTHETIC data and not validated on this tenant's history."])
 

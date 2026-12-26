@@ -35,8 +35,6 @@ CHURN_FEATURES = [
     "orders_90d", "revenue_90d_mad", "days_since_last_order", "tenure_days", "revenue_trend_45d_mad",
     "avg_order_value_180d_mad", "support_tickets_90d", "activities_90d",
 ]
-WON_ORDER_STATUSES = ("PAID", "CONFIRMED", "PROCESSING", "SHIPPED", "PARTIALLY_FULFILLED", "FULFILLED",
-                      "DELIVERED", "COMPLETED")
 TEST_FRACTION = 0.3
 
 

@@ -37,7 +37,7 @@
   }
 
   function errorText(res) {
-    if (res.status === 403) { return "Accès refusé : votre rôle ne permet pas d'afficher ces données."; }
+    if (res.status === 403) { return "Accès restreint : votre rôle ne permet pas d'afficher ces données."; }
     if (res.status === 0) { return 'Service indisponible. Vérifiez votre connexion et réessayez.'; }
     return 'Impossible de charger les données (erreur ' + res.status + ').';
   }
@@ -48,9 +48,38 @@
       '<span>Votre rôle ne permet pas de consulter ces données. Contactez un administrateur si vous en avez besoin.</span></div>';
   }
 
+  /** Refusal inside a table body, so the page keeps its layout. */
+  function restrictedRow(tbody, colspan) {
+    if (tbody) { tbody.innerHTML = '<tr><td colspan="' + Number(colspan) + '" class="data-state">' + restrictedHtml() + '</td></tr>'; }
+  }
+
+  /** Why the server refused an action. A 403 is not always the role: it can be a missing second factor or the
+   *  four-eyes rule, and the user needs to know which one to fix. */
+  function actionError(res, messages) {
+    if (messages && messages[res.status]) { return messages[res.status]; }
+    var detail = res.data && res.data.detail;
+    var text = typeof detail === 'string' ? detail : (detail && typeof detail.error === 'string' ? detail.error : '');
+    if (res.status === 403) {
+      if ((detail && detail.mfa_required) || /\bMFA\b/i.test(text)) { return 'Code de vérification manquant, incorrect ou déjà utilisé. Saisissez le code affiché par votre application.'; }
+      if (/segregation|self.?approv|own (request|quote)|requester|creator/i.test(text)) { return 'Vous êtes à l’origine de cette demande : une autre personne doit la valider.'; }
+      return 'Votre rôle ne permet pas cette action.';
+    }
+    if (res.status === 0) { return 'Service indisponible. Vérifiez votre connexion et réessayez.'; }
+    return text || 'Action impossible (erreur ' + res.status + ').';
+  }
+
   /** Whole-unit amount for KPI tiles: "1 410 077" (currency rendered separately). */
   function amount(cents) {
     return Math.round(Number(cents || 0) / 100).toLocaleString('fr-FR');
+  }
+
+  /** Sum of the MAD amounts only: adding currencies together would invent a figure, so the others are counted. */
+  function sumMad(rows, key) {
+    var other = 0, cents = rows.reduce(function (n, r) {
+      if (r.currency && r.currency !== 'MAD') { other += 1; return n; }
+      return n + (r[key] || 0);
+    }, 0);
+    return { cents: cents, note: other ? 'hors ' + other + ' en autre devise' : '' };
   }
 
   function initials(name) {
@@ -70,7 +99,11 @@
     // orders
     CONFIRMED: ['Confirmée', 'info'], PROCESSING: ['En préparation', 'warn'], IN_PREPARATION: ['En préparation', 'warn'],
     SHIPPED: ['En cours', 'info'], DELIVERED: ['Livrée', 'ok'], COMPLETED: ['Terminée', 'ok'], CANCELLED: ['Annulée', 'danger'],
-    PENDING_PAYMENT: ['Paiement en attente', 'warn'], PAID: ['Payée', 'ok'],
+    PENDING_PAYMENT: ['Paiement en attente', 'warn'], PAID: ['Payée', 'ok'], PAYMENT_AUTHORIZED: ['Paiement autorisé', 'info'],
+    PARTIALLY_FULFILLED: ['Livrée partiellement', 'warn'], FULFILLED: ['Livrée', 'ok'], PARTIALLY_PAID: ['Payée partiellement', 'warn'],
+    SUBMITTING: ['Envoi au prestataire', 'info'],
+    // conversations
+    BOT_ACTIVE: ['Assistant IA', 'info'], HUMAN_PENDING: ['Attend un agent', 'warn'], HUMAN_ACTIVE: ['Agent humain', 'ok'],
     // appointments
     SCHEDULED: ['À venir', 'warn'], RESCHEDULED: ['Reportée', 'warn'], NO_SHOW: ['Absent', 'danger'],
     // opportunities
@@ -135,6 +168,6 @@
     return [];
   }
 
-  window.SalesViews = { esc: esc, money: money, amount: amount, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText, restrictedHtml: restrictedHtml,
+  window.SalesViews = { esc: esc, money: money, amount: amount, sumMad: sumMad, date: date, ago: ago, rowState: rowState, getJson: getJson, errorText: errorText, restrictedHtml: restrictedHtml, restrictedRow: restrictedRow, actionError: actionError,
     initials: initials, tone: tone, pill: pill, statusLabel: statusLabel, delta: delta, list: list };
 })();

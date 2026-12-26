@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_
 
 from src.backend.models.entities import (
-    SalesOrder,
     Quote,
     InventoryItem,
     SupportTicket,
@@ -24,6 +23,7 @@ from src.backend.models.entities import (
     Lead
 )
 from src.backend.sales_intel.intent_patterns import normalize, order_action
+from src.backend.domains.analytics.revenue import paid_revenue
 from src.backend.voice.security import (
     VoicePIIRedactor,
     VoicePromptInjectionGuard,
@@ -253,12 +253,10 @@ class ManagerVoiceCopilot:
 
         # 4. Read Queries: Sales Performance & Revenue Insights
         if "ventes" in cmd_lower or "chiffre d'affaires" in cmd_lower or "revenue" in cmd_lower or "sales" in cmd_lower:
-            stmt = select(func.count(SalesOrder.id), func.sum(SalesOrder.grand_total_cents)).where(
-                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status == "PAID")
-            )
-            res = await self.db.execute(stmt)
-            count, total_cents = res.first() or (0, 0)
-            total_mad = (total_cents or 0) / 100.0
+            # Same figure as the dashboards: paid orders in MAD, net of refunds.
+            revenue = await paid_revenue(self.db, self.tenant_id, "MAD")
+            count = revenue.orders_count
+            total_mad = revenue.net_cents / 100.0
 
             insight_text = (
                 f"Sur la période courante, nous comptabilisons {count} commandes payées pour un chiffre d'affaires "
