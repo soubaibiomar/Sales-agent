@@ -113,7 +113,7 @@ groups:
         for: 2m
         labels: { severity: warning }
         annotations:
-          summary: "{{ $value }} application connections (limit 25; one API process can open 30)"
+          summary: "{{ $value }} application connections (limit 25; the API can open 20 and the worker 5)"
       - alert: DatabaseConnectionsNearServerLimit
         expr: salesai_db_connections / salesai_db_max_connections > 0.8
         for: 1m

@@ -1,6 +1,7 @@
 """
 Upgrades a throwaway database from schema 031 to the newest migration on the isolated TEST PostgreSQL,
-with a row written before the upgrade, then rolls 033 and 032 back and applies them again.
+with rows written before the upgrade (two of them duplicates of one request, see 034), then rolls every newer
+migration back to 031 and applies them again.
 
     .venv/Scripts/python.exe scripts/c16/migration_upgrade_check.py --report <json>
 """
@@ -20,7 +21,7 @@ from selia_local import load_env_file  # noqa: E402
 from src.backend.migrations import runner  # noqa: E402
 
 DB = "c16_upgrade_check"
-ROW = "SELECT id, grand_total_cents, site_id FROM sales_orders"
+ROW = "SELECT id, grand_total_cents, site_id, idempotency_key FROM sales_orders ORDER BY id"
 
 
 def main() -> int:
@@ -54,19 +55,22 @@ def main() -> int:
         at_031 = applied()
         query("INSERT INTO tenants(id,name,slug) VALUES('t1','t1','t1')")
         query("INSERT INTO sales_orders(id,tenant_id,order_number,grand_total_cents,terms_hash) VALUES('o1','t1','SO-1',100,'h')")
+        query("INSERT INTO sales_orders(id,tenant_id,order_number,grand_total_cents,terms_hash,idempotency_key,created_at) VALUES"
+              "('o2','t1','SO-2',200,'h','key',now()),('o3','t1','SO-3',200,'h','key',now()-interval '1 minute')")
         migrate(runner.MIGRATIONS_DIR)
         upgraded, kept = applied(), query(ROW)
-        for v in ("033", "032"):
+        for v in [f.name[:3] for f in reversed(files) if int(f.name[:3]) > 31]:
             query(next((runner.MIGRATIONS_DIR / "rollback").glob(f"{v}_*.down.sql")).read_text(encoding="utf-8"))
             query(f"DELETE FROM schema_migrations WHERE version = '{v}'")
         rolled_back = applied()
         migrate(runner.MIGRATIONS_DIR)
-        again = applied()
+        again, kept_again = applied(), query(ROW)
     finally:
         query(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)", "postgres")
     full = (len(files), files[-1].name[:3])
     checks = {"numbers_contiguous_from_000": numbers == list(range(len(files))), "started_at_031": at_031 == (32, "031"), "upgraded_to_newest": upgraded == full,
-              "existing_row_kept": kept == [("o1", 100, None)], "rolled_back_to_031": rolled_back == (32, "031"), "applied_again": again == full}
+              "existing_rows_kept_and_duplicate_renamed":
+              kept == kept_again == [("o1", 100, None, None), ("o2", 200, None, "key:duplicate:o2"), ("o3", 200, None, "key")], "rolled_back_to_031": rolled_back == (32, "031"), "applied_again": again == full}
     rep = {"check": "migration upgrade from 031", "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "files": len(files),
            "newest": files[-1].name, "checks": checks, "result": "PASS" if all(checks.values()) else "FAIL"}
     a.report.parent.mkdir(parents=True, exist_ok=True)

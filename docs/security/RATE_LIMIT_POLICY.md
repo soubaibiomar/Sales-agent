@@ -12,6 +12,8 @@ through the Caddy proxy).
 | Failed authentication (same endpoints) | client IP overall | 100 failures / 5 min | Redis |
 | Wrong password for one account | account, any IP | 5 failures -> 15 min lock | PostgreSQL (`users.locked_until`) |
 | Inbound calls | tenant + caller number | 20 / minute, 5 concurrent | Redis |
+| Live voice streams (WebSocket) | user who opened the session | 5 open at once | Redis |
+| Live voice streams (WebSocket) | tenant | 50 open at once | Redis |
 | Opening a web chat session | client IP | 30 / minute | Redis |
 | Web chat messages | client IP, refused requests included | 60 / minute | Redis |
 | Web chat messages | tenant + signed session | 20 / minute | Redis |
@@ -24,6 +26,12 @@ Web chat (`tests/security/test_webchat_sessions.py`) answers `429` with `Retry-A
 limit is checked first, before the token or the body is read. It is higher than the session limit so that
 several visitors behind one office NAT can chat at once. Origin lookups have their own, higher limit because each
 reads the database before the other limits apply; past it the answer has no CORS header. See [WEB_CHAT_SESSIONS.md](WEB_CHAT_SESSIONS.md).
+
+Voice streams (`tests/voice/test_c16_voice_stream_resources.py`): a refused stream is closed with code 4429 before it
+opens, or 1013 while Redis is down (streams already open go on). Each stream holds a lease that it renews and that
+expires by itself, so the streams of a crashed process stop counting after at most 7 minutes. A stream without any client
+message for 180 s is closed, but never during a turn. Settings: `VOICE_WS_MAX_PER_USER`, `VOICE_WS_MAX_PER_TENANT`,
+`VOICE_WS_IDLE_TIMEOUT_SECONDS`.
 
 **Shared networks.** Guessing one account from an office NAT blocks only that account from that
 address (subject cap), not colleagues behind the same IP. Password spraying across many accounts

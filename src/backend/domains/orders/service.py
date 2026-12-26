@@ -18,6 +18,8 @@ def get_quote_lock(key: str) -> asyncio.Lock:
         _quote_locks[key] = asyncio.Lock()
     return _quote_locks[key]
 from sqlalchemy import func, select, and_, or_
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -59,6 +61,20 @@ class OrderOutOfScopeError(OrderError):
     """The order exists, but not within the caller's site or among its own orders."""
 
 
+class IdempotencyConflictError(OrderError):
+    """The idempotency key belongs to a different request. Says nothing about that other order."""
+    def __init__(self):
+        super().__init__("This idempotency key was already used for a different order request.")
+
+
+def new_order_number() -> str:
+    # 10 hex digits: with 6, a tenant with 5,000 orders in a month had a 53% chance of two equal numbers.
+    return f"ORD-{datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:10].upper()}"
+
+
+ORDER_NUMBER_ATTEMPTS = 5
+
+
 VALID_ORDER_TRANSITIONS: Dict[str, List[str]] = {
     "DRAFT": ["PENDING_PAYMENT", "CANCELLED"],
     "PENDING_PAYMENT": ["PAYMENT_AUTHORIZED", "PAID", "CANCELLED"],
@@ -78,6 +94,50 @@ class OrderService:
         self.db = db
         self.inventory_service = inventory_service or InventoryService(db)
 
+    async def _load_order(self, *conditions) -> Optional[SalesOrder]:
+        return (await self.db.execute(
+            select(SalesOrder).where(*conditions).options(selectinload(SalesOrder.items))
+        )).scalar_one_or_none()
+
+    async def _replay(self, request: Dict[str, Any]) -> Optional[SalesOrder]:
+        """
+        The order this idempotency key already created, or None. `request` holds the columns the request decides;
+        if one differs, the key was used for something else (or by somebody else) and nothing is returned.
+        """
+        key = and_(SalesOrder.tenant_id == request["tenant_id"], SalesOrder.idempotency_key == request["idempotency_key"])
+        names = list(request)
+        # The key may belong to an order that the row limits hide from the caller: that is a conflict, not "no order".
+        async with access_limits_lifted(self.db):
+            stored = (await self.db.execute(select(*(getattr(SalesOrder, n) for n in names)).where(key))).one_or_none()
+        if stored is None:
+            return None
+        order = await self._load_order(key) if tuple(stored) == tuple(request[n] for n in names) else None
+        if order is None:
+            raise IdempotencyConflictError()
+        return order
+
+    async def _insert_order(self, **columns) -> Optional[SalesOrder]:
+        """
+        Inserts the order under a new number. None when the database already has an order for this idempotency key
+        or quote: the unique indexes decide, and a concurrent insert waits there until the first one commits.
+        """
+        insert = postgresql_insert if self.db.get_bind().dialect.name == "postgresql" else sqlite_insert
+        taken = [getattr(SalesOrder, n) == columns[n] for n in ("idempotency_key", "quote_id") if columns.get(n)]
+        for _ in range(ORDER_NUMBER_ATTEMPTS):
+            order = (await self.db.execute(
+                insert(SalesOrder).values(order_number=new_order_number(), **columns)
+                .on_conflict_do_nothing().returning(SalesOrder)
+            )).scalar_one_or_none()
+            if order is not None:
+                return order
+            if taken:
+                async with access_limits_lifted(self.db):
+                    if (await self.db.execute(select(SalesOrder.id).where(
+                            SalesOrder.tenant_id == columns["tenant_id"], or_(*taken)))).first():
+                        return None
+            # otherwise the number was taken: draw another one
+        raise OrderError("No free order number could be found. Please retry.")
+
     async def create_order(
         self,
         tenant_id: str,
@@ -91,50 +151,13 @@ class OrderService:
         user_id: Optional[str] = None,
         site_id: Optional[str] = None
     ) -> SalesOrder:
-        # Idempotency check
-        if idempotency_key:
-            stmt = select(SalesOrder).where(
-                and_(
-                    SalesOrder.tenant_id == tenant_id,
-                    SalesOrder.idempotency_key == idempotency_key
-                )
-            ).options(selectinload(SalesOrder.items))
-            res = await self.db.execute(stmt)
-            existing = res.scalar_one_or_none()
-            if existing:
-                return existing
-
-        order_number = f"ORD-{datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:6].upper()}"
-
         subtotal_cents = 0
         discount_total_cents = 0
         tax_total_cents = 0
-        canonical_items = []
-
-        order = SalesOrder(
-            tenant_id=tenant_id,
-            order_number=order_number,
-            account_id=account_id,
-            contact_id=contact_id,
-            currency=currency.upper(),
-            status="PENDING_PAYMENT",
-            version=1,
-            payment_status="UNPAID",
-            fulfillment_status="UNFULFILLED",
-            shipping_address_json=shipping_address_json,
-            billing_address_json=billing_address_json,
-            idempotency_key=idempotency_key,
-            created_by_user_id=user_id,
-            site_id=site_id or current_access_limits_ctx.get()[0],
-            terms_hash=""
-        )
-        self.db.add(order)
-        await self.db.flush()
-
+        lines = []
         for it in items_data:
             qty = it["quantity"]
             unit_price = it["unit_price_cents"]
-            unit_cost = it.get("unit_cost_cents", 0)
             disc_pct = Decimal(str(it.get("discount_percent", 0.0)))
             tax_pct = Decimal(str(it.get("tax_rate_percent", 20.0)))
 
@@ -142,15 +165,11 @@ class OrderService:
             item_discount = calculate_discount(item_subtotal, disc_pct)
             net_item_subtotal = item_subtotal - item_discount
             item_tax = calculate_tax(net_item_subtotal, tax_pct)
-            item_total = net_item_subtotal + item_tax
 
             subtotal_cents += item_subtotal
             discount_total_cents += item_discount
             tax_total_cents += item_tax
-
-            order_item = OrderItem(
-                tenant_id=tenant_id,
-                order_id=order.id,
+            lines.append(dict(
                 product_id=it.get("product_id"),
                 variant_id=it.get("variant_id"),
                 sku=it["sku"].upper(),
@@ -158,41 +177,18 @@ class OrderService:
                 quantity=qty,
                 uom=it.get("uom", "UNIT"),
                 unit_price_cents=unit_price,
-                unit_cost_cents=unit_cost,
+                unit_cost_cents=it.get("unit_cost_cents", 0),
                 discount_percent=disc_pct,
                 discount_cents=item_discount,
                 tax_rate_percent=tax_pct,
                 tax_cents=item_tax,
                 subtotal_cents=net_item_subtotal,
-                total_cents=item_total,
-                fulfillment_status="UNFULFILLED"
-            )
-            self.db.add(order_item)
-
-            canonical_items.append({
-                "sku_snapshot": it["sku"].upper(),
-                "variant_id": it.get("variant_id"),
-                "quantity": qty,
-                "unit_price_cents": unit_price,
-                "discount_percent": disc_pct,
-                "discount_cents": item_discount,
-                "tax_cents": item_tax,
-                "total_cents": item_total
-            })
-
-            # Attempt atomic stock reservation
-            await self.inventory_service.reserve_stock(
-                tenant_id=tenant_id,
-                sku=it["sku"].upper(),
-                quantity=qty,
-                order_id=order.id,
-                duration_seconds=1800,
-                idempotency_key=f"res_{order.id}_{it['sku'].upper()}"
-            )
+                total_cents=net_item_subtotal + item_tax,
+            ))
 
         grand_total_cents = subtotal_cents - discount_total_cents + tax_total_cents
         terms_hash = PricingService.compute_terms_hash(
-            items=canonical_items,
+            items=[{**line, "sku_snapshot": line["sku"]} for line in lines],
             subtotal_cents=subtotal_cents,
             discount_total_cents=discount_total_cents,
             tax_total_cents=tax_total_cents,
@@ -200,12 +196,47 @@ class OrderService:
             currency=currency,
             payment_terms="IMMEDIATE"
         )
+        request = dict(
+            tenant_id=tenant_id,
+            quote_id=None,
+            account_id=account_id,
+            contact_id=contact_id,
+            currency=currency.upper(),
+            terms_hash=terms_hash,
+            shipping_address_json=shipping_address_json,
+            billing_address_json=billing_address_json,
+            idempotency_key=idempotency_key or None,
+            created_by_user_id=user_id,
+            site_id=site_id or current_access_limits_ctx.get()[0],
+        )
+        if idempotency_key and (existing := await self._replay(request)):
+            return existing
+        order = await self._insert_order(
+            **request,
+            status="PENDING_PAYMENT",
+            version=1,
+            payment_status="UNPAID",
+            fulfillment_status="UNFULFILLED",
+            subtotal_cents=subtotal_cents,
+            discount_total_cents=discount_total_cents,
+            tax_total_cents=tax_total_cents,
+            grand_total_cents=grand_total_cents,
+        )
+        if order is None:  # the same request, sent twice at once: the other one was first
+            return await self._replay(request)
 
-        order.subtotal_cents = subtotal_cents
-        order.discount_total_cents = discount_total_cents
-        order.tax_total_cents = tax_total_cents
-        order.grand_total_cents = grand_total_cents
-        order.terms_hash = terms_hash
+        for line in lines:
+            self.db.add(OrderItem(tenant_id=tenant_id, order_id=order.id, fulfillment_status="UNFULFILLED", **line))
+
+            # Attempt atomic stock reservation
+            await self.inventory_service.reserve_stock(
+                tenant_id=tenant_id,
+                sku=line["sku"],
+                quantity=line["quantity"],
+                order_id=order.id,
+                duration_seconds=1800,
+                idempotency_key=f"res_{order.id}_{line['sku']}"
+            )
 
         audit = AuditEvent(
             id=str(uuid.uuid4()),
@@ -216,14 +247,11 @@ class OrderService:
             resource_id=order.id,
             action="CREATE",
             status="SUCCESS",
-            payload_json=f'{{"order_number": "{order_number}", "grand_total_cents": {grand_total_cents}}}'
+            payload_json=f'{{"order_number": "{order.order_number}", "grand_total_cents": {grand_total_cents}}}'
         )
         self.db.add(audit)
         await self.db.flush()
-
-        stmt = select(SalesOrder).where(SalesOrder.id == order.id).options(selectinload(SalesOrder.items))
-        res = await self.db.execute(stmt)
-        return res.scalar_one()
+        return await self._load_order(SalesOrder.id == order.id)
 
     async def create_order_from_quote(
         self,
@@ -250,30 +278,15 @@ class OrderService:
                 if existing_ids - visible_ids:
                     raise OrderOutOfScopeError("Quote already converted outside the caller's scope")
 
-            # Check idempotency first (Control 51, Control 58)
-            if idempotency_key:
-                stmt = select(SalesOrder).where(
-                    and_(
-                        SalesOrder.tenant_id == tenant_id,
-                        SalesOrder.idempotency_key == idempotency_key
-                    )
-                ).options(selectinload(SalesOrder.items))
-                res = await self.db.execute(stmt)
-                existing = res.scalar_one_or_none()
-                if existing:
-                    return existing
-
-            # Check if an order already exists for this quote
-            existing_stmt = select(SalesOrder).where(
-                and_(
-                    SalesOrder.tenant_id == tenant_id,
-                    SalesOrder.quote_id == quote_id
-                )
-            ).options(selectinload(SalesOrder.items))
-            existing_res = await self.db.execute(existing_stmt)
-            existing_order = existing_res.scalar_one_or_none()
-            if existing_order:
-                return existing_order
+            # Check idempotency first (Control 51, Control 58), then whether the quote already has an order
+            request = dict(tenant_id=tenant_id, quote_id=quote_id, idempotency_key=idempotency_key or None,
+                           shipping_address_json=shipping_address_json, billing_address_json=billing_address_json,
+                           created_by_user_id=user_id)
+            of_quote = and_(SalesOrder.tenant_id == tenant_id, SalesOrder.quote_id == quote_id)
+            if idempotency_key and (existing := await self._replay(request)):
+                return existing
+            if existing := await self._load_order(of_quote):
+                return existing
 
             # Lock and validate quote
             q_stmt = select(Quote).where(
@@ -283,6 +296,9 @@ class OrderService:
             quote = q_res.scalar_one_or_none()
             if not quote:
                 raise OrderError("Quote not found")
+            # Another process may have converted the quote while this one waited for the lock.
+            if existing := await self._load_order(of_quote):
+                return existing
 
             if quote.version != expected_quote_version:
                 raise OptimisticLockError(
@@ -307,12 +323,8 @@ class OrderService:
                 quote.accepted_at = now
                 quote.version += 1
 
-            order_number = f"ORD-{datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:6].upper()}"
-
-            order = SalesOrder(
-                tenant_id=tenant_id,
-                order_number=order_number,
-                quote_id=quote.id,
+            order = await self._insert_order(
+                **request,
                 account_id=quote.account_id,
                 contact_id=quote.contact_id,
                 currency=quote.currency,
@@ -325,14 +337,10 @@ class OrderService:
                 terms_hash=quote.terms_hash,
                 payment_status="UNPAID",
                 fulfillment_status="UNFULFILLED",
-                shipping_address_json=shipping_address_json,
-                billing_address_json=billing_address_json,
-                idempotency_key=idempotency_key,
-                created_by_user_id=user_id,
                 site_id=quote.site_id or scope.site_id
             )
-            self.db.add(order)
-            await self.db.flush()
+            if order is None:  # the quote is locked, so only the key can be taken: by another request
+                raise IdempotencyConflictError()
 
             # Copy line items and hold stock atomically
             for qi in quote.items:
@@ -377,7 +385,7 @@ class OrderService:
                 resource_id=order.id,
                 action="CREATE",
                 status="SUCCESS",
-                payload_json=f'{{"quote_id": "{quote.id}", "order_number": "{order_number}"}}'
+                payload_json=f'{{"quote_id": "{quote.id}", "order_number": "{order.order_number}"}}'
             )
             self.db.add(audit)
             await self.db.flush()

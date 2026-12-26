@@ -83,7 +83,7 @@ def main() -> int:
     rollback = json.loads((EV / "rollback_drill.json").read_text(encoding="utf-8"))
     incident = json.loads((EV / "incident_drill.json").read_text(encoding="utf-8"))
     controls = collections.Counter(r["verdict"] for r in csv.DictReader((EV / "security_controls_82.csv").open(encoding="utf-8")))
-    files = [run / n for n in ("summary.json", "summary.md", "image.json", "trivy.json", "sbom.spdx.json", "staging.json", "gitleaks.json", "regression-junit.xml",
+    files = [run / n for n in ("summary.json", "summary.md", "image.json", "trivy.json", "sbom.spdx.json", "staging.json", "gitleaks.json", "gitleaks-merges.json", "regression-junit.xml",
                                "speech-models.manifest.json", "trivy-native-lockfiles.json", "guard.json")]
     files += sorted(p for p in EV.rglob("*") if p.is_file() and p not in (SIG, PUB))
     files += [ROOT / "security/evidence/final-control-matrix.md", ROOT / "reports/final-release-acceptance.md"]

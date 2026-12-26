@@ -30,6 +30,7 @@ class VoiceSessionClaims:
     tenant_id: str
     session_id: str
     expires_at: int
+    user_id: Optional[str] = None  # who opened the session; None for phone calls
 
 
 def _b64e(raw: bytes) -> str:
@@ -45,9 +46,11 @@ def _sign(payload_b64: str, secret: str) -> str:
 
 
 def issue_voice_session_token(tenant_id: str, session_id: str, ttl_seconds: Optional[int] = None,
-                              secret: Optional[str] = None) -> str:
+                              secret: Optional[str] = None, user_id: Optional[str] = None) -> str:
     ttl = ttl_seconds if ttl_seconds is not None else settings.voice_session_token_ttl_seconds
     payload = {"t": tenant_id, "s": session_id, "exp": int(time.time()) + int(ttl)}
+    if user_id:
+        payload["u"] = user_id
     payload_b64 = _b64e(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     return f"{TOKEN_VERSION}.{payload_b64}.{_sign(payload_b64, secret or settings.voice_session_secret)}"
 
@@ -64,7 +67,8 @@ def verify_voice_session_token(token: Optional[str], secret: Optional[str] = Non
         raise VoiceSessionTokenError("Invalid voice session token signature.")
     try:
         payload = json.loads(_b64d(payload_b64))
-        claims = VoiceSessionClaims(tenant_id=str(payload["t"]), session_id=str(payload["s"]), expires_at=int(payload["exp"]))
+        claims = VoiceSessionClaims(tenant_id=str(payload["t"]), session_id=str(payload["s"]), expires_at=int(payload["exp"]),
+                                    user_id=str(payload["u"]) if payload.get("u") else None)
     except Exception as exc:  # noqa: BLE001 - any decoding problem is a rejection
         raise VoiceSessionTokenError("Malformed voice session token payload.") from exc
     if claims.expires_at < int(time.time()):

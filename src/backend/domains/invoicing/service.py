@@ -10,7 +10,7 @@ import hashlib
 import json
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
-from sqlalchemy import select, and_, func
+from sqlalchemy import select, and_, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -79,7 +79,17 @@ class InvoicingService:
         canonical_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(canonical_bytes).hexdigest()
 
+    async def _lock_numbering(self, tenant_id: str, prefix: str) -> None:
+        """
+        One document at a time per tenant and series, until the transaction ends. The next number is the count of
+        issued ones, so the count must not run beside an insert; a rolled-back document leaves no gap.
+        """
+        if self.db.get_bind().dialect.name == "postgresql":
+            await self.db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                                  {"k": f"invoice-number:{tenant_id}:{prefix}"})
+
     async def generate_next_invoice_number(self, tenant_id: str, prefix: str = "INV") -> str:
+        await self._lock_numbering(tenant_id, prefix)
         current_year = datetime.now().strftime("%Y")
         pattern = f"{prefix}-{current_year}-%"
         stmt = select(func.count(Invoice.id)).where(
@@ -102,9 +112,12 @@ class InvoicingService:
         due_days: int = 30,
         notes: Optional[str] = None
     ) -> Invoice:
+        # Before the check, so that the same request sent twice at once finds the first one's invoice.
+        await self._lock_numbering(tenant_id, "INV")
         # Check if an invoice already exists for this order
         existing_stmt = select(Invoice).where(
-            and_(Invoice.order_id == order_id, Invoice.tenant_id == tenant_id)
+            and_(Invoice.order_id == order_id, Invoice.tenant_id == tenant_id,
+                 Invoice.correction_of_invoice_id.is_(None))  # its credit notes are not the invoice
         ).options(selectinload(Invoice.items))
         existing_res = await self.db.execute(existing_stmt)
         existing = existing_res.scalar_one_or_none()

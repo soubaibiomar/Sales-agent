@@ -48,6 +48,17 @@ if c <= 0 then redis.call('DEL', KEYS[1]) end
 return c
 """
 
+# Take or renew one named lease unless the limit is reached. Each lease expires by itself, so the leases of a
+# crashed process end soon, even while new ones keep arriving (a plain counter would keep them alive).
+_LEASE = """
+local now = tonumber(redis.call('TIME')[1])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+if not redis.call('ZSCORE', KEYS[1], ARGV[1]) and redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2]) then return 0 end
+redis.call('ZADD', KEYS[1], now + tonumber(ARGV[3]), ARGV[1])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return 1
+"""
+
 FAIL_CLOSED = "fail_closed"
 LOCAL_STRICT = "local_strict"
 
@@ -75,6 +86,7 @@ class RateLimiter:
         self.local_processes = max(1, int(local_processes or settings.rate_limit_local_processes))
         self._local_hits: Dict[str, Tuple[float, int]] = {}
         self._local_slots: Dict[str, int] = {}
+        self._local_leases: Dict[str, Dict[str, float]] = {}
         self._degraded_logged = False
         self.degraded_events = 0
         self._lock = asyncio.Lock()
@@ -161,6 +173,35 @@ class RateLimiter:
                 return
             async with self._lock:
                 self._local_slots[key] = max(0, self._local_slots.get(key, 0) - 1)
+
+    async def acquire_lease(self, key: str, holder: str, max_concurrent: int, ttl_s: int) -> bool:
+        """Takes a concurrency place for `holder`, or renews the one it has. False when all places are taken."""
+        try:
+            ok = int(await self._redis().eval(_LEASE, 1, key, holder, int(max_concurrent), int(ttl_s))) > 0
+            self._recovered()
+            return ok
+        except Exception as exc:  # noqa: BLE001
+            self._degraded(exc)
+            async with self._lock:
+                now = time.monotonic()
+                held = {h: end for h, end in self._local_leases.get(key, {}).items() if end > now}
+                ok = holder in held or len(held) < max(1, max_concurrent // self.local_processes)
+                if ok:
+                    held[holder] = now + ttl_s
+                self._local_leases[key] = held
+                return ok
+
+    async def release_lease(self, key: str, holder: str) -> None:
+        """Best effort: a lease that cannot be released in Redis expires."""
+        held = self._local_leases.get(key)
+        if held is not None:
+            held.pop(holder, None)
+            if not held:
+                self._local_leases.pop(key, None)
+        try:
+            await self._redis().zrem(key, holder)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("lease not released, it will expire: %s", type(exc).__name__)
 
     async def healthy(self) -> bool:
         try:

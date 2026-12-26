@@ -44,15 +44,15 @@ maintenance_work_mem = 512MB
 row_security = on
 ```
 
-Application SQLAlchemy connection pool parameters (`src/backend/core/database.py`):
-```python
-engine_kwargs = {
-    "pool_size": 20,
-    "max_overflow": 10,
-    "pool_pre_ping": True,
-    "pool_recycle": 1800,  # 30 minutes
-}
-```
+Application connection pool (`src/backend/core/config.py`, used by `src/backend/core/database.py`):
+
+| Process | `DATABASE_POOL_SIZE` | `DATABASE_MAX_OVERFLOW` | Most connections |
+|---|---|---|---|
+| API | 10 (default) | 10 (default) | 20 |
+| Worker (`docker-compose.stack.yml`) | 2 | 3 | 5 |
+
+Together 25, the `DatabaseConnectionsHigh` alert limit. A second API process adds 20: lower these values or raise the
+alert limit first.
 
 ---
 

@@ -9,6 +9,7 @@ import asyncio
 import base64
 import json
 import time
+import uuid
 import logging
 from functools import partial
 from typing import Optional, List, Dict, Any
@@ -16,8 +17,8 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header, WebSocket
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.backend.core.rate_limit import RateLimitUnavailable
-from src.backend.core.database import get_db_session
+from src.backend.core.rate_limit import RateLimitUnavailable, get_rate_limiter
+from src.backend.core.database import bind_tenant_per_transaction, get_db_session, release_connection
 from src.backend.core.auth_middleware import (
     get_security_context,
     get_optional_security_context,
@@ -165,7 +166,7 @@ async def create_voice_session(
         ended_at=session.ended_at,
         metadata_json=session.metadata_json,
         created_at=session.created_at,
-        session_token=issue_voice_session_token(session.tenant_id, session.session_id)
+        session_token=issue_voice_session_token(session.tenant_id, session.session_id, user_id=ctx.user_id)
     )
 
 
@@ -532,6 +533,40 @@ async def list_session_transcripts(
 # REAL-TIME WEBSOCKET STREAMING ENDPOINT (PCM Chunks, VAD, Barge-in, Playback)
 # =============================================================================
 
+class _StreamPlaces:
+    """
+    The places one voice stream takes in the per-user and per-tenant limits, shared by all API processes.
+    They expire unless renewed, so a crashed process does not lock its users out.
+    """
+    RENEW_EVERY_S = 30.0
+
+    def __init__(self, tenant_id: str, user: str):
+        self._limiter, self._holder = get_rate_limiter(), uuid.uuid4().hex
+        # The user's own limit first: somebody over it never uses up a place of the tenant.
+        self._limits = ((self._limiter.key("voice-ws-user", user, tenant_id), settings.voice_ws_max_per_user),
+                        (self._limiter.key("voice-ws-tenant", tenant_id, tenant_id), settings.voice_ws_max_per_tenant))
+        self._ttl = int(2 * settings.voice_ws_idle_timeout_seconds + 2 * self.RENEW_EVERY_S)
+        self._renewed = 0.0
+
+    async def take(self) -> bool:
+        self._renewed = time.monotonic()
+        for key, limit in self._limits:
+            if not await self._limiter.acquire_lease(key, self._holder, limit, self._ttl):
+                return False
+        return True
+
+    async def renew(self) -> None:
+        if time.monotonic() - self._renewed >= self.RENEW_EVERY_S:
+            try:
+                await self.take()
+            except RateLimitUnavailable:
+                pass  # a call that was let in goes on while Redis is away
+
+    async def release(self) -> None:
+        for key, _limit in self._limits:
+            await self._limiter.release_lease(key, self._holder)
+
+
 @router.websocket("/ws/{session_id}")
 async def websocket_voice_streaming(
     websocket: WebSocket,
@@ -556,11 +591,30 @@ async def websocket_voice_streaming(
     if claims.session_id != session_id:
         await websocket.close(code=4403)
         return
-    t_id = claims.tenant_id
-    await bind_tenant_context(db, t_id)
+    places = _StreamPlaces(claims.tenant_id, claims.user_id or f"session:{session_id}")
+    try:
+        try:
+            allowed = await places.take()
+        except RateLimitUnavailable:
+            await websocket.close(code=1013)
+            return
+        if not allowed:
+            logger.warning(f"Voice stream refused for session {session_id}: too many open streams for this user or tenant")
+            await websocket.close(code=4429)
+            return
+        await _run_voice_stream(websocket, session_id, claims.tenant_id, db, places)
+    finally:
+        await places.release()
+
+
+async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db: AsyncSession, places: _StreamPlaces) -> None:
+    # The database session holds a connection only during a step that uses it: an open call that is silent, listening,
+    # thinking or speaking holds none. Every step ends with release_connection.
+    bind_tenant_per_transaction(db, t_id)
     service = VoiceSessionService(db)
 
     session = await service.get_session(t_id, session_id)
+    await release_connection(db)
     if not session:
         await websocket.close(code=4404)
         return
@@ -585,7 +639,7 @@ async def websocket_voice_streaming(
     # Two tasks: read_client never waits for a turn, so interruptions and keep-alives work during a long one.
     # run_jobs is the only user of the database session and runs one job at a time, in order.
     jobs: asyncio.Queue = asyncio.Queue(maxsize=8)
-    turn_running = False
+    job_running = turn_running = False
     silence_reply = False  # interrupted before the reply was ready: send its text without audio
     client_gone = False
 
@@ -598,8 +652,7 @@ async def websocket_voice_streaming(
         turn_running, silence_reply = True, False
         try:
             turn_res = await service.process_turn(tenant_id=t_id, session_id=session_id, **turn_input)
-            await db.commit()
-            await bind_tenant_context(db, t_id)
+            await release_connection(db)
         finally:
             turn_running = False
         await send({
@@ -614,8 +667,7 @@ async def websocket_voice_streaming(
 
     async def verify_caller(otp_code: str) -> None:
         v_res = await service.verify_caller_identity(t_id, session_id, otp_code)
-        await db.commit()
-        await bind_tenant_context(db, t_id)
+        await release_connection(db)
         await send({"type": "CALLER_VERIFIED", "verified": v_res["verified"], "message": v_res["message"]})
 
     async def request_otp() -> None:
@@ -626,15 +678,29 @@ async def websocket_voice_streaming(
             await send({"type": "OTP_UNAVAILABLE", "session_id": session_id})
 
     async def run_jobs() -> None:
+        nonlocal job_running
         while (job := await jobs.get()) is not None:
-            await job()
+            job_running = True
+            try:
+                await job()
+                await release_connection(db)
+            finally:
+                job_running = False
 
     async def read_client() -> None:
         nonlocal silence_reply
         speech_buffer = bytearray()
         speech_announced = False
         while True:
-            message = await websocket.receive()
+            await places.renew()
+            try:
+                message = await asyncio.wait_for(websocket.receive(), settings.voice_ws_idle_timeout_seconds)
+            except asyncio.TimeoutError:
+                if job_running or not jobs.empty():
+                    continue  # the caller is waiting for an answer
+                logger.info(f"Voice session {session_id} closed: no message for {settings.voice_ws_idle_timeout_seconds:g} s")
+                await websocket.close(code=1008, reason="idle")  # 1008: the app shell does not reconnect by itself
+                return
             if message.get("type") == "websocket.disconnect":
                 # normal client close: receiving again would raise RuntimeError and be logged as a failure
                 logger.info(f"WebSocket client disconnected for voice session {session_id}")

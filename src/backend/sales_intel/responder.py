@@ -30,6 +30,7 @@ import re
 import time
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
+from src.backend.core.database import release_connection
 from src.ai.output_guard import ClaimVerifier, EvidenceEnvelope, OutputGuard
 from src.backend.sales_intel import language_policy as LP
 from src.backend.sales_intel import strategy as S
@@ -219,8 +220,13 @@ async def respond(agent, ctx: Dict[str, Any], utterance: str, redacted: str) -> 
     t0 = time.perf_counter()
     trace: Dict[str, Any] = {"prompt_chars": len(system_prompt) + len(prompt), "llm_calls": 1}
     data, problems = None, []
+    raw = getattr(agent, "_model_reply", None)  # set when the turn is redone: the model is asked once per turn
+    if raw is None:
+        agent._released = await release_connection(agent.db)
     try:
-        raw = await llm(system_prompt, prompt, {"session_id": state["session_id"], "turn": state["turn"]})
+        if raw is None:
+            agent._model_reply = {"status": "ERROR"}
+            raw = agent._model_reply = await llm(system_prompt, prompt, {"session_id": state["session_id"], "turn": state["turn"]})
         trace.update({"llm_status": raw.get("status"), "llm_latency_ms": raw.get("latency_ms"),
                       "llm_metrics": raw.get("metrics") or {}})
         if raw.get("status") in (None, "SUCCESS"):

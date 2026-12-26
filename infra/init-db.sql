@@ -2550,6 +2550,7 @@ ALTER TABLE system_alert_events ADD CONSTRAINT fk_same_tenant_system_alert_event
 
 -- 3. Commerce invariants (F-28)
 CREATE UNIQUE INDEX IF NOT EXISTS uq_sales_orders_tenant_quote ON sales_orders (tenant_id, quote_id) WHERE quote_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sales_orders_tenant_idempotency ON sales_orders (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_refund_requests_tenant_idempotency ON refund_requests (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_intents_tenant_idempotency ON payment_intents (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 ALTER TABLE refund_requests ADD CONSTRAINT ck_refund_amount_positive CHECK (amount_cents > 0);
