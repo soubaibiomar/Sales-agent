@@ -84,7 +84,9 @@ def gitleaks_stage(monkeypatch, tmp_path, scanned, exit_code=0, revisions="--all
 
     def fake_run(cmd, **_kw):
         code, text = 0, ""
-        if cmd[0] == "git":
+        if cmd[:2] == ["git", "rev-parse"]:
+            text = str(tmp_path / "shared.git")  # what a linked worktree, where the pipeline runs, answers
+        elif cmd[0] == "git":
             text = in_range["--merges" in cmd]
             code = 0 if text else 128
         elif cmd[1] == "run":
@@ -102,6 +104,7 @@ def test_gitleaks_scans_regular_and_merge_commits_of_every_ref(monkeypatch, tmp_
     assert "--log-opts=--all --no-merges" in regular
     assert "--log-opts=--all --merges --diff-merges=first-parent" in merges
     for cmd in (regular, merges):
+        assert f"{(tmp_path / 'shared.git').resolve()}:/git:ro" in cmd and "GIT_DIR=/git" in cmd
         assert "--redact" in cmd and cmd[cmd.index("--network") + 1] == "none"
     assert len({cmd[cmd.index("--report-path") + 1] for cmd in (regular, merges)}) == 2
 

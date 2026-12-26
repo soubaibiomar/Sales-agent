@@ -8,6 +8,10 @@ Two scans, because `git log -p` shows no changes for a merge commit, so a secret
 resolving a conflict was never read: one for the regular commits, one for the merges. Gitleaks also
 exits 0 when git refuses the range or finds nothing in it, so a scan that read no commit although
 the range has some fails the stage.
+
+The pipeline runs in a linked worktree, whose .git is a file with a host path that means nothing in
+the container: from 2026-12-03 to 2026-12-26 every guarded run read 0 commits and still passed. So the
+shared git directory is mounted by itself and named in GIT_DIR.
 """
 import argparse
 import json
@@ -45,9 +49,12 @@ def scan(kind: str, revisions: str, repo: Path, report: Path) -> bool:
         return False
     expected = int(counted.stdout)
     out(f"Scanning {expected} {kind} commits reachable from {revisions}")
+    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    git_dir = (repo / common).resolve()  # an absolute answer (linked worktree) replaces repo
     report.unlink(missing_ok=True)
     cmd = ["docker", "run", "--rm", "--network", "none",
            "-e", "GIT_CONFIG_COUNT=1", "-e", "GIT_CONFIG_KEY_0=safe.directory", "-e", "GIT_CONFIG_VALUE_0=*",
+           "-e", "GIT_DIR=/git", "-v", f"{git_dir}:/git:ro",
            "-v", f"{repo}:/repo:ro", "-v", f"{report.parent}:/out",
            IMAGE, "git", "/repo", f"--log-opts={revisions} {only}{log_opts}", "--redact", "--no-banner", "--no-color",
            "--report-format", "json", "--report-path", f"/out/{report.name}", "--exit-code", "3"]
