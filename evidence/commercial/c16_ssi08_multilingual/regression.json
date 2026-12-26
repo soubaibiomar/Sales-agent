@@ -1,0 +1,90 @@
+{
+ "status": "PASS after an isolated rerun: the full run had 4 load-related timeouts, so it was not 0 failed in one pass",
+ "date": "2026-12-24",
+ "code_under_test": "5252698 (matcher unchanged since)",
+ "full_run": [
+  {
+   "suite": "tests/voice without the 3 Whisper files",
+   "passed": 102,
+   "failed": 2,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 366
+  },
+  {
+   "suite": "tests/sales_intel, ai, adversarial_ai, analytics, unit/test_multilingual_matrix, security/test_dec16_tokens",
+   "passed": 716,
+   "failed": 2,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 500
+  },
+  {
+   "suite": "3 Whisper files (real ASR)",
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 30
+  }
+ ],
+ "failed_in_full_run": {
+  "test_shared_quota_on_live_redis_holds_across_service_instances": "Redis read timeout",
+  "test_customer_voice_supervisor_turn_fencing_and_routing": "Ollama qwen3.5:4b read timeout",
+  "test_rag_tenant_isolation_boundary": "Ollama embeddinggemma read timeout",
+  "test_rag_acl_role_filtering": "Ollama embeddinggemma read timeout"
+ },
+ "rerun_of_those_4_alone": {
+  "passed": 4,
+  "failed": 0,
+  "skipped": 0,
+  "seconds": 19,
+  "code_changes": "none"
+ },
+ "distinct_tests": {
+  "total": 828,
+  "passed_in_full_run": 824,
+  "passed_on_rerun": 4,
+  "skipped": 0
+ },
+ "earlier_run_without_postgres_redis_whisper": {
+  "runs": [
+   {
+    "suite": "C16 matcher + copilot tests (5 files)",
+    "passed": 538,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 17
+   },
+   {
+    "suite": "tests/voice without the 3 Whisper files",
+    "passed": 97,
+    "failed": 3,
+    "errors": 1,
+    "skipped": 3,
+    "seconds": 548
+   },
+   {
+    "suite": "tests/sales_intel, ai, adversarial_ai, analytics, unit/test_multilingual_matrix, security/test_dec16_tokens",
+    "passed": 710,
+    "failed": 1,
+    "errors": 1,
+    "skipped": 6,
+    "seconds": 550
+   }
+  ],
+  "failures_all_infrastructure": {
+   "PostgreSQL connection timeout": [
+    "test_voice_real_postgres (setup)",
+    "test_task03_persistent_postgres_telephony_routing_and_security_definer",
+    "test_step11_real_postgres (setup)",
+    "test_postgres_rls_and_append_only_history"
+   ],
+   "Redis not reachable": [
+    "test_task02_audiosocket_live_redis_call_admission_quota_and_outage",
+    "test_task01_audiosocket_graceful_shutdown_cancels_inference_and_releases_redis_lease"
+   ]
+  },
+  "skips": "9: 7 need dev PostgreSQL, 2 need Redis"
+ }
+}

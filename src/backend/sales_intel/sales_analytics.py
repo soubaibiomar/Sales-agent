@@ -19,6 +19,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import and_, func, select
 
+from src.backend.sales_intel import intent_patterns
+
 WINDOW_DAYS = 90
 REPORT_SCAN_LIMIT = 500
 OPEN_QUOTE = ("PRICED", "APPROVED", "ISSUED", "SENT")
@@ -26,32 +28,41 @@ HEURISTIC_NOTE = ("Qualification temperature/score is an explainable heuristic o
                   "not a calibrated conversion probability.")
 _A = r"(?:[a-zà-ÿ']*)"
 INTENTS: List[Tuple[str, re.Pattern]] = [
-    ("NEXT_ACTION", re.compile(r"prochaine?s? (?:meilleure )?action|next (?:best )?action|que (?:dois|faut)[- ](?:je|il) faire|"
+    ("NEXT_ACTION", re.compile(r"prochaine?s? (?:meilleure )?(?:action|[ée]tape)|next (?:best )?(?:action|step)|que (?:dois|faut)[- ](?:je|il) faire|"
                                r"action recommand|recommended action", re.I)),
-    ("COACHING", re.compile(r"\bcoach|s'am[ée]liorer|am[ée]lior\w* (?:l'agent|nos appels|les appels)|points? faibles|"
+    ("COACHING", re.compile(r"\bcoach|s'am[ée]liorer|am[ée]lior\w* (?:l'agent|nos appels|les appels)|points? faibles|agent\b.*\bprogresser|"
                             r"how can (?:the agent|we|our calls) improve|weak(?:ness|nesses| points)", re.I)),
-    ("WHY_HOT", re.compile(r"pourquoi\b.*\b(?:chaud|hot|qualifi|class)|why\b.*\b(?:hot|qualified|classified)", re.I)),
+    ("WHY_HOT", re.compile(r"(?:pourquoi|quelle raison)\b.*\b(?:chaud|hot|qualifi|class)|why\b.*\b(?:hot|qualified|classified)", re.I)),
     ("TOP_QUALIFIED", re.compile(r"(?:plus|most|mieux|best|meilleurs?)\s+(?:qualifi|chauds?|hot|prometteu)|hottest|"
-                                 r"prospects? (?:les )?plus (?:qualifi|chaud|prometteu)|best leads|top (?:prospects|leads)", re.I)),
+                                 r"prospects? (?:les )?plus (?:qualifi|chaud|prometteu)|best leads|meilleurs? (?:prospects?|leads?)|top (?:prospects|leads)", re.I)),
     ("OBJECTIONS", re.compile(r"objection", re.I)),
-    ("QUOTES_AWAITING", re.compile(r"devis\b.*\b(?:d[ée]cision|r[ée]ponse|client)|quot\w*\b.*\b(?:await|pending decision|decision)", re.I)),
-    ("FOLLOW_UPS", re.compile(r"relanc|[àa] rappeler|follow[- ]?ups?|suivi autoris|need (?:a )?call ?back", re.I)),
-    ("LOST_REASONS", re.compile(r"\bperdu|\blost\b|raisons? de(?:s)? (?:perte|[ée]chec)|why .*\blose\b", re.I)),
-    ("PRODUCT_INTEREST", re.compile(r"produits?\b.*\b(?:int[ée]r[eê]t|demand|populaire|attir)|products?\b.*\b(?:interest|demand|popular)|"
+    # "devia" / "dévie": Whisper hears "Quels devis attendent" as "Quelle devia tente" (C14 evidence).
+    ("QUOTES_AWAITING", re.compile(r"devis\b.*\b(?:d[ée]cision|r[ée]ponse|client)|\bd[ée]vi[ae]?\b.*\b(?:d[ée]cision|r[ée]ponse)|quot\w*\b.*\b(?:await|pending decision|decision)", re.I)),
+    ("FOLLOW_UPS", re.compile(r"relanc|[àa] rappeler|\brecontacter\b|follow[- ]?ups?|suivi autoris|needs? (?:a )?call ?back", re.I)),
+    # Any tense of "perdre" after pourquoi: Whisper hears "avons-nous perdu" as "vous nous perdez" (C14 evidence).
+    ("LOST_REASONS", re.compile(r"\bperdu|pourquoi\b.*\bperd(?:s|ons|ez|ent|re)?\b.*\b(?:affaires?|clients?|ventes?|deals?|contrats?|march[ée]s?|opportunit)|"
+                                r"\blost\b|raisons? de(?:s)? (?:perte|[ée]chec)|why .*\blose\b", re.I)),
+    ("PRODUCT_INTEREST", re.compile(r"produits?\b.*\b(?:int[ée]r[eê]t|demand|populaire|attir|recherch[ée]e?s?\b)|products?\b.*\b(?:interest|demand|popular)|"
                                     r"most (?:interest|requested)", re.I)),
-    ("ATTENTION", re.compile(r"attention|[àa] risque|at risk|opportunit\w*\b.*\b(?:bloqu|stagn|n[ée]glig)|neglected", re.I)),
-    ("FORECAST", re.compile(r"pr[ée]vision|forecast", re.I)),
+    ("ATTENTION", re.compile(r"attention|[àa] risque|at risk|opportunit\w*\b.*\b(?:bloqu|stagn|n[ée]glig)|(?:opportunit|affaire|dossier)\w*\b.*\bdanger|neglected", re.I)),
+    ("FORECAST", re.compile(r"pr[ée]vision|forecast|combien\b.*\b(?:va|vais|allons|vont)\b.*\bvendre", re.I)),
 ]
 _PREDICTIVE_OVERVIEW = re.compile(r"scoring|churn|attrition|mlops", re.I)
 
 
 def classify(text: str) -> Optional[str]:
+    """SSI-08 intent of a manager question, or None. Deterministic: French/English patterns on the text,
+    then Arabic / Darija / Arabizi rules on its normalized form (intent_patterns)."""
+    text = (text or "")[:intent_patterns.MAX_CHARS].replace("\u2019", "'")  # bounded: typed input has no length limit
+    normalized = intent_patterns.normalize(text)
+    if intent_patterns.is_order(normalized):
+        return None
     for name, rx in INTENTS:
-        if rx.search(text or ""):
+        if rx.search(text):
             if name == "FORECAST" and _PREDICTIVE_OVERVIEW.search(text):
                 return None  # model-overview question: the existing MLOps overview path answers it
             return name
-    return None
+    return intent_patterns.match(normalized)
 
 
 def _utc() -> datetime:
