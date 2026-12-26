@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HARNESS = path.resolve(import.meta.dirname, '..', '..', 'src', 'frontend', 'webchat_widget', 'harness.html');
+const HARNESS = path.join(import.meta.dirname, 'webchat_embed_harness.html');
 
 /** @returns {Promise<{origin: string, close: () => void}>} */
 export function serveHarness({ api, widget, port = 0, headers = {} }) {
