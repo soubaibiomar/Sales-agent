@@ -43,6 +43,8 @@ C05S = S + "test_control05_scoping_and_refusals.py"
 C21T, C21S = S + "test_control21_attachment_safety.py", S + "test_control21_attachment_scanner.py"
 CHAT, CORS = S + "test_webchat_sessions.py", S + "test_c16_webchat_cors.py"
 AUTH, RS = S + "test_auth_and_rbac.py", S + "test_group_c_identity_rs256.py"
+HARD, RACES = S + "test_c16_drill_and_order_hardening.py", "tests/concurrency/test_c16_order_and_invoice_races.py"
+STREAMS = V + "test_c16_voice_stream_resources.py"
 WIRE = "tests/integrations/test_c13_providers_wire.py"
 DRILL, LIVE = EV + "incident_drill.json", EV + "live_control_probe.json"
 
@@ -52,8 +54,9 @@ R = {
         [GA + "::test_f10_insecure_defaults_refused_outside_development", "stage:20"], "Development defaults stay in the repository by design; they only work in development."),
  "02": ("PASS", "Only .env.example is tracked; real env files are ignored and left out of the image.",
         [GF + "::test_dockerfile_is_non_root_and_excludes_secrets", "tests/step01/test_repo_hygiene.py"], ""),
- "03": ("PASS", "Full-history secret scan is clean apart from 12 reviewed exact fingerprints. Production secrets are generated per stack and required.",
-        ["stage:8", GF + "::test_stack_requires_secrets_and_exposes_only_the_proxy"], ""),
+ "03": ("PASS", "The secret scan read @GLREG@ regular and @GLMERGE@ merge commits of the full history: clean apart from 12 reviewed exact fingerprints. Production secrets are generated per stack and required.",
+        ["stage:8", GF + "::test_stack_requires_secrets_and_exposes_only_the_proxy", S + "test_local_pipeline_guards.py::test_gitleaks_stage_fails_when_a_scan_proves_nothing"],
+        "The pipeline scans from 2026-12-03 up to release 2139f6e read 0 commits and still passed; this one read them all."),
  "04": ("PASS", "Route audit: @LOGIN@ of @ROUTES@ HTTP routes need a login. The other @OPEN@ are login, health, signed links, signed webhooks, voice-session tokens and the public web chat (see 34).",
         [AUTH, GA + "::test_f01_client_tenant_header_never_authenticates", "stage:20", EV + "route_audit.txt"], ""),
  "05": ("PARTIAL", "Route audit: of the @LOGIN@ HTTP routes that need a login, @ROLE@ also check a permission or role on the server and @OWN@ act only on the caller's own account; a test fails if any route needs only a login. A sales rep now lists, opens and totals only its own orders. A user can be limited to one site for quotes, orders and everything that hangs on them, in the queries and in the database rules. Every refused request of a known caller goes to the audit log.",
@@ -69,8 +72,8 @@ R = {
         [AUTH + "::test_privileged_actions_require_step_up_mfa", S + "test_c07_telephony_admin_and_rls.py"], ""),
  "10": ("PASS", "API docs and metrics return 404 from outside; docs exist only in development.", ["stage:20", GF], ""),
  "11": ("PASS", "This run's pipeline logs and artifacts were scanned for secrets.", [EV + "gitleaks_evidence_scan.txt"], ""),
- "12": ("PARTIAL", "Readiness and unhandled errors do not leak internals.",
-        [GF + "::test_liveness_checks_nothing_and_leaks_nothing", LIVE, DRILL], "About 130 handlers return the text of the domain error, 5 of them for any exception. One proven leak: a blocked injection attempt is answered with the filter pattern that caught it."),
+ "12": ("PARTIAL", "Readiness and unhandled errors do not leak internals. A blocked prompt injection gets one generic answer; the rule that matched is only in the server log.",
+        [GF + "::test_liveness_checks_nothing_and_leaks_nothing", HARD + "::test_refused_injection_hides_the_rule_and_logs_it", LIVE, DRILL], "About 135 handlers return the text of the domain error, 6 of them for any exception."),
  "13": ("PARTIAL", "No live secret found in the reachable history.", ["stage:8", GC + "::test_f22_no_database_dumps_tracked"],
         "An old development database dump and the academic demo key are still in Git history, and that key is still used by a localhost-only stack. Removing them needs a history rewrite."),
  "14": ("PASS", "No secret, tenant or token is hard-coded in the web pages.", [GE + "::test_no_hardcoded_tenant_or_tokens", "stage:8"], ""),
@@ -96,8 +99,8 @@ R = {
         "No command ends all sessions of one user or tenant. The drill had to suspend the tenant or revoke the signing key for everyone."),
  "26": ("PASS", "RS256 only, with key rotation, issuer, audience and expiry checks.", [RS, "stage:20"], ""),
  "27": ("PASS", "Only listed origins are allowed; the production stack allows its own address only. The web chat allows exactly the sites listed in its widget token, without credentials.", [LIVE, CORS], ""),
- "28": ("PARTIAL", "Shared limits on login failures, tenant API traffic, calls and the public web chat (per address and per session, checked through the proxy); they refuse when Redis is down.",
-        [S + "test_group_c_rate_limits.py", S + "test_c02_tenant_api_rate_limit.py", CHAT, "stage:20", DRILL], "Public quote pages have no limit."),
+ "28": ("PARTIAL", "Shared limits on login failures, tenant API traffic, calls, the public web chat (per address and per session, checked through the proxy) and live voice streams (5 per user, 50 per tenant); they refuse when Redis is down.",
+        [S + "test_group_c_rate_limits.py", S + "test_c02_tenant_api_rate_limit.py", CHAT, STREAMS + "::test_a_user_has_a_limited_number_of_streams", "stage:20", DRILL], "Public quote pages have no limit."),
  "29": ("PASS", "Test and staging stacks listen on 127.0.0.1 only and use throwaway secrets and data.", ["stage:2", "stage:20", S + "test_local_pipeline_guards.py"], ""),
  "30": ("PASS", "Production refuses the known development values.", [GA + "::test_f10_insecure_defaults_refused_outside_development", "stage:20"], ""),
  "31": ("PASS", "Payment, carrier, telephony, WhatsApp, email and SMS callbacks all need a valid signature.",
@@ -121,9 +124,9 @@ R = {
  "42": ("PASS", "Business and security changes go to a hash-chained, append-only audit log. So does every refused request of a known caller, cross-tenant attempts included.",
         [GC + "::test_f12_least_privilege_and_tamper_evident_audit", C05S, DRILL],
         "A refusal without a proven identity (failed login, unsigned webhook) belongs to no tenant, so it is only logged and counted. During a flood, repeated refusals are summed up in one entry."),
- "43": ("PARTIAL", "Prometheus evaluates @ALERTS@ alert rules for availability, errors, latency, queues, database, backups and voice; each rule has a test. Refused requests are counted.",
-        [GF + "::test_alert_rules_and_scrape_config", "infra/observability/alerts_test.yml", OPS + "live_metrics_audit.json", DRILL],
-        "No rule for login attacks or refused requests, and no receiver: in the drill nobody would have been told."),
+ "43": ("PARTIAL", "Prometheus evaluates @ALERTS@ alert rules for availability, errors, latency, queues, database, backups and voice; each rule has a test. Three of them cover refused cross-tenant attempts, bursts of failed sign-ins and account lockouts.",
+        [GF + "::test_alert_rules_and_scrape_config", "infra/observability/alerts_test.yml", HARD + "::test_cross_tenant_refusals_are_counted_without_identifiers", HARD + "::test_failed_sign_ins_are_counted_by_outcome", OPS + "live_metrics_audit.json", DRILL],
+        "No receiver is configured, so an alert reaches nobody."),
  "44": ("PARTIAL", "An encrypted backup was restored into an isolated database with matching data. Recovery to a point in time was drilled: @RPO@ s of data lost, recovered in @RTO@ s (small database). The production backup command is tested and runs before each deployment.",
         ["evidence/commercial/c14_engineering_acceptance/dr_isolated_restore.json", OPS + "pitr_restore_drill.json", "tests/integration/test_c15_production_backup_restore.py", EV + "rollback_drill.json"],
         "The scheduled backup tasks exist but are not installed, continuous archiving is optional and off by default, and there is no real off-site copy. Until then the possible data loss is unbounded."),
@@ -133,7 +136,7 @@ R = {
  "48": ("PARTIAL", "HTTPS at the proxy; secrets, MFA seeds, signing keys, recordings and backups are encrypted.", [GC + "::test_f30_integration_secrets_encrypted_at_rest_and_carrier_secret_per_tenant", "stage:20"],
         "The certificate comes from a local authority, traffic inside the Docker network is not encrypted, and disk encryption was not checked."),
  "49": ("PASS", "Every table with a tenant column has forced row-level security, checked again on the live stack.", ["stage:10", DRILL, "tests/integration/test_postgres_rls.py"], ""),
- "50": ("PARTIAL", "A 21-stage gate blocks untested code; it rejected this release's first candidate.", ["stage:9", S + "test_local_pipeline_guards.py"], "No recorded review by a second person."),
+ "50": ("PARTIAL", "A 21-stage gate blocks untested code; it has rejected earlier candidates.", ["stage:9", S + "test_local_pipeline_guards.py"], "No recorded review by a second person."),
  "51": ("PASS", "Handlers copy named fields from typed schemas; extra fields never reach the database models.", [S + "test_group_d_regressions.py::test_f18_api_ignores_client_supplied_roles", S + "test_permission_catalog_coverage.py"], ""),
  "52": ("PASS", "No shell execution or eval in the application.", ["stage:6"], ""),
  "53": ("PASS", "No unsafe deserialisation in the application.", ["stage:6"], "The separate MLflow service loads model files it trained itself."),
@@ -141,9 +144,9 @@ R = {
  "55": ("PASS", "Privileged roles must complete a second factor; each code works once.", [AUTH + "::test_privileged_role_creation_requires_mfa", GAF + "::test_totp_code_cannot_be_replayed", "stage:20"], ""),
  "56": ("PARTIAL", "Same message and similar timing for unknown accounts and wrong passwords.", [AUTH + "::test_account_enumeration_timing_defense"],
         "After five failures an existing account answers 'locked' and an unknown one does not, which reveals that the account exists."),
- "57": ("PARTIAL", "Refunds, credit notes, discounts and stock have caps, two-person approval and second-factor rules.", [GA + "::test_f03_refund_mfa_cumulative_cap_idempotency_and_four_eyes", GAF],
+ "57": ("PARTIAL", "Refunds, credit notes, discounts and stock have caps, two-person approval and second-factor rules. Only an order that waits for payment can become paid; money captured for a cancelled order is kept, audited and refundable.", [HARD + "::test_only_an_order_waiting_for_payment_becomes_paid", HARD + "::test_confirming_a_payment_for_a_cancelled_order_writes_nothing", GA + "::test_f03_refund_mfa_cumulative_cap_idempotency_and_four_eyes", GAF],
         "A purchase order can be approved by the person who created it, without a second factor."),
- "58": ("PASS", "Concurrent approvals, stock reservations, orders and refunds keep consistent results.", ["tests/concurrency/test_hot_sku_and_reservations.py", "tests/concurrency/test_approval_races.py", "tests/concurrency/test_order_and_quote_acceptance_races.py"], ""),
+ "58": ("PASS", "Concurrent approvals, stock reservations, orders and refunds keep consistent results. Identical orders sent at once make one order (unique key, migration 034) and simultaneous invoices each get their own number.", [RACES, "tests/concurrency/test_hot_sku_and_reservations.py", "tests/concurrency/test_approval_races.py", "tests/concurrency/test_order_and_quote_acceptance_races.py"], "The audit of 2026-12-26 disproved the PASS of release 2139f6e: retried orders were duplicated and simultaneous invoices refused. Both are fixed and tested here. Quote numbers have 6 hex digits, so two can collide."),
  "59": ("PASS", "Repeated or old webhooks are ignored.", [S + "test_payment_security_and_webhooks.py::test_webhook_replay_deduplication", GC + "::test_f29_telephony_replay_rejected_from_durable_nonce", WIRE], ""),
  "60": ("PASS", "The release pipeline is local and holds no cloud credential; the hosted workflows are read-only.", [S + "test_local_pipeline_guards.py"], ""),
  "61": ("PARTIAL", "The release does not depend on hosted actions.", [S + "test_local_pipeline_guards.py"], "The optional GitHub workflows pin actions by tag, not by commit."),
@@ -151,19 +154,20 @@ R = {
         "Base images are pinned by tag, not digest. The lab Asterisk image uses 'latest'."),
  "63": ("PASS", "Rate limits, output guard, payment mode, signing keys and speech quota all refuse when their check is unavailable.",
         [GA + "::test_f08_guard_fails_closed", S + "test_group_c_rate_limits.py", V + "test_tts_elevenlabs_provider.py", S + "test_local_pipeline_guards.py::test_stack_passes_every_provider_mode_and_defaults_to_disabled"], ""),
- "64": ("PARTIAL", "API, worker, database, Redis and object storage have CPU and memory limits; requests are capped at 10 MB.", ["stage:20", LIVE], "The proxy and Prometheus have no limit."),
+ "64": ("PARTIAL", "API, worker, database, Redis and object storage have CPU and memory limits; requests are capped at 10 MB. An open voice stream holds no database connection between messages, is closed after 180 s of silence and is limited per user and tenant. API and worker use at most 25 database connections.", ["stage:20", LIVE, STREAMS],
+        "The proxy and Prometheus have no limit. Voice turns over REST and telephone still hold a database connection while the model answers. The 25-connection limit counts on a single API process."),
  "65": ("PARTIAL", "Output is masked, knowledge is scoped to the tenant, and order details need a verified caller.", [A + "test_claim_verifier_and_guard.py", V + "test_customer_voice_security.py", "stage:13"], "Leakage from the live model was only tested on a small set."),
  "66": ("PASS", "Prices, stock and discounts in a reply must match database evidence, or the reply is replaced.", [A + "test_claim_verifier_and_guard.py", "tests/security/test_group_b_regressions.py::test_agent_output_is_grounded_or_rejected"], ""),
  "67": ("PASS", "The model can only propose; sensitive actions need the right person and a second factor.", [GA + "::test_f06_manager_action_needs_real_totp_and_same_user", GAF + "::test_voice_without_valid_totp_executes_nothing", S + "test_group_d_regressions.py"], ""),
  "68": ("PARTIAL", "Tokens are kept per browser tab, and the strict content policy limits script theft.", [GE + "::test_served_app_sends_strict_csp"], "Access and refresh tokens are readable by page scripts (sessionStorage)."),
  "69": ("PASS", "The page to open after login must be a local .html page name.", [LIVE], "Checked by running the page's own rule against hostile addresses; no automated regression test."),
- "70": ("PASS", "The voice WebSocket needs a signed session token; a forged one is refused.", [GA + "::test_f13_websocket_requires_session_token", "stage:20"], "No GraphQL endpoint exists."),
+ "70": ("PASS", "The voice WebSocket needs a signed session token; a forged one is refused. Open streams are limited per user and per tenant, and silent ones are closed.", [GA + "::test_f13_websocket_requires_session_token", STREAMS, "stage:20"], "No GraphQL endpoint exists. In release 2139f6e, 29 idle streams of one user could stop the platform."),
  "SAI-01": ("PARTIAL", "Order details stay closed until a one-time code is verified; there is no fixed code.", [GA + "::test_f05_static_otp_rejected_and_delivered_otp_accepted", GC + "::test_f29_otp_is_hashed_single_use_and_shared_across_workers"],
             "Real delivery of the code is BLOCKED until there is an SMS account, so no real caller can be verified yet."),
  "SAI-02": ("PASS", "Spoken manager actions need the same user, the permission and a valid single-use code.", [V + "test_manager_copilot_and_mfa.py", GAF, V + "test_task01_02_03_reliability_mfa_and_lifecycle.py"], ""),
  "SAI-03": ("PARTIAL", "The caller number is never trusted, and replayed calls or codes are refused.", [V + "test_customer_voice_security.py::test_customer_voice_caller_id_anti_spoofing_gate", GC + "::test_f29_telephony_replay_rejected_from_durable_nonce"], "Synthetic or cloned voices are not detected."),
  "SAI-04": ("PARTIAL", "Disclosure comes before any audio, recording needs consent, and audio and transcripts are purged on time.", [V + "test_c05_language_ivr.py", S + "test_group_c_recording_retention.py", GC + "::test_f13_worker_applies_retention"], "No evidence of a CNDP declaration or legal review of the wording."),
- "SAI-05": ("PARTIAL", "Web voice is encrypted and signed; calls are limited per tenant and caller.", ["stage:20", V + "test_telephony_adapter_and_security.py", V + "test_c05_c07_live_admission_routing_dtmf.py"], "The lab telephone leg is plain SIP and RTP without encryption."),
+ "SAI-05": ("PARTIAL", "Web voice is encrypted and signed; calls are limited per tenant and caller, web voice streams per user and tenant.", ["stage:20", STREAMS, V + "test_telephony_adapter_and_security.py", V + "test_c05_c07_live_admission_routing_dtmf.py"], "The lab telephone leg is plain SIP and RTP without encryption."),
  "SAI-06": ("PASS", "Knowledge search is limited to the tenant and the document's allowed roles.", ["stage:13", A + "test_rag_pipeline.py", "stage:20"], ""),
  "SAI-07": ("PASS", "Tools have typed inputs, a role allowlist, a deadline and server-side permission checks.", [A + "test_tool_gateway.py", S + "test_group_d_regressions.py::test_f17_model_proposed_tool_call_is_executed_and_grounds_the_answer"], ""),
  "SAI-08": ("PASS", "Amounts, stock and discounts are checked against the domain services before they are said.", [A + "test_claim_verifier_and_guard.py", "tests/sales_intel/test_ssi_agent_scenarios.py", GA + "::test_f08_guard_fails_closed"], ""),
@@ -194,8 +198,11 @@ def figures(run: Path) -> dict:
     """Every number used in the texts above, read from the evidence of the assessed release."""
     routes = [int(x) for x in re.findall(r"\d+", " ".join((ROOT / EV / "route_audit.txt").read_text(encoding="utf-8").splitlines()[:2]))]
     sca = (run / "07-sca.log").read_text(encoding="utf-8")
+    secrets = [int(x) for x in re.findall(r"(\d+) commits scanned", (run / "08-gitleaks.log").read_text(encoding="utf-8"))]
+    if len(secrets) != 2 or 0 in secrets:
+        raise SystemExit(f"REFUSED: the secret scan read {secrets} commits; expected regular and merge commits")
     pitr = json.loads((ROOT / OPS / "pitr_restore_drill.json").read_text(encoding="utf-8"))
-    return {"ROUTES": routes[0], "LOGIN": routes[1], "OPEN": routes[2], "ROLE": routes[3] + routes[4], "OWN": routes[5],
+    return {"ROUTES": routes[0], "LOGIN": routes[1], "OPEN": routes[2], "ROLE": routes[3] + routes[4], "OWN": routes[5], "GLREG": secrets[0], "GLMERGE": secrets[1],
             "NPM": sum(int(n) for n in re.findall(r"(?:package-lock\.json|Cargo\.lock): (\d+) locked packages", sca)),
             "SHIP": re.search(r"distinct packages, (\d+) of them in the release app", sca)[1],
             "BUILD": re.search(r"(\d+) fixable HIGH/CRITICAL in \d+ Android build tools", sca)[1],

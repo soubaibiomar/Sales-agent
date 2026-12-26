@@ -25,6 +25,27 @@ EV = ROOT / EV_REL
 OLD_REL = "evidence/commercial/c15_post_merge_requalification"
 TRIVY, GITLEAKS = "aquasec/trivy:0.77.0", "zricethezav/gitleaks:v8.30.1"
 OLD_COMMIT = "418d675"
+PREV, PREV_COMMIT = "2139f6e", "4298ced"  # the release signed before this one, and its dossier commit
+PREV_REL = f"{EV_REL}/signed-{PREV}"
+HARD, RACES, STREAMS = ("tests/security/test_c16_drill_and_order_hardening.py", "tests/concurrency/test_c16_order_and_invoice_races.py",
+                        "tests/voice/test_c16_voice_stream_resources.py")
+# Defects of the previous release: (what happened, what happens now, test file, tests). The report is refused unless every test passed in the run.
+FIXED = [
+    ("A cancelled order became paid when its payment arrived", "Only an order waiting for payment becomes paid. Money captured for a cancelled order is kept, audited and refundable",
+     HARD, ("test_only_an_order_waiting_for_payment_becomes_paid", "test_confirming_a_payment_for_a_cancelled_order_writes_nothing", "test_money_captured_for_a_cancelled_order_is_kept_and_refundable")),
+    ("No order ever became `FULFILLED`, so the return rate was always 0", "A paid order is fulfilled when every unit is in a delivered shipment",
+     HARD, ("test_pay_deliver_return_refund_moves_the_return_rate", "test_the_last_two_parcels_delivered_at_once_fulfil_the_order")),
+    ("A blocked prompt injection was told which filter rule matched", "One generic answer; the rule is only in the server log", HARD, ("test_refused_injection_hides_the_rule_and_logs_it",)),
+    ("No alert for cross-tenant attempts or login attacks", "Three alert rules on new counters. There is still no receiver",
+     HARD, ("test_cross_tenant_refusals_are_counted_without_identifiers", "test_failed_sign_ins_are_counted_by_outcome")),
+    ("29 idle voice streams of one user stopped the platform for every tenant", "An open stream holds no database connection between messages, closes after 180 s of silence, and is limited to 5 per user and 50 per tenant",
+     STREAMS, ("test_an_open_stream_holds_no_connection_between_messages", "test_a_silent_stream_is_closed_but_not_during_a_turn", "test_a_user_has_a_limited_number_of_streams")),
+    ("The same order sent 20 times at once created 10 to 19 orders", "One order per tenant and key (migration 034); a key reused for another request answers 409",
+     RACES, ("test_twenty_identical_orders_at_once_make_one", "test_a_key_never_shows_somebody_elses_order")),
+    ("27 of 30 simultaneous invoices were refused", "Each gets its own number", RACES, ("test_thirty_invoices_at_once_get_thirty_numbers",)),
+    ("An unknown product answered 500, or 502 through the proxy", "It answers 422, and an unhandled error closes its connection",
+     RACES, ("test_an_unknown_product_is_the_clients_error", "test_an_unhandled_error_tells_the_proxy_not_to_reuse_the_connection")),
+]
 
 
 def load(path: Path):
@@ -104,6 +125,15 @@ def facts(run: Path, s: dict) -> dict:
             raise SystemExit(f"REFUSED: {name} evidence is about {tag}, not {s['image_tag']}")
     if load(EV / "migration_check.json")["result"] != "PASS":
         raise SystemExit("REFUSED: the migration check did not pass")
+    passed = {(t.get("classname").replace(".", "/") + ".py", t.get("name").split("[")[0]) for t in cases
+              if not any(t.find(x) is not None for x in ("failure", "error", "skipped"))}
+    missing = [n for _, _, path, names in FIXED for n in names if (path, n) not in passed]
+    if missing:
+        raise SystemExit(f"REFUSED: cited tests did not pass in the run: {missing}")
+    secrets = commits_scanned(run)
+    if len(secrets) != 2 or 0 in secrets:
+        raise SystemExit(f"REFUSED: the secret scan read {secrets} commits; expected regular and merge commits")
+    old_roll = load(ROOT / PREV_REL / "rollback_drill.json")
     migrations = sorted(p.name for p in (ROOT / "src/backend/migrations").glob("[0-9][0-9][0-9]_*.sql"))
     return {"tests": len(cases), "passed": len(cases) - failed - skipped, "failed": failed, "skipped": skipped,
             "stages": s["counts"]["PASS"] + 1, "staging": len(staging), "staging_ok": sum(c["ok"] for c in staging),
@@ -118,7 +148,14 @@ def facts(run: Path, s: dict) -> dict:
             "spoken": load(ROOT / "evidence/commercial/c16_ssi08_multilingual/spoken_matrix.json")["c14_vs_c16"],
             "probes": load(ROOT / "evidence/commercial/c16_ssi08_multilingual/text_matrix.json")["fresh_probes_first_pass"],
             "alerts": len(re.findall(r"^\s*- alert:", (ROOT / "infra/observability/alerts.yml").read_text(encoding="utf-8"), re.M)),
+            "secrets": secrets, "prev": controls(ROOT / PREV_REL / "security_controls_82.csv"),
+            "prev_rollback": next(x for x in old_roll["steps"] if x["step"].startswith("ROLLBACK")),
             "new": controls(EV / "security_controls_82.csv"), "old": controls(ROOT / OLD_REL / "security_controls_82.csv")}
+
+
+def commits_scanned(run: Path) -> list:
+    log = run / "08-gitleaks.log"
+    return [int(x) for x in re.findall(r"(\d+) commits scanned", log.read_text(encoding="utf-8"))] if log.exists() else []
 
 
 def native_findings(run: Path) -> list:
@@ -147,7 +184,8 @@ def other_runs(run: Path) -> str:
         cases = ET.parse(d / "regression-junit.xml").getroot().iter("testcase")
         bad = [f"test `{t.get('name')}`" for t in cases if t.find("failure") is not None or t.find("error") is not None]
         bad = bad or [f"stage {x['stage']}, {x['title']}" for x in s["stages"] if x["status"] == "FAIL"]
-        out.append(f"- `{d.name}`: {s['verdict']}" + (f", failed: {', '.join(bad)}" if bad else ", all stages passed; replaced because a test was added after it"))
+        out.append(f"- `{d.name}`: {s['verdict']}" + (f", failed: {', '.join(bad)}" if bad else ", all stages passed; replaced by a later commit")
+                   + f"; its secret scan read {sum(commits_scanned(d))} commits")
     return "\n".join(out) or "- none"
 
 
@@ -164,13 +202,22 @@ def total(rows, pick=lambda r: True) -> str:
     return " | ".join(str(c[v]) for v in VERDICTS) + f" | {sum(c.values())}"
 
 
-FOLLOW_UPS = """1. `mark_order_paid` still accepts a `CANCELLED` order.
-2. No code moves an order to `FULFILLED`, so the return rate always shows 0.
-3. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
-4. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
-5. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
-6. The backup tasks are not registered, and no alert has a recipient.
-7. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested."""
+FOLLOW_UPS = """Left open on purpose by the fixes above:
+
+1. A product stocked in two warehouses makes an order that names no warehouse fail with 500.
+2. Quote numbers still use 6 hex digits, so two quotes can draw the same number. Order numbers now use 10 and are drawn again when taken.
+3. Voice turns over REST and telephone still hold a database connection while the model answers. Only the live web stream was fixed.
+4. The 25-connection limit counts on one API process. A second one adds up to 20: lower the pool size or raise the alert limit first.
+5. With payments disabled, approving a refund answers 502 (refused by the provider). 503 (service unavailable) would be correct.
+
+Also open:
+
+6. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
+7. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
+8. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
+9. The backup tasks are not registered, and no alert has a recipient.
+10. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested.
+11. Speed under load: the audit measured about 80 requests per second on one API process of `2139f6e`. The response-time targets were met with 5 users and missed with 25 (orders read in 384 ms at p95, target 250 ms). Not measured again."""
 
 
 def report(run: Path, s: dict):
@@ -179,22 +226,26 @@ def report(run: Path, s: dict):
     v1, inc, probe, t, pitr, r = f["rollback"]["v1"]["tag"], f["inc"], f["probe"], f["trivy"], f["pitr"], f["routes"]
     run_rel = run.relative_to(ROOT).as_posix()
     changed = [(c, f["old"][c]["verdict"], f["new"][c]["verdict"]) for c in f["new"] if f["old"][c]["verdict"] != f["new"][c]["verdict"]]
-    touched = [c for c in ("05", "21", "37", "42", "43", "44") if c not in {x[0] for x in changed}]
+    touched = [c for c in ("05", "21", "37", "42", "43", "44", "57", "64") if c not in {x[0] for x in changed}]
     line = {k: f"{v['c16']}/{v['of']} (was {v['c14']})" for k, v in f["spoken"].items()}
     first = {k: f"{v['matched']}/{v['total']}" for k, v in f["probes"].items()}
     a_ok, a_bad = pages("c16_ui_phase_a", ("create", "mutations", "pages_desktop", "pages_mobile", "rbac", "shared"))
     b_ok, b_bad = pages("c16_ui_phase_b", ("phase_b_desktop", "phase_b_mobile", "phase_b_rbac", "widget", "widget_outage"))
     p0 = collections.Counter(x["verdict"] for x in f["new"].values() if x["priority_here"] == "P0")
+    if f["tests"] < 2541 or f["node_pass"] < 161:
+        raise SystemExit(f"REFUSED: {f['tests']} Python and {f['node_pass']} Node tests; the release has at least 2541 and 161")
     ok = f["failed"] == f["skipped"] == 0 and f["staging"] == f["staging_ok"] and f["rollback"]["result"] == "PASS" and f["node_fail"] == 0
     if not ok:
         raise SystemExit("REFUSED: a cited result is not clean")
+    fixed = "\n".join(f"| {before} | {now} | `{path}`: {', '.join(f'`{n}`' for n in names)} |" for before, now, path, names in FIXED)
+    moved = [(c, f["prev"][c]["verdict"], f["new"][c]["verdict"]) for c in f["new"] if f["prev"][c]["verdict"] != f["new"][c]["verdict"]]
     md = f"""# Selia: Final Release Acceptance (C16)
 
 **Assessed:** {s['generated_utc'][:10]} · **Release:** `{s['image_tag']}` · **Commit:** `{commit}`
 
-**What changed since `4159ca0`:** the C16 work was merged (list below). The full pipeline, the upgrade, rollback and incident drills and the
-live control probe were all run on this release. `RELEASE_MANIFEST.json` signs it. The files signed for `4159ca0` are kept in
-`{EV_REL}/signed-4159ca0/`.
+**What changed since `{PREV}`:** the serious defects that the audit of 2026-12-26 and the incident drill found in it were fixed (list below, migration
+{f['last_migration']}); smaller ones are still open. The full pipeline, the upgrade, rollback and incident drills and the live control probe were all run again on this release. `RELEASE_MANIFEST.json`
+signs it. The files signed for the earlier releases are kept in `{PREV_REL}/` and `{EV_REL}/signed-4159ca0/`.
 
 ## Verdict
 
@@ -214,6 +265,7 @@ The signature is a local lab key, not a person's approval. The owner's decision 
 |---|---|---|---|
 | Local pipeline | **PASS** | {f['stages']}/21 stages; {f['tests']:,} Python tests, {f['failed']} failed, {f['skipped']} skipped; {f['staging_ok']}/{f['staging']} staging checks, {f['webchat']} of them on the web chat through the proxy | `{run_rel}/summary.md` |
 | Frontend tests | **PASS** | {f['node_pass']} passed, {f['node_fail']} failed | `node_tests.txt` |
+| Secret scan of the Git history | **PASS** | {f['secrets'][0]} regular and {f['secrets'][1]} merge commits read, 0 leaks. Earlier runs read none (see corrections) | `{run_rel}/08-gitleaks.log` |
 | Database migrations | **PASS** | {f['migrations']} files, 000 to {f['last_migration']} without a gap; built from empty, and upgraded from 031 with data kept | `migration_check.json` |
 | Vulnerability scan of the image | **PASS** (gate) | 0 high or critical findings that have a fix. **{t['high_without_a_fix']} high findings ({t['distinct_high_cves_without_a_fix']} CVEs) have no fix yet** (53 on `4159ca0`) | `trivy_summary.json` |
 | Mobile and desktop packages | **PASS** (gate) | {f['npm']} npm and Cargo packages and {f['ship']} shipping Android packages: {len(f['native']) or 'no'} finding(s) of any severity{': ' + '; '.join(' '.join(x) for x in f['native']) if f['native'] else ''}. **{f['build']} high or critical findings in Android build tools**, not in the app: reported only, by the owner's decision | `{run_rel}/07-sca.log` |
@@ -229,7 +281,10 @@ Unless a full path is given, evidence is in `{EV_REL}/`.
 
 **Limits of these results**
 - Everything ran on one Windows laptop, on 127.0.0.1, with payments and all other external providers disabled.
-- The rollback drill put back the application, not the database: v1 ran on the database that v2 had already upgraded.
+- The rollback drill put back the application, not the database: v1 (`{v1.split(':')[1]}`) ran on the database that v2 had already upgraded to {f['last_migration']}.
+- The rollback figure in the dossier of `{PREV_COMMIT}` ({f['prev_rollback']['total_seconds']} s) was measured on the image before migration 034. The figure above is new.
+- The image was built from the committed source without mounted code. Its base and dependency layers came from Docker's build cache; the
+  application layer is new. The vulnerability scan read the finished image.
 - Other projects share this machine and leave little free memory, so timings are not performance figures.
 
 **Incident steps that did not work**
@@ -240,6 +295,21 @@ Unless a full path is given, evidence is in `{EV_REL}/`.
 
 The four outdated steps of the first drill are no longer in the runbook, so they are not part of this drill. A refused cross-tenant
 attempt is now in the audit log, which the first drill missed.
+
+## Defects of `{PREV}` fixed in this release
+
+| Before | Now | Proof: tests that passed in this run |
+|---|---|---|
+{fixed}
+
+## Corrections to the dossier signed for `{PREV}`
+
+- **The secret scan read nothing.** Stage 8 reported PASS, but since 2026-12-03 every pipeline run in a separate worktree read 0 commits, because
+  the scanner could not open the Git directory. That includes the signed run of `{PREV}`. The stage now fails when it reads no commit, and it can
+  read the history again. This first real scan found nothing beyond the 12 fingerprints already reviewed.
+- **Controls 58 and 70 were PASS, and they were wrong.** The audit reproduced duplicated orders and refused invoices (58), and one user stopping the
+  platform with idle voice streams (70, and 64). It also lowered 57, because a cancelled order could become paid. The verdicts below count only the
+  fixed code and the tests of this run.
 
 ## Merged in C16
 
@@ -276,11 +346,14 @@ The browser checks ran on the separate branches, before the merge, and were not 
 | Baseline 01-70 | {total(f['new'], lambda x: not x['control_id'].startswith('SAI'))} |
 | SAI-01 to SAI-12 | {total(f['new'], lambda x: x['control_id'].startswith('SAI'))} |
 | **Total now** | {total(f['new'])} |
+| Total signed for `{PREV}` | {total(f['prev'])} |
 | Total at `{OLD_COMMIT}` | {total(f['old'])} |
 
 Of the {sum(p0.values())} P0 controls, {p0['PASS']} are PASS, {p0['PARTIAL']} PARTIAL and {p0['FAIL']} FAIL. The full register is `security/evidence/final-control-matrix.md`.
 
-**Changed verdicts:** {', '.join(f'{c} {f["new"][c]["control"].lower()}: {a} → **{b}**' for c, a, b in changed) or 'none'}.
+**Changed since `{PREV}`:** {', '.join(f'{c}: {a} → **{b}**' for c, a, b in moved) or 'no verdict. 58 and 70 are PASS again, now with tests for the defects that the audit found; 57 and 64 stay PARTIAL'}.
+
+**Changed since `{OLD_COMMIT}`:** {', '.join(f'{c} {f["new"][c]["control"].lower()}: {a} → **{b}**' for c, a, b in changed) or 'none'}.
 
 **Improved, but still {'/'.join(sorted({f['new'][c]['verdict'] for c in touched}))}**
 
@@ -289,7 +362,7 @@ Of the {sum(p0.values())} P0 controls, {p0['PASS']} are PASS, {p0['PARTIAL']} PA
 """ + "\n".join(f"| {c}, {f['new'][c]['control'].lower()} | {f['new'][c]['limits']} |" for c in touched) + f"""
 
 **Fix these first, before anyone outside this machine can reach Selia:**
-1. **Alerts (43):** add rules for login attacks and refused requests, and a person who receives them.
+1. **Alerts (43):** name a person who receives them and configure the receiver.
 2. **Attachments (21):** run the real antivirus engine and download the files that channels announce.
 3. **Public quote pages (28):** no rate limit.
 4. **Backups (44):** install the scheduled tasks and use a second, off-site disk.
@@ -336,7 +409,10 @@ Of the {sum(p0.values())} P0 controls, {p0['PASS']} are PASS, {p0['PARTIAL']} PA
            f"{inc['counts']['executed_not_ok']} did not; no alert receiver). 82 controls: " + ", ".join(f"{c_new[v]} {v}" for v in VERDICTS if c_new[v]) + ". See the C16 section. |\n")
     text = re.sub(r"^\| \*\*C16\*\* \|.*\n", "", text, flags=re.M)
     text = re.sub(r"(^\| \*\*C15\*\* \|.*\n)", lambda m: m[1] + row, text, count=1, flags=re.M)
-    text = re.sub(r"^- \*\*Last Updated:\*\*.*$", f"- **Last Updated:** {s['generated_utc'][:10]} (C16 merged, qualified and signed on `{short}`)", text, count=1, flags=re.M)
+    text = re.sub(r"^\| Full-history gitleaks \(pinned v8\.30\.1\) \|.*$", lambda m: f"| Full-history gitleaks (pinned v8.30.1) | **PASS** on `{short}`: {f['secrets'][0]} regular and "
+                  f"{f['secrets'][1]} merge commits read, 0 leaks. **Correction:** the pipeline runs from 2026-12-03 to `{PREV}` read 0 commits and still passed. The owner reviewed the old test and demo "
+                  "fixtures in C15; they are listed as exact fingerprints in `.gitleaksignore` |", text, count=1, flags=re.M)
+    text = re.sub(r"^- \*\*Last Updated:\*\*.*$", f"- **Last Updated:** {s['generated_utc'][:10]} (audit fixes merged, C16 qualified and signed again on `{short}`)", text, count=1, flags=re.M)
     section = f"""## C16 — Final Consolidation ({s['generated_utc'][:10]}, commit `{short}`)
 
 Evidence: `{run_rel}/` and `{EV_REL}/`. Report: `reports/final-release-acceptance.md`.
@@ -346,7 +422,8 @@ Evidence: `{run_rel}/` and `{EV_REL}/`. Report: `reports/final-release-acceptanc
 """ + "\n".join(f"| Control {c}, {f['new'][c]['control'].lower()} | {f['old'][c]['verdict']} | **{f['new'][c]['verdict']}** |"
                 for c in sorted({x[0] for x in changed} | set(touched))) + f"""
 | 82 controls (PASS / PARTIAL / NOT VERIFIED / N/A) | {' / '.join(str(collections.Counter(x['verdict'] for x in f['old'].values())[v]) for v in ('PASS', 'PARTIAL', 'NOT VERIFIED', 'N/A'))} | {' / '.join(str(c_new[v]) for v in ('PASS', 'PARTIAL', 'NOT VERIFIED', 'N/A'))} |
-| Rollback and incident drills | on `73c5143` | repeated on `{short}` |
+| Rollback and incident drills | on `73c5143` | repeated on `{short}`, after migration {f['last_migration']} |
+| Defects of `{PREV}` found by the audit of 2026-12-26 and the incident drill | not known | {len(FIXED)} fixed and tested; 5 limits left open (below) |
 | Spoken Copilot, Arabic and Darija (synthetic voices) | FAIL (0/11 each) | Arabic {line['ar-MA'].split(' ')[0]}, Darija {line['ary-Arab'].split(' ')[0]}; real speakers **NOT VERIFIED** |
 | Pages in the new design (C08) | 5 done | 13 main and 20 secondary pages done |
 | Web chat widget | none | embeddable, exact origins only |
