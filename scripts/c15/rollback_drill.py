@@ -70,7 +70,7 @@ def state():
             out[path] = {"status": r.status_code, "body": r.text[:300]}
     out["containers"] = {n: run("docker", "inspect", n, "--format", "{{.Image}}")[1] for n in RUNNING}
     out["revision_label"] = run("docker", "inspect", "selia-prod-api", "--format", '{{index .Config.Labels "org.opencontainers.image.revision"}}')[1]
-    # Differs between the two releases (4.2.1 in v1, 4.3.3 in v2): proves that the running code changed, not only a tag.
+    # Recorded for the C15 drill, where it differed between the releases; the image digest and revision label are the proof.
     out["filelock_in_container"] = run("docker", "exec", "selia-prod-api", "python", "-c", "import filelock; print(filelock.__version__)")[1]
     out["database_system_identifier"] = psql("SELECT system_identifier FROM pg_control_system()")
     out["migrations_applied"] = psql("SELECT count(*) FROM schema_migrations")
@@ -113,7 +113,7 @@ def main() -> int:
         ok = good
     same_db = len({s["state"].get("database_system_identifier") for s in steps if s["state"]}) == 1
     result = "PASS" if ok and len(steps) == 4 and same_db else "FAIL"
-    rep = {"drill": "C15 local production rollback", "result": result, "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    rep = {"drill": "local production rollback", "result": result, "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "v1": {"tag": a.v1, "id": ids["v1"]}, "v2": {"tag": v2, "id": ids["v2"], "pipeline_run": a.run},
            "same_database_throughout": same_db, "steps": steps}
     p = Path(a.report)

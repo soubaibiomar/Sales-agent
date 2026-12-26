@@ -28,21 +28,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "security/evidence/final-control-matrix.md"
-CSV_OUT = ROOT / "evidence/commercial/c15_post_merge_requalification/security_controls_82.csv"
+CSV_OUT = ROOT / "evidence/commercial/c16_final_qualification/security_controls_82.csv"
 NOV24 = ROOT / "reports/claude-inspection/security_control_assessment.csv"
 VERDICTS = ["PASS", "PARTIAL", "FAIL", "BLOCKED", "NOT VERIFIED", "N/A"]
 
 S, V, A = "tests/security/", "tests/voice/", "tests/ai/"
-C15 = "evidence/commercial/c15_local_production_qualification/"  # release 73c5143: drills, live probe
-PM = "evidence/commercial/c15_post_merge_requalification/"  # merged candidate
+EV = "evidence/commercial/c16_final_qualification/"  # drills, live probe, scans and route audit of the assessed release
+OPS = "evidence/commercial/c16_ops_latency_qa/"
 GA, GAF, GC, GE, GF = (S + f for f in ("test_group_a_p0_regressions.py", "test_group_a_finalization.py",
                                        "test_group_c_regressions.py", "test_group_e_regressions.py", "test_group_f_regressions.py"))
 C05F, C05M = S + "test_control05_function_level_authorization.py", S + "test_control05_menu_permissions.py"
 C05V = S + "test_control05_voice_callbacks.py"
-C21T, CHAT = S + "test_control21_attachment_safety.py", S + "test_webchat_sessions.py"
+C05S = S + "test_control05_scoping_and_refusals.py"
+C21T, C21S = S + "test_control21_attachment_safety.py", S + "test_control21_attachment_scanner.py"
+CHAT, CORS = S + "test_webchat_sessions.py", S + "test_c16_webchat_cors.py"
 AUTH, RS = S + "test_auth_and_rbac.py", S + "test_group_c_identity_rs256.py"
 WIRE = "tests/integrations/test_c13_providers_wire.py"
-DRILL, LIVE = C15 + "incident_drill.json", C15 + "live_control_probe.json"
+DRILL, LIVE = EV + "incident_drill.json", EV + "live_control_probe.json"
 
 # id: (verdict, what was verified, [evidence], remaining gap)
 R = {
@@ -52,12 +54,11 @@ R = {
         [GF + "::test_dockerfile_is_non_root_and_excludes_secrets", "tests/step01/test_repo_hygiene.py"], ""),
  "03": ("PASS", "Full-history secret scan is clean apart from 12 reviewed exact fingerprints. Production secrets are generated per stack and required.",
         ["stage:8", GF + "::test_stack_requires_secrets_and_exposes_only_the_proxy"], ""),
- "04": ("PASS", "Route audit: 210 of 241 HTTP routes need a login. The other 31 are login, health, signed links, signed webhooks, voice-session tokens and the public web chat (see 34).",
-        [AUTH, GA + "::test_f01_client_tenant_header_never_authenticates", "stage:20", PM + "route_audit.txt"], ""),
- "05": ("PARTIAL", "Route audit: of the 210 HTTP routes that need a login, 204 also check a permission or role on the server and 6 act only on the caller's own account. The voice callback list, which shows callers' names and phone numbers, now needs conversations:read; a test fails if any route needs only a login. The interface hides what a role cannot open and shows refused data as restricted, not as zero.",
-        [S + "test_permission_catalog_coverage.py", GA + "::test_f01_permissions_required_on_operator_apis", C05F, C05V, C05M,
-         "evidence/commercial/c12_forecast_rbac_live.json", PM + "route_audit.txt"],
-        "orders:read covers all orders of the tenant, so a sales rep can still add up its sales, although company figures are limited to managers. The workbook also asks for a record of refused requests and limits per site: refusals are not written to the audit log, and access is limited by tenant and role only."),
+ "04": ("PASS", "Route audit: @LOGIN@ of @ROUTES@ HTTP routes need a login. The other @OPEN@ are login, health, signed links, signed webhooks, voice-session tokens and the public web chat (see 34).",
+        [AUTH, GA + "::test_f01_client_tenant_header_never_authenticates", "stage:20", EV + "route_audit.txt"], ""),
+ "05": ("PARTIAL", "Route audit: of the @LOGIN@ HTTP routes that need a login, @ROLE@ also check a permission or role on the server and @OWN@ act only on the caller's own account; a test fails if any route needs only a login. A sales rep now lists, opens and totals only its own orders. A user can be limited to one site for quotes, orders and everything that hangs on them, in the queries and in the database rules. Every refused request of a known caller goes to the audit log.",
+        [S + "test_permission_catalog_coverage.py", GA + "::test_f01_permissions_required_on_operator_apis", C05F, C05V, C05M, C05S, EV + "route_audit.txt", DRILL],
+        "The workbook asks for tenant and site limits everywhere. Customers, conversations and stock are still limited by tenant only, and a sales rep can read colleagues' quotes. If the owner decides that these are shared on purpose, this control can become PASS."),
  "06": ("PASS", "Forced row-level security plus tenant checks in the services; cross-tenant reads and writes are refused on real PostgreSQL.",
         ["stage:10", S + "test_tenant_isolation.py", "tests/integration/test_postgres_rls.py"], ""),
  "07": ("PASS", "The app role is neither superuser nor allowed to bypass RLS; readiness fails if it is.",
@@ -67,7 +68,7 @@ R = {
  "09": ("PASS", "Admin routes need the permission and, for sensitive actions, a second factor.",
         [AUTH + "::test_privileged_actions_require_step_up_mfa", S + "test_c07_telephony_admin_and_rls.py"], ""),
  "10": ("PASS", "API docs and metrics return 404 from outside; docs exist only in development.", ["stage:20", GF], ""),
- "11": ("PASS", "This run's pipeline logs and artifacts were scanned for secrets.", [PM + "gitleaks_evidence_scan.txt"], ""),
+ "11": ("PASS", "This run's pipeline logs and artifacts were scanned for secrets.", [EV + "gitleaks_evidence_scan.txt"], ""),
  "12": ("PARTIAL", "Readiness and unhandled errors do not leak internals.",
         [GF + "::test_liveness_checks_nothing_and_leaks_nothing", LIVE, DRILL], "About 130 handlers return the text of the domain error, 5 of them for any exception. One proven leak: a blocked injection attempt is answered with the filter pattern that caught it."),
  "13": ("PARTIAL", "No live secret found in the reachable history.", ["stage:8", GC + "::test_f22_no_database_dumps_tracked"],
@@ -83,9 +84,9 @@ R = {
         [GE + "::test_template_interpolations_are_escaped", GE + "::test_served_app_sends_strict_csp", "stage:20"], ""),
  "20": ("PASS", "Sessions use a bearer header and no cookies, so a forged cross-site request carries no login.",
         [GE + "::test_api_client_strips_client_identity_headers", AUTH + "::test_auth_missing_or_malformed_header"], ""),
- "21": ("PARTIAL", "There is no file upload route; attachment types and sizes are checked. Every web chat, email and WhatsApp attachment is stored as unsafe, and a refused media address is not kept.",
-        [S + "test_channel_security.py::test_insecure_file_upload_validation", C21T, "stage:20"],
-        "No antivirus or content scan exists, so no file can ever be cleared. Nothing reads the unsafe mark yet, and rows stored before migration 030 keep their old value."),
+ "21": ("PARTIAL", "There is no file upload route. Every web chat, email and WhatsApp attachment goes through one scan: size, name, real content type, archive limits, then an antivirus engine. The database refuses to mark a file safe without a clean verdict on its real bytes; no scanner, a timeout or an error keeps it quarantined.",
+        [S + "test_channel_security.py::test_insecure_file_upload_validation", C21T, C21S, "stage:20"],
+        "The scanner is switched off by default and was only tested against a simulated ClamAV service; the real one never ran. No channel downloads the file itself yet, so every real attachment stays quarantined."),
  "22": ("PASS", "Recording paths must stay under the tenant's prefix; no route takes a file path.", [S + "test_group_c_recording_retention.py"], ""),
  "23": ("PASS", "Outbound addresses are restricted; private and metadata addresses are refused.",
         [S + "test_channel_security.py::test_anti_ssrf_media_url_protection", WIRE + "::test_outbound_endpoint_policy_ssrf"], ""),
@@ -94,7 +95,7 @@ R = {
         [GC + "::test_f21_refresh_rotation_and_reuse_detection", AUTH + "::test_immediate_session_revocation_on_logout", DRILL],
         "No command ends all sessions of one user or tenant. The drill had to suspend the tenant or revoke the signing key for everyone."),
  "26": ("PASS", "RS256 only, with key rotation, issuer, audience and expiry checks.", [RS, "stage:20"], ""),
- "27": ("PASS", "Only listed origins are allowed; the production stack allows its own address only.", [LIVE], "Checked live; no automated regression test."),
+ "27": ("PASS", "Only listed origins are allowed; the production stack allows its own address only. The web chat allows exactly the sites listed in its widget token, without credentials.", [LIVE, CORS], ""),
  "28": ("PARTIAL", "Shared limits on login failures, tenant API traffic, calls and the public web chat (per address and per session, checked through the proxy); they refuse when Redis is down.",
         [S + "test_group_c_rate_limits.py", S + "test_c02_tenant_api_rate_limit.py", CHAT, "stage:20", DRILL], "Public quote pages have no limit."),
  "29": ("PASS", "Test and staging stacks listen on 127.0.0.1 only and use throwaway secrets and data.", ["stage:2", "stage:20", S + "test_local_pipeline_guards.py"], ""),
@@ -109,20 +110,23 @@ R = {
         "A script can forge the Origin header; it then only reaches the tenant of that public widget, within the rate limits."),
  "35": ("PASS", "Logs mask passwords, tokens, emails, cards and phone numbers, including in tracebacks.", [GF + "::test_redacting_filter_covers_args_and_exceptions", GF + "::test_app_and_worker_install_redaction"], ""),
  "36": ("PASS", "No source map is tracked, and the image contains only src/.", [GF + "::test_dockerfile_is_non_root_and_excludes_secrets", LIVE], ""),
- "37": ("PARTIAL", "No known CVE in the Python packages, none in the 546 locked mobile and desktop packages (CVE-2026-103922 fixed by Capacitor 7.6.11), and no high or critical finding in the image that has a fix. The pipeline now scans all of them.",
-        ["stage:7", "stage:18", PM + "trivy_summary.json", "evidence/commercial/c15_native_dependency_remediation.json", "tests/unit/test_native_lockfile_scan.py"],
-        "@DEBIAN@ The Gradle packages of the Android project have no lockfile and are not scanned. tar 8 and plist 5 are newer than the versions Capacitor asks for; the debug APK builds with them but has never run on a device."),
+ "37": ("PARTIAL", "No known CVE in the Python packages or in the @NPM@ locked mobile and desktop packages, none in the @SHIP@ Android packages that ship in the app, and no high or critical finding in the image that has a fix. The pipeline scans all of them, and the image no longer contains the system packages that the service does not use.",
+        ["stage:7", "stage:18", EV + "trivy_summary.json", "evidence/commercial/c15_native_dependency_remediation.json", "tests/unit/test_native_lockfile_scan.py"],
+        "@DEBIAN@ The Android build tools, which are not in the app, have @BUILD@ high or critical findings with a fix; they are reported and do not block. tar 8 and plist 5 are newer than the versions Capacitor asks for; the debug APK builds with them but has never run on a device."),
  "38": ("PARTIAL", "Every Python package has an exact version.", ["stage:3"], "No package hashes, so a replaced upload with the same version would not be noticed."),
  "39": ("PARTIAL", "Known injection phrases are blocked, and an injected model still cannot change data.",
         ["tests/adversarial_ai/test_adversarial_ai.py", S + "test_group_d_regressions.py::test_f17_disallowed_or_invented_tool_calls_give_no_evidence", DRILL], "Detection is mostly keyword-based and the attack set is small."),
  "40": ("PASS", "Tools run with the caller's server-side permissions and an allowlist per role.", [A + "test_tool_gateway.py", GA + "::test_f07_tools_answer_from_domain_data_only"], ""),
  "41": ("PASS", "The app role cannot delete tenants, create roles or change the audit log.", [GC + "::test_f12_least_privilege_and_tamper_evident_audit"], ""),
- "42": ("PARTIAL", "Business and security changes go to a hash-chained, append-only audit log.", [GC + "::test_f12_least_privilege_and_tamper_evident_audit", DRILL],
-        "A refused cross-tenant attempt leaves no audit event."),
- "43": ("PARTIAL", "Prometheus scrapes the API and evaluates five availability rules.", [GF + "::test_alert_rules_and_scrape_config", DRILL],
-        "No security alert (login attacks, cross-tenant attempts) and no receiver: in the drill nobody would have been told about either."),
- "44": ("PARTIAL", "An encrypted backup was restored into an isolated database with matching data in 5.43 s (small development database). The production backup command never worked before C15; it is fixed, tested, and runs before each deployment.",
-        ["evidence/commercial/c14_engineering_acceptance/dr_isolated_restore.json", "tests/integration/test_c15_production_backup_restore.py", C15 + "rollback_drill.json"], "No backup schedule, no point-in-time recovery and no real off-site copy, so data loss is unbounded."),
+ "42": ("PASS", "Business and security changes go to a hash-chained, append-only audit log. So does every refused request of a known caller, cross-tenant attempts included.",
+        [GC + "::test_f12_least_privilege_and_tamper_evident_audit", C05S, DRILL],
+        "A refusal without a proven identity (failed login, unsigned webhook) belongs to no tenant, so it is only logged and counted. During a flood, repeated refusals are summed up in one entry."),
+ "43": ("PARTIAL", "Prometheus evaluates @ALERTS@ alert rules for availability, errors, latency, queues, database, backups and voice; each rule has a test. Refused requests are counted.",
+        [GF + "::test_alert_rules_and_scrape_config", "infra/observability/alerts_test.yml", OPS + "live_metrics_audit.json", DRILL],
+        "No rule for login attacks or refused requests, and no receiver: in the drill nobody would have been told."),
+ "44": ("PARTIAL", "An encrypted backup was restored into an isolated database with matching data. Recovery to a point in time was drilled: @RPO@ s of data lost, recovered in @RTO@ s (small database). The production backup command is tested and runs before each deployment.",
+        ["evidence/commercial/c14_engineering_acceptance/dr_isolated_restore.json", OPS + "pitr_restore_drill.json", "tests/integration/test_c15_production_backup_restore.py", EV + "rollback_drill.json"],
+        "The scheduled backup tasks exist but are not installed, continuous archiving is optional and off by default, and there is no real off-site copy. Until then the possible data loss is unbounded."),
  "45": ("PASS", "Prometheus and the database have no published port; metrics need a token.", ["stage:20", GF + "::test_metrics_token_required_outside_development"], ""),
  "46": ("PASS", "Content policy, HSTS, frame, type and referrer headers are sent.", ["stage:20", GE + "::test_served_app_sends_strict_csp"], ""),
  "47": ("N/A", "The application sets no cookie.", [LIVE], "Assess again if cookies are introduced (see 68)."),
@@ -186,6 +190,19 @@ def product_priorities() -> dict:
     return dict(re.findall(r"^\| \*\*(\d\d)\*\* \|(?:[^|]*\|){5} \*\*(P\d|N/A)\*\* \|", text, re.M))
 
 
+def figures(run: Path) -> dict:
+    """Every number used in the texts above, read from the evidence of the assessed release."""
+    routes = [int(x) for x in re.findall(r"\d+", " ".join((ROOT / EV / "route_audit.txt").read_text(encoding="utf-8").splitlines()[:2]))]
+    sca = (run / "07-sca.log").read_text(encoding="utf-8")
+    pitr = json.loads((ROOT / OPS / "pitr_restore_drill.json").read_text(encoding="utf-8"))
+    return {"ROUTES": routes[0], "LOGIN": routes[1], "OPEN": routes[2], "ROLE": routes[3] + routes[4], "OWN": routes[5],
+            "NPM": sum(int(n) for n in re.findall(r"(?:package-lock\.json|Cargo\.lock): (\d+) locked packages", sca)),
+            "SHIP": re.search(r"distinct packages, (\d+) of them in the release app", sca)[1],
+            "BUILD": re.search(r"(\d+) fixable HIGH/CRITICAL in \d+ Android build tools", sca)[1],
+            "ALERTS": len(re.findall(r"^\s*- alert:", (ROOT / "infra/observability/alerts.yml").read_text(encoding="utf-8"), re.M)),
+            "RPO": f"{pitr['rpo']['data_volume_lost_s']:.0f}", "RTO": f"{pitr['recoveries']['data_volume_lost']['rto_s']['total']:.1f}"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="ACCEPTED pipeline run id under evidence/local-pipeline/")
@@ -196,8 +213,16 @@ def main() -> int:
     for t in ET.parse(run / "regression-junit.xml").getroot().iter("testcase"):
         ok = not any(t.find(x) is not None for x in ("failure", "error", "skipped"))
         cases[t.get("classname").replace(".", "/") + ".py"].append((t.get("name").split("[")[0], ok))
-    debian = json.loads((ROOT / PM / "trivy_summary.json").read_text(encoding="utf-8"))["register_text"]
+    debian = json.loads((ROOT / EV / "trivy_summary.json").read_text(encoding="utf-8"))["register_text"]
     index, problems, prio = names(), [], product_priorities()
+    tokens = {**figures(run), "DEBIAN": debian}
+    for name, key in (("rollback_drill", lambda d: d["v2"]["tag"]), ("incident_drill", lambda d: d["image"]), ("live_control_probe", lambda d: d["image"])):
+        tag = key(json.loads((ROOT / EV / f"{name}.json").read_text(encoding="utf-8")))
+        if tag != summary["image_tag"]:
+            problems.append(f"{name}.json is about {tag}, not {summary['image_tag']}")
+    drill = json.loads((ROOT / DRILL).read_text(encoding="utf-8"))
+    if not any(x["ok"] and "recorded in the audit log" in x["action"] for x in drill["steps"]):
+        problems.append("42: the drill did not find the refused attempt in the audit log")
     if len(prio) != 70:
         problems.append(f"control-mapping.md: {len(prio)} priorities read, expected 70")
     if summary["verdict"] != "ACCEPTED":
@@ -226,7 +251,10 @@ def main() -> int:
         if cid not in R:
             continue
         verdict, what, refs, gap = R[cid]
-        gap = gap.replace("@DEBIAN@", debian)
+        for k, v in tokens.items():
+            what, gap = what.replace(f"@{k}@", str(v)), gap.replace(f"@{k}@", str(v))
+        if re.search(r"@[A-Z]+@", what + gap):
+            problems.append(f"{cid}: unknown figure in the text")
         if verdict not in VERDICTS or (verdict == "PASS" and not refs) or (verdict in ("PARTIAL", "FAIL", "BLOCKED", "NOT VERIFIED") and not gap):
             problems.append(f"{cid}: verdict {verdict} without the evidence or gap it needs")
         rows.append([cid, index[cid][0], index[cid][1], prio.get(cid, index[cid][1]), verdict, what,
@@ -246,7 +274,7 @@ def main() -> int:
     md = ["# Security control register: 70 baseline controls + SAI-01 to SAI-12", "",
           f"- **Assessed:** {summary['generated_utc'][:10]}, on commit `{summary['source']['commit']}`",
           f"- **Pipeline run:** `{run.name}` ({summary['verdict']})",
-          "- **Drills:** the rollback and incident drills and the live control probe were run on release `73c5143` and not repeated on this commit.",
+          f"- **Drills:** the rollback and incident drills and the live control probe were run on this release (`{summary['image_tag']}`).",
           "- **Scope:** the local production stack on one Windows machine. A PASS here is not a public-production approval.",
           "- **Replaces:** the 2026-11-19 matrix (\"82/82 verified\"). That version was written by a script that always printed the same result, "
           "gave every control the same evidence sentence, cited two test files that do not exist, and used wrong names for controls 55-64 and 68-69.", "",

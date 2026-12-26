@@ -21,12 +21,17 @@
 > **Drilled on 2026-12-22 (C15).** The steps below replace four that did not work when executed: the SQL that matched no
 > connection, a `session_manager.revoke_all_sessions` function that does not exist, an automatic `SILENCED_TAKEOVER` that the
 > code never performs, and changing `JWT_SECRET_KEY` alone, which stops the API from starting. Evidence:
-> `evidence/commercial/c15_local_production_qualification/incident_drill.json`. The drill ran on the staging stack; the
-> commands use the local production container names.
+> `evidence/commercial/c15_local_production_qualification/incident_drill.json`. Drilled again on 2026-12-26 (C16) in this
+> form: `evidence/commercial/c16_final_qualification/incident_drill.json`. The drills ran on the staging stack; the commands
+> use the local production container names.
 
 **Nobody is alerted automatically.** There is no alert for login attacks or cross-tenant attempts, and no alert receiver.
-Someone has to look: `docker logs selia-prod-api`, the `audit_logs` table and Prometheus. A refused cross-tenant attempt
-appears only in the API log, not in `audit_logs`.
+Someone has to look: `docker logs selia-prod-api`, the `audit_logs` table and Prometheus. Refused requests of a known user,
+cross-tenant attempts included, are in `audit_logs` with event type `AUTHZ_REFUSED` *(SQL)*:
+```sql
+SELECT timestamp, tenant_id, actor_id, action, resource_id FROM audit_logs WHERE event_type = 'AUTHZ_REFUSED' ORDER BY timestamp DESC LIMIT 50;
+```
+A refusal without a known user (failed login, unsigned webhook) is only in the API log and in `salesai_authz_refusals_total`.
 
 Commands marked *(SQL)* run with `docker exec -i selia-prod-postgres psql -U postgres -d sales_ai_db`.
 

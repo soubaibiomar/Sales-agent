@@ -25,9 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "RELEASE_MANIFEST.json"
-C15 = ROOT / "evidence/commercial/c15_local_production_qualification"  # drills and live probe, run on 73c5143
-PM = ROOT / "evidence/commercial/c15_post_merge_requalification"  # scan, route audit and register of the signed release
-SIG, PUB = C15 / "RELEASE_MANIFEST.json.sig", C15 / "release_signing_public.pem"
+EV = ROOT / "evidence/commercial/c16_final_qualification"  # drills, live probe, scans, route audit and register of the signed release
+SIG, PUB = EV / "RELEASE_MANIFEST.json.sig", EV / "release_signing_public.pem"
 GIT_OPENSSL = Path("C:/Program Files/Git/mingw64/bin/openssl.exe")
 OPENSSL = str(GIT_OPENSSL) if GIT_OPENSSL.exists() else (shutil.which("openssl") or "openssl")
 
@@ -81,16 +80,15 @@ def main() -> int:
     trivy = json.loads((run / "trivy.json").read_text(encoding="utf-8"))
     vulns = collections.Counter(v["Severity"] for r in trivy.get("Results", []) for v in (r.get("Vulnerabilities") or []))
     sbom = json.loads((run / "sbom.spdx.json").read_text(encoding="utf-8"))
-    rollback = json.loads((C15 / "rollback_drill.json").read_text(encoding="utf-8"))
-    incident = json.loads((C15 / "incident_drill.json").read_text(encoding="utf-8"))
-    controls = collections.Counter(r["verdict"] for r in csv.DictReader((PM / "security_controls_82.csv").open(encoding="utf-8")))
+    rollback = json.loads((EV / "rollback_drill.json").read_text(encoding="utf-8"))
+    incident = json.loads((EV / "incident_drill.json").read_text(encoding="utf-8"))
+    controls = collections.Counter(r["verdict"] for r in csv.DictReader((EV / "security_controls_82.csv").open(encoding="utf-8")))
     files = [run / n for n in ("summary.json", "summary.md", "image.json", "trivy.json", "sbom.spdx.json", "staging.json", "gitleaks.json", "regression-junit.xml",
                                "speech-models.manifest.json", "trivy-native-lockfiles.json", "guard.json")]
-    files += sorted(p for p in C15.iterdir() if p.is_file() and p not in (SIG, PUB))
-    files += sorted(p for p in PM.rglob("*") if p.is_file())
+    files += sorted(p for p in EV.rglob("*") if p.is_file() and p not in (SIG, PUB))
     files += [ROOT / "security/evidence/final-control-matrix.md", ROOT / "reports/final-release-acceptance.md"]
     openssl("pkey", "-in", key, "-pubout", "-out", PUB)
-    scan = json.loads((PM / "trivy_summary.json").read_text(encoding="utf-8"))
+    scan = json.loads((EV / "trivy_summary.json").read_text(encoding="utf-8"))
     if scan["image"] != s["image_tag"]:
         raise SystemExit("REFUSED: trivy_summary.json is about another image.")
     manifest = {

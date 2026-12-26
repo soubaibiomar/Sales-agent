@@ -2,6 +2,7 @@
 RELEASE_MANIFEST.json -text
 evidence/commercial/c15_local_production_qualification/** -text
 evidence/commercial/c15_post_merge_requalification/** -text
+evidence/commercial/c16_final_qualification/** -text
 evidence/local-pipeline/20261222T163745Z-73c5143/** -text
 evidence/local-pipeline/20261223T105106Z-4159ca0/** -text
 security/evidence/final-control-matrix.md -text

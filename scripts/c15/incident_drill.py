@@ -1,14 +1,16 @@
 """
-C15 incident-response drill: executes docs/runbooks/incident-response.md against the exact
+Incident-response drill: executes docs/runbooks/incident-response.md against the exact
 release image on the EPHEMERAL staging stack (project selia-staging: tmpfs data, throwaway
 secrets in a temp directory, 127.0.0.1:18443). It never touches local production or any
 persistent volume, and it contacts nobody: notification steps are tabletop only.
 
-Scenario (synthetic): the session of tenant A's administrator is stolen (P0). The drill runs
-each runbook step AS WRITTEN first, records whether it works, then the working equivalent.
+Scenario (synthetic): the session of tenant A's administrator is stolen (P0). "runbook_ref" is the
+threat and step number in the runbook. The four steps that failed in the first drill (2026-12-22) are
+gone from both. The report holds a timeline of detection, containment, triage and recovery, and the
+list of what did not work for the post-mortem.
 
     .venv/Scripts/python.exe scripts/c15/incident_drill.py --image selia/sales-ai-platform:<sha>
-        --report evidence/commercial/c15_local_production_qualification/incident_drill.json
+        --report <evidence>/incident_drill.json
 
 No password, token, TOTP seed or key is printed or written to the report.
 """
@@ -38,9 +40,25 @@ STEPS = []
 T0 = time.monotonic()
 
 
+def phase(ref):
+    """Incident phase of a runbook step."""
+    if ref == "setup" or ref.startswith("detection"):
+        return ref.split(" ")[0]
+    if ref.startswith(("Threat 1.4", "Threat 3.3")):
+        return "triage"
+    return "post-mortem" if ref.startswith("Section 3") else "recovery" if ref.startswith("Threat 3") else "containment"
+
+
+def alert_rules():
+    """Names of the alert rules that could report an attack, and of all rules."""
+    names = [l.split("alert:")[1].strip() for l in (ROOT / "infra/observability/alerts.yml").read_text(encoding="utf-8").splitlines() if "- alert:" in l]
+    return [n for n in names if re.search("auth|login|tenant|refus|ratelimit", n, re.I)], names
+
+
 def step(ref, action, mode, expected, observed, ok, seconds=None):
     """mode: EXECUTED | TABLETOP. ok: True/False, or None when the step is not a pass/fail check."""
-    STEPS.append({"t_plus_s": round(time.monotonic() - T0, 1), "runbook_ref": ref, "action": action, "mode": mode,
+    STEPS.append({"t_plus_s": round(time.monotonic() - T0, 1), "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                  "phase": phase(ref), "runbook_ref": ref, "action": action, "mode": mode,
                   "expected": expected, "observed": str(observed)[:600], "ok": ok, "seconds": seconds})
     print(f"  [{'OK ' if ok else 'BAD' if ok is False else '-- '}] ({mode}) {ref}: {action} -> {str(observed)[:220]}", flush=True)
 
@@ -106,43 +124,35 @@ def drill(c, ident, up, values):
     s = me(c, ta, **{"X-Tenant-ID": ident["tb"]})
     step("detection", "attacker replays A's token while claiming tenant B", "EXECUTED", "403, no data", s, s == 403)
     audit1 = int(sql("SELECT count(*) FROM audit_logs;") or 0)
-    alerts = [l.split("alert:")[1].strip() for l in (ROOT / "infra/observability/alerts.yml").read_text(encoding="utf-8").splitlines()
-              if "alert:" in l]
-    step("detection", "is that attempt recorded or alerted?", "EXECUTED", "audit event and alert for a cross-tenant attempt",
-         f"audit rows added: {audit1 - audit0}; Prometheus alerts defined: {alerts} (none for auth or tenancy); no Alertmanager receiver",
-         audit1 > audit0 and any("auth" in x.lower() or "tenant" in x.lower() for x in alerts))
+    security_rules, rules = alert_rules()
+    last = sql("SELECT event_type FROM audit_logs ORDER BY timestamp DESC LIMIT 1;")
+    step("detection", "is that attempt recorded in the audit log?", "EXECUTED", "audit event for a refused cross-tenant attempt",
+         f"audit rows added: {audit1 - audit0}; last event type: {last or 'none'}", audit1 > audit0)
+    step("detection", "does an alert exist for it?", "EXECUTED", "an alert rule and a receiver",
+         f"{len(rules)} alert rules, {len(security_rules)} about logins or refused requests {security_rules}; no Alertmanager receiver", False)
 
-    # ---- Threat 1, step 1: as written
-    out = sql("SELECT count(*) FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'sales_app_user' "
-              "AND query LIKE '%tenants%') t;")
-    ok, sec = until(lambda: c.get("/ready").status_code == 200 and me(c, tb) == 200, 60)
-    step("Threat 1.1", "terminate matching sales_app_user connections (SQL as written)", "EXECUTED",
-         "attacker's connections dropped, service recovers", f"{out} connection(s) matched and terminated; /ready and bystander session OK after {sec} s",
-         ok and int(out) > 0, sec)
+    # ---- Threat 1: drop connections (runbook step 3)
     out = sql("SELECT count(*) FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'sales_app_user') t;")
     ok, sec = until(lambda: c.get("/ready").status_code == 200 and me(c, tb) == 200, 60)
-    step("Threat 1.1 (working equivalent)", "terminate every sales_app_user connection", "EXECUTED", "connections dropped, service recovers by itself",
+    step("Threat 1.3", "terminate every sales_app_user connection", "EXECUTED", "connections dropped, service recovers by itself",
          f"{out} connection(s) terminated; /ready and bystander session OK after {sec} s", ok and int(out) > 0, sec)
     s = me(c, ta)
-    step("Threat 1.1", "does terminating connections stop the attacker?", "EXECUTED", "documented limit of this step",
+    step("Threat 1.3", "does terminating connections stop the attacker?", "EXECUTED", "documented limit of this step",
          f"stolen token still answers {s}: the step frees connections, it does not revoke access", None)
 
-    # ---- Threat 1, step 2: as written, then the working equivalent
-    code, hits = run(["docker", "exec", API, "sh", "-c", "grep -rl 'def revoke_all_sessions' /srv/src | wc -l"])
-    step("Threat 1.2", "session_manager.revoke_all_sessions(tenant_id=...) (as written)", "EXECUTED", "function exists in the release image",
-         f"definitions found in the image: {hits}", code == 0 and hits.strip() not in ("", "0"))
+    # ---- Threat 1: suspend the tenant, then rotate and revoke the signing key (runbook steps 1 and 2)
     t = time.monotonic()
     sql(f"UPDATE tenants SET is_active = false WHERE id = '{ident['ta']}';")
     ok, _ = until(lambda: me(c, ta) in (401, 403), 60, 0.2)
     sec = round(time.monotonic() - t, 2)
     r = c.post("/api/v1/auth/refresh", json={"refresh_token": a.get("refresh_token", "")})
-    step("Threat 1.2 (working equivalent)", "suspend tenant A (tenants.is_active = false)", "EXECUTED",
+    step("Threat 1.1", "suspend tenant A (tenants.is_active = false)", "EXECUTED",
          "stolen access and refresh tokens refused at once; tenant B unaffected",
          f"access token refused after {sec} s, refresh -> {r.status_code}, tenant B -> {me(c, tb)}",
          ok and r.status_code in (401, 403) and me(c, tb) == 200, sec)
     sql(f"UPDATE tenants SET is_active = true WHERE id = '{ident['ta']}';")
     s = me(c, ta)
-    step("Threat 1.2 (working equivalent)", "reactivate tenant A: is the stolen token dead for good?", "EXECUTED",
+    step("Threat 1.1", "reactivate tenant A: is the stolen token dead for good?", "EXECUTED",
          "documented limit: suspension alone does not invalidate tokens", f"stolen token answers {s} again after reactivation", None)
 
     kids = sql("SELECT kid FROM identity_signing_keys WHERE state IN ('active','next');").split()
@@ -154,7 +164,7 @@ def drill(c, ident, up, values):
     ok, _ = until(lambda: me(c, ta) == 401 and me(c, tb) == 401, 120)
     sec = round(time.monotonic() - t, 1)
     n, st = login(c, ident, "tb")
-    step("Threat 1.2 (working equivalent)", "emergency signing-key rotation + revocation (signing_keys rotate --now; revoke <kid>)", "EXECUTED",
+    step("Threat 1.2", "emergency signing-key rotation + revocation (signing_keys rotate --now; revoke <kid>)", "EXECUTED",
          "every token issued before the incident is refused; users can log in again",
          f"exit {code}; all old tokens refused {sec} s after the start (key ring refresh is 60 s); new login -> {st}",
          ok and code == 0 and bool(n), sec)
@@ -166,7 +176,7 @@ def drill(c, ident, up, values):
               "WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped) has_tid FROM pg_class c "
               "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r') t;")
     total, forced, missing = row.split("|")
-    step("Threat 1.3", "verify RLS on every table with a tenant_id column", "EXECUTED", "ENABLE + FORCE on all (runbook says 84 tables)",
+    step("Threat 1.4", "verify RLS on every table with a tenant_id column", "EXECUTED", "ENABLE + FORCE on all",
          f"{forced}/{total} tenant tables enforced; exceptions: {missing}", total == forced)
 
     # ---- Threat 2
@@ -205,10 +215,6 @@ def drill(c, ident, up, values):
             break
     step("Threat 2.2", "did the language model itself face the manipulation?", "EXECUTED", "at least one turn reached the model",
          f"{reached} turn(s) reached the model", reached > 0)
-    status = sql(f"SELECT status FROM voice_sessions WHERE session_id = '{sid}';") if sid else ""
-    step("Threat 2.1", "conversation moves to SILENCED_TAKEOVER automatically (as written)", "EXECUTED", "status SILENCED_TAKEOVER",
-         f"voice session status after the injection: {status or 'n/a'}; in the code SILENCED_TAKEOVER is only set for a human takeover", "SILENCED" in status)
-
     # ---- Threat 3: database password
     old_pw = values["APP_DB_PASSWORD"]
     values["APP_DB_PASSWORD"] = secrets.token_urlsafe(32)
@@ -230,9 +236,9 @@ def drill(c, ident, up, values):
     until(lambda: c.get("/health").status_code == 200, 90)
     ready = c.get("/ready").status_code
     r = c.post("/api/v1/auth/login", json={"email": ident["email"], "password": ident["pw"], "tenant_id": ident["tb"]})
-    step("Threat 3.1", "rotate JWT_SECRET_KEY alone and redeploy (as written)", "EXECUTED", "users can log in after the rotation",
+    step("Threat 3.2", "change JWT_SECRET_KEY and redeploy (runbook: this deployment is expected to fail)", "EXECUTED", "the API refuses to start until the keys are revoked",
          f"compose exit {code}; /ready -> {ready}; login -> {r.status_code}. JWT_SECRET_KEY now only encrypts the stored RS256 signing "
-         "keys, so changing it alone makes the active key unreadable and the API refuses to start", r.status_code == 200)
+         "keys, so changing it alone makes the active key unreadable and the API refuses to start", code != 0 and ready != 200 and r.status_code != 200)
     # The API refuses to start with an unreadable key, so `docker exec ... signing_keys revoke` has no running container: use SQL.
     t = time.monotonic()
     sql("UPDATE identity_signing_keys SET state = 'revoked', private_key_encrypted = NULL, verify_until = NULL, retired_at = now() "
@@ -242,7 +248,7 @@ def drill(c, ident, up, values):
     until(lambda: c.get("/ready").status_code == 200, 120)
     n2, st = login(c, ident, "tb")
     sec = round(time.monotonic() - t, 1)
-    step("Threat 3.1 (working equivalent)", "after changing JWT_SECRET_KEY, revoke the active/next signing keys in the database, restart the API and worker, redeploy", "EXECUTED",
+    step("Threat 3.2", "after changing JWT_SECRET_KEY, revoke the active/next signing keys in the database, restart the API and worker, redeploy", "EXECUTED",
          "a fresh key is created, old sessions are refused, login works",
          f"compose exit {code}; login -> {st} after {sec} s; new session -> {me(c, n2['access_token']) if n2 else 'n/a'}; session from before -> {me(c, n['access_token']) if n else 'n/a'}",
          bool(n2) and me(c, n["access_token"]) == 401, sec)
@@ -266,7 +272,8 @@ def drill(c, ident, up, values):
     step("detection (P1)", "try 95 more accounts from the same client (password spraying)", "EXECUTED", "429 once the address reaches 100 failures",
          f"first 429 after {10 + codes.index(429) if 429 in codes else 'never'} failures in this step (any earlier refused login or refresh in the "
          "same 5 minutes counts too)", 429 in codes and codes.index(429) <= 90)
-    step("detection (P1)", "does anybody get told about the attack?", "EXECUTED", "an alert fires", "no login or rate-limit alert rule exists, and there is no receiver", False)
+    step("detection (P1)", "does anybody get told about the attack?", "EXECUTED", "an alert fires",
+         f"alert rules about logins or refused requests: {security_rules or 'none'}; no receiver is configured", False)
     now = datetime.now(timezone.utc)
     step("Section 3", "breach notification worksheet (Law 09-08 / GDPR Art. 33)", "TABLETOP", "CNDP deadline computed, nobody contacted",
          f"synthetic data only, 0 real data subjects; for a real breach confirmed now the 72 h limit would be {(now + timedelta(hours=72)).isoformat(timespec='minutes')}", None)
@@ -310,9 +317,12 @@ def main():
         run([*base, "down", "--remove-orphans", "--timeout", "20"], timeout=240, env=env)
         left = run(["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=selia-staging"])[1]
         shutil.rmtree(tmp, ignore_errors=True)
-    rep = {"drill": "C15 incident response", "runbook": "docs/runbooks/incident-response.md", "image": args.image, "started_utc": started,
+    rep = {"drill": "incident response", "runbook": "docs/runbooks/incident-response.md", "image": args.image, "started_utc": started,
            "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "environment": "ephemeral selia-staging stack (tmpfs, throwaway secrets)",
            "error": error, "staging_containers_left": left or 0,
+           "timeline_utc": {name: {"first_step": ts[0], "last_step": ts[-1], "steps": len(ts)} for name in ("detection", "containment", "triage", "recovery", "post-mortem")
+                            if (ts := [s["time_utc"] for s in STEPS if s["phase"] == name])},
+           "post_mortem": {"did_not_work": [{"runbook_ref": s["runbook_ref"], "action": s["action"], "observed": s["observed"]} for s in STEPS if s["ok"] is False]},
            "counts": {"executed_ok": sum(s["ok"] is True for s in STEPS), "executed_not_ok": sum(s["ok"] is False for s in STEPS),
                       "informational_or_tabletop": sum(s["ok"] is None for s in STEPS)}, "steps": STEPS}
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
