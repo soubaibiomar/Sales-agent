@@ -134,6 +134,23 @@ def native_findings(run: Path) -> list:
                    if not res["Target"].endswith("gradle.lockfile") or (v["PkgName"], v["InstalledVersion"]) in shipped})
 
 
+recheck = load(EV / "voice_recheck.json") if (EV / "voice_recheck.json").exists() else {"tries": 0}
+
+
+def other_runs(run: Path) -> str:
+    """The C16 pipeline runs before the signed one, with what failed."""
+    out = []
+    for d in sorted((ROOT / "evidence/local-pipeline").glob("20261226T*")):
+        if d.name >= run.name:
+            continue
+        s = load(d / "summary.json")
+        cases = ET.parse(d / "regression-junit.xml").getroot().iter("testcase")
+        bad = [f"test `{t.get('name')}`" for t in cases if t.find("failure") is not None or t.find("error") is not None]
+        bad = bad or [f"stage {x['stage']}, {x['title']}" for x in s["stages"] if x["status"] == "FAIL"]
+        out.append(f"- `{d.name}`: {s['verdict']}" + (f", failed: {', '.join(bad)}" if bad else ", all stages passed; replaced because a test was added after it"))
+    return "\n".join(out) or "- none"
+
+
 def pages(folder: str, names) -> tuple:
     docs = [load(ROOT / "evidence/commercial" / folder / f"{n}.json") for n in names]
     return sum(d["passed"] for d in docs), sum(d["failed"] for d in docs)
@@ -212,7 +229,7 @@ Unless a full path is given, evidence is in `{EV_REL}/`.
 
 **Limits of these results**
 - Everything ran on one Windows laptop, on 127.0.0.1, with payments and all other external providers disabled.
-- The migration was rolled back with the application only: v1 ran on the database that v2 had already upgraded.
+- The rollback drill put back the application, not the database: v1 ran on the database that v2 had already upgraded.
 - Other projects share this machine and leave little free memory, so timings are not performance figures.
 
 **Incident steps that did not work**
@@ -240,6 +257,15 @@ All six C16 prompts were completed and merged; none was skipped.
 
 **Fixed while merging:** the new order history and refund queue ignored the new owner and site limits (`ebd098f`), refused web chat
 preflights skipped the audit count (`5fd649c`), and a web chat test page was being served to visitors (`e751d0b`).
+
+**Earlier pipeline runs of the merged code**
+{other_runs(run)}
+
+The failed voice test checks that Whisper recognises a sentence spoken by a synthetic voice. Whisper wrote "l'ivraison" for "livraison" once,
+and not again in {recheck['tries']} recorded tries (`voice_recheck.json`). The test now compares the letters only (`2139f6e`); both words must still be heard.
+
+Stage 20 failed because the laptop ran out of memory while copying the speech model (`Cannot allocate memory`), before the staging stack
+started. Test containers and an idle model were unloaded, and the same commit was run again without a code change.
 
 The browser checks ran on the separate branches, before the merge, and were not repeated on the merged code.
 

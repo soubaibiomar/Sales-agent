@@ -1,22 +1,18 @@
-# Selia: Final Release Acceptance (C15)
+# Selia: Final Release Acceptance (C16)
 
-**Assessed:** 2026-12-23 · **Release:** `selia/sales-ai-platform:4159ca0` · **Commit:** `4159ca0cfbf4e103fa85ab3a6461f8214d197fb8`
+**Assessed:** 2026-12-26 · **Release:** `selia/sales-ai-platform:2139f6e` · **Commit:** `2139f6ed7b88f3c040bed7c29eb4b9e48bf97607`
 
-**What changed since 2026-12-22 (release `73c5143`):** three security branches were merged, their follow-up gaps were closed, and the voice
-callback list now needs a permission. The full pipeline passed on this commit and `RELEASE_MANIFEST.json` signs it. The upgrade,
-rollback and incident drills were **not repeated**: their results below belong to `73c5143`. The manifest, signature, report and
-control register signed for `73c5143` are kept in `evidence/commercial/c15_post_merge_requalification/signed-73c5143/`.
-
-> This report replaces the 2026-11-19 document "ACCEPTED & APPROVED FOR PRODUCTION DEPLOYMENT". That approval is
-> **withdrawn**: its "82/82 controls verified", "RPO 0.00 s" and five role sign-offs were not backed by evidence.
+**What changed since `4159ca0`:** the C16 work was merged (list below). The full pipeline, the upgrade, rollback and incident drills and the
+live control probe were all run on this release. `RELEASE_MANIFEST.json` signs it. The files signed for `4159ca0` are kept in
+`evidence/commercial/c16_final_qualification/signed-4159ca0/`.
 
 ## Verdict
 
 | Question | Verdict |
 |---|---|
 | Can this release be built, tested and deployed to a staging stack on this machine? | **PASS** |
-| Can it be backed up, upgraded and rolled back? | **PASS** for `73c5143`; **NOT TESTED** on this release |
-| Is it ready for an incident on this machine? | **PARTIAL**: the response works with the corrected runbook, but nobody is alerted |
+| Can it be backed up, upgraded and rolled back? | **PASS** |
+| Is it ready for an incident on this machine? | **PARTIAL**: the response works with the runbook, but nobody is alerted |
 | **Local production qualification overall** | **PARTIAL** |
 | **Public production, real customers, real payments** | **NOT APPROVED** |
 
@@ -26,96 +22,128 @@ The signature is a local lab key, not a person's approval. The owner's decision 
 
 | Area | Verdict | Result | Evidence |
 |---|---|---|---|
-| Local pipeline | **PASS** | 21/21 stages; 1,495 tests, 0 failed, 0 skipped; 66/66 staging checks, 13 of them on the web chat through the proxy | `evidence/local-pipeline/20261223T105106Z-4159ca0/summary.md` |
-| Vulnerability scan of the image | **PASS** (gate) | 0 HIGH or CRITICAL findings that have a fix. **53 HIGH findings (16 CVEs) in Debian base packages have no fix yet** | `evidence/commercial/c15_post_merge_requalification/trivy_summary.json` |
-| Mobile and desktop packages | **PASS** | 546 locked packages, 0 findings (stage 7) | `evidence/local-pipeline/20261223T105106Z-4159ca0/trivy-native-lockfiles.json` |
-| Server routes | **PASS** | 210 HTTP routes need a login; 0 of them accept a login alone without a role check or an own-account limit | `evidence/commercial/c15_post_merge_requalification/route_audit.txt` |
-| Software inventory (SBOM) | **PASS** | SPDX 2.3, 149 packages | `evidence/local-pipeline/20261223T105106Z-4159ca0/sbom.spdx.json` |
-| Release signature | **PASS** (local lab) | `RELEASE_MANIFEST.json` signed and verified with OpenSSL 3.5.7 (`local-lab-openssl`). It shows that files did not change, not who built them. Check it with `scripts/generate_release_manifest.py --verify` | `evidence/commercial/c15_local_production_qualification/RELEASE_MANIFEST.json.sig` |
-| Upgrade with automatic backup (`73c5143`) | **PASS** | 23.1 s, service away for 5.1 s | `rollback_drill.json` |
-| Rollback v2 → v1 (`73c5143`) | **PASS** | 31.9 s, service away for **19.4 s** (3.8 s in the rehearsal), same database, `/health` and `/ready` 200 | `rollback_drill.json` |
-| Incident response (`73c5143`) | **PARTIAL** | 16 steps worked and 7 did not: 4 outdated runbook steps, now corrected, and 3 real gaps (no alert, no audit entry for a refused cross-tenant attempt, and a refusal that reveals the injection filter) | `incident_drill.json` |
+| Local pipeline | **PASS** | 21/21 stages; 2,492 Python tests, 0 failed, 0 skipped; 66/66 staging checks, 13 of them on the web chat through the proxy | `evidence/local-pipeline/20261226T104809Z-2139f6e/summary.md` |
+| Frontend tests | **PASS** | 161 passed, 0 failed | `node_tests.txt` |
+| Database migrations | **PASS** | 34 files, 000 to 033 without a gap; built from empty, and upgraded from 031 with data kept | `migration_check.json` |
+| Vulnerability scan of the image | **PASS** (gate) | 0 high or critical findings that have a fix. **3 high findings (2 CVEs) have no fix yet** (53 on `4159ca0`) | `trivy_summary.json` |
+| Mobile and desktop packages | **PASS** (gate) | 546 npm and Cargo packages and 65 shipping Android packages: no finding(s) of any severity. **51 high or critical findings in Android build tools**, not in the app: reported only, by the owner's decision | `evidence/local-pipeline/20261226T104809Z-2139f6e/07-sca.log` |
+| Server routes | **PASS** | 215 of 246 HTTP routes need a login; 0 of them accept a login alone | `route_audit.txt` |
+| Software inventory (SBOM) | **PASS** | SPDX 2.3, 113 packages | `evidence/local-pipeline/20261226T104809Z-2139f6e/sbom.spdx.json` |
+| Release signature | **PASS** (local lab) | `local-lab-openssl`: shows that files did not change, not who built them. Check it with `scripts/generate_release_manifest.py --verify` | `RELEASE_MANIFEST.json.sig` |
+| Upgrade with automatic backup | **PASS** | 28.0 s, service away for 16.0 s | `rollback_drill.json` |
+| Rollback to `4159ca0` | **PASS** | 17.9 s, service away for **3.8 s**, same database, `/health` and `/ready` 200, image digest back to v1 | `rollback_drill.json` |
+| Incident response | **PARTIAL** | 18 steps worked, 3 did not (listed below) | `incident_drill.json` |
+| Live control probe | **PARTIAL** | 10 checks passed, 1 did not: the proxy and Prometheus containers have no memory limit | `live_control_probe.json` |
 
-Unless a full path is given, evidence is in `evidence/commercial/c15_local_production_qualification/`.
+Unless a full path is given, evidence is in `evidence/commercial/c16_final_qualification/`.
 
 **Limits of these results**
 - Everything ran on one Windows laptop, on 127.0.0.1, with payments and all other external providers disabled.
-- Rollback version v1 (`5ec63dd`) was built for the drill. It never passed the pipeline.
-- Free memory fell to 114 MB during the `73c5143` run and to 139 MB during this one. Other projects share this machine.
+- The rollback drill put back the application, not the database: v1 ran on the database that v2 had already upgraded.
+- Other projects share this machine and leave little free memory, so timings are not performance figures.
 
-## What C15 found and fixed
+**Incident steps that did not work**
 
-1. **Production backup, restore and upgrade had never worked.** The commands gave the backup tool no database address, and
-   `deploy.ps1` refuses to upgrade without a backup. Fixed in `73c5143`, with a test that runs the real commands.
-2. **`filelock` 4.2.1 had 30 published CVEs.** Upgraded in `c5aab69`.
-3. **An outdated test and four tests tied to the development Redis** made the first pipeline run fail. Fixed in `c5aab69`.
-4. **Production would not have started**, because the payment mode never reached the containers. Fixed in `4a57544`.
-5. **One HTTP 402 payment decline could block every payment through that provider**, by opening its circuit breaker. Fixed in `4a57544`.
-6. **Four incident runbook steps did not work when executed.** `docs/runbooks/incident-response.md` now has the drilled commands.
+| Step | Seen |
+|---|---|
+| detection: does an alert exist for it? | 22 alert rules, 0 about logins or refused requests []; no Alertmanager receiver |
+| Threat 2.2: does that refusal keep the filter rule private? | HTTP 400; tools=[]; reply="Security Alert: Potential prompt injection pattern detected: 'ignore\\s+(all\\s+)?(previous\\s+/prior\\s+)?instructions'" |
+| detection (P1): does anybody get told about the attack? | alert rules about logins or refused requests: none; no receiver is configured |
 
-The first pipeline run (`20261222T155403Z-4a57544`) was REJECTED, and the first rollback attempt failed. Both are kept as evidence:
-`pipeline_runs.json` and `rollback_drill_attempt1_failed.json`.
+The four outdated steps of the first drill are no longer in the runbook, so they are not part of this drill. A refused cross-tenant
+attempt is now in the audit log, which the first drill missed.
 
-The first run on the merged code (`20261223T101545Z-f7ec722`) was also REJECTED: a metrics test failed when a random timing value
-contained the digits it searched for. The test now checks metric labels only (`ebdaf12`), and that run passed. The review then found the open voice callback list, so the fix
-(`4159ca0`) was qualified by one more full run.
+## Merged in C16
+
+| Work | Result | Evidence |
+|---|---|---|
+| Order, site and refusal rules (control 05, migration 032) | Sales reps see only their own orders; a user can be limited to one site; every refused request of a known caller is logged | `tests/security/test_control05_scoping_and_refusals.py` |
+| Attachment scan (control 21, migration 033) and smaller image (control 37) | A file is safe only after a clean antivirus verdict. The scanner is off by default and the real engine never ran | `tests/security/test_control21_attachment_scanner.py` |
+| Spoken Manager Copilot | Synthetic voices: French 11/11 (was 9), English 11/11 (was 11), Arabic 11/11 (was 0), Darija 8/11 (was 0). The rules were tuned on these sentences | `evidence/commercial/c16_ssi08_multilingual/` |
+| Customer order reads by voice | Closed to other customers' orders | `5fe8d5a` |
+| 13 main pages, refund queue, order history | 213 browser checks passed, 0 failed | `evidence/commercial/c16_ui_phase_a/` |
+| 20 secondary pages, web chat widget | 362 browser checks passed, 0 failed | `evidence/commercial/c16_ui_phase_b/` |
+| Backups, alerts, latency, voice page, Windows sign-in | See `reports/c16-ops-latency-qa.md` | `evidence/commercial/c16_ops_latency_qa/` |
+
+All six C16 prompts were completed and merged; none was skipped.
+
+**Fixed while merging:** the new order history and refund queue ignored the new owner and site limits (`ebd098f`), refused web chat
+preflights skipped the audit count (`5fd649c`), and a web chat test page was being served to visitors (`e751d0b`).
+
+**Earlier pipeline runs of the merged code**
+- `20261226T101025Z-e751d0b`: ACCEPTED, all stages passed; replaced because a test was added after it
+- `20261226T102759Z-5e17de4`: REJECTED, failed: test `test_transcribe_audio_chunk_empty_vs_valid`
+- `20261226T103805Z-2139f6e`: REJECTED, failed: stage 20, Local deployment verification (ephemeral staging stack)
+
+The failed voice test checks that Whisper recognises a sentence spoken by a synthetic voice. Whisper wrote "l'ivraison" for "livraison" once,
+and not again in 60 recorded tries (`voice_recheck.json`). The test now compares the letters only (`2139f6e`); both words must still be heard.
+
+Stage 20 failed because the laptop ran out of memory while copying the speech model (`Cannot allocate memory`), before the staging stack
+started. Test containers and an idle model were unloaded, and the same commit was run again without a code change.
+
+The browser checks ran on the separate branches, before the merge, and were not repeated on the merged code.
 
 ## Security: 82 controls
 
 | | PASS | PARTIAL | FAIL | BLOCKED | NOT VERIFIED | N/A | Total |
 |---|---|---|---|---|---|---|---|
-| Baseline 01-70 | 44 | 23 | 0 | 0 | 0 | 3 | 70 |
+| Baseline 01-70 | 45 | 22 | 0 | 0 | 0 | 3 | 70 |
 | SAI-01 to SAI-12 | 5 | 6 | 0 | 0 | 1 | 0 | 12 |
-| **Total** | **49** | **29** | **0** | **0** | **1** | **3** | **82** |
+| **Total now** | 50 | 28 | 0 | 0 | 1 | 3 | 82 |
+| Total at `418d675` | 49 | 29 | 0 | 0 | 1 | 3 | 82 |
 
-Of the 53 P0 controls, 33 are PASS, 20 PARTIAL and 0 FAIL. On 2026-11-24 the inspection found 14 PASS and 36 FAIL overall.
+Of the 53 P0 controls, 34 are PASS, 19 PARTIAL and 0 FAIL. The full register is `security/evidence/final-control-matrix.md`.
 
-The full register, with the evidence and the gap for each control, is `security/evidence/final-control-matrix.md`.
+**Changed verdicts:** 42 missing audit logs: PARTIAL → **PASS**.
 
-**Changes on 2026-12-23**
+**Improved, but still PARTIAL**
 
-| Control | Before | Now | Why |
-|---|---|---|---|
-| 34, trusted IDs | PARTIAL | **PASS** | The web chat takes its tenant from a token signed by the server |
-| 37, dependencies | FAIL | **PARTIAL** | The Android flaw is fixed and scanned on every run; Debian findings without a fix and unscanned Gradle packages remain |
-| 05, authorization | PARTIAL | **PARTIAL** | Analytics, alerts, subscription and voice callback routes are closed. A sales rep can still add up all orders of the tenant, refused requests are not recorded, and there are no limits per site |
-| 21, uploads | PARTIAL | **PARTIAL** | Every channel now stores attachments as unsafe; there is still no antivirus scan |
-| 28, rate limits | PARTIAL | **PARTIAL** | The web chat is limited; public quote pages are not |
-| 16, input validation | PARTIAL | **PARTIAL** | The web chat body is strict; most other schemas ignore unknown fields |
+| Control | What is still open |
+|---|---|
+| 05, missing server-side authorization | The workbook asks for tenant and site limits everywhere. Customers, conversations and stock are still limited by tenant only, and a sales rep can read colleagues' quotes. If the owner decides that these are shared on purpose, this control can become PASS. |
+| 21, insecure file uploads | The scanner is switched off by default and was only tested against a simulated ClamAV service; the real one never ran. No channel downloads the file itself yet, so every real attachment stays quarantined. |
+| 37, vulnerable or abandoned dependencies | The server image has 3 high findings (2 distinct CVEs, in libacl1, libc-bin, libc6) that Debian has not fixed yet. The Android build tools, which are not in the app, have 51 high or critical findings with a fix; they are reported and do not block. tar 8 and plist 5 are newer than the versions Capacitor asks for; the debug APK builds with them but has never run on a device. |
+| 43, no security monitoring or alerts | No rule for login attacks or refused requests, and no receiver: in the drill nobody would have been told. |
+| 44, no tested backup / restore plan | The scheduled backup tasks exist but are not installed, continuous archiving is optional and off by default, and there is no real off-site copy. Until then the possible data loss is unbounded. |
 
 **Fix these first, before anyone outside this machine can reach Selia:**
-1. **Attachments (21):** no antivirus scan exists, so no received file can be cleared for opening.
-2. **Public quote pages (28):** no rate limit.
-3. **Detection (05, 42, 43):** refused requests, cross-tenant attempts and login attacks are not recorded or raise no alert, and no
-   alert has a receiver.
-4. **Sessions (25):** no command ends the sessions of one user or one tenant only.
-5. **Backups (44):** no schedule, no point-in-time recovery and no real off-site copy.
-6. **Order visibility (05):** decide whether a sales rep should see every order of the tenant or only their own.
+1. **Alerts (43):** add rules for login attacks and refused requests, and a person who receives them.
+2. **Attachments (21):** run the real antivirus engine and download the files that channels announce.
+3. **Public quote pages (28):** no rate limit.
+4. **Backups (44):** install the scheduled tasks and use a second, off-site disk.
+5. **Sessions (25):** no command ends the sessions of one user or one tenant only.
+
+## Known defects and follow-ups, not fixed in this release
+
+1. `mark_order_paid` still accepts a `CANCELLED` order.
+2. No code moves an order to `FULFILLED`, so the return rate always shows 0.
+3. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
+4. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
+5. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
+6. The backup tasks are not registered, and no alert has a recipient.
+7. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested.
 
 ## Capabilities that are not complete
 
 | Capability | Verdict | State |
 |---|---|---|
-| Spoken Manager Copilot, Arabic and Darija | **FAIL** | 0/11 intents each (C14, synthetic audio) |
-| Spoken Manager Copilot, French | **PARTIAL** | 9/11 (English 11/11) |
-| Spoken Manager Copilot, Arabizi | **NOT TESTED** | 4/11, but read by a French voice; no Arabizi voice exists |
-| Real-time voice latency (C04) | **FAIL against target** | 8.65 s to first audio in the C04 benchmark; target 600 ms |
+| Spoken Manager Copilot with real speakers | **NOT VERIFIED** | Synthetic voices only, no native Darija voice. On newly written phrases the first try matched 37/99, 34/66, 40/66 before tuning |
+| Spoken Manager Copilot, Arabizi | **NOT TESTED** | No Arabizi voice exists; the text rules pass |
+| Real-time voice latency (C04) | **FAIL against target** | 1.5 s to first audio for a rule-based answer, 4.7 s with the language model; target 0.6 s (`reports/c16-ops-latency-qa.md`) |
 | Moroccan phone number (C06) | **BLOCKED** | Needs an operator contract or gateway |
 | ElevenLabs in production, native Darija voice (C03) | **BLOCKED** | Needs the owner's voice choice and customer-data approval |
 | Live WhatsApp, SMS, email and payment accounts (C13) | **BLOCKED** | Adapters pass on local sockets only; no live provider account was ever used |
 | Apple iOS and macOS (C10, C11) | **BLOCKED** | No Apple hardware |
-| Public web chat | **PASS** (server, local) | Signed sessions, exact origins, limits and unsafe attachments checked through the proxy. No widget exists in this repository yet, and one on a customer's own domain needs its own CORS rule |
-| Android app on a device (C10) | **NOT TESTED** | The APK builds with the fixed packages; never run on a phone or emulator |
-| Windows desktop window (C11) | **PARTIAL** | Installs, starts and uninstalls; the interface itself was not tested |
-| Secondary pages in the new design (C08) | **PARTIAL** | Home, voice, copilot, clients and analytics are done; other pages use the shell only |
+| Android app on a device (C10) | **NOT TESTED** | Never run on a phone or emulator |
+| Windows desktop app (C11) | **PARTIAL** | Sign-in works in a development build; a release build needs an HTTPS backend |
+| Linux desktop app (C11) | **NOT TESTED** | The build file was corrected, but the package server refused this machine |
 | Real improvement in sales conversion (C12) | **NOT VERIFIED** | Models work on test data; no real outcomes exist |
 | Production-grade signing | **NOT VERIFIED** | Local OpenSSL key; no KMS or Cosign |
-| Data-loss limit (RPO) | **FAIL** | Unbounded: backups run only before a deployment or by hand |
-| Load capacity | **PARTIAL** | C14 thresholds pass on a quiet laptop (read p95 217 ms, limit 250); not measured on this Linux container stack |
+| Data-loss limit (RPO) | **PARTIAL** | 52 s in the recovery drill, but continuous archiving is off by default and no backup task is installed: unbounded until then |
 
 ## Needed from the owner
 
 - **Accounts and contracts:** Moroccan phone operator, WhatsApp Business, SMS sender, payment provider, email domain.
-- **Decisions:** ElevenLabs voice and customer-data approval; CNDP declaration and legal wording of the call notice.
+- **Decisions:** whether customers, conversations and stock are shared between sites (control 05); ElevenLabs voice and customer-data approval; CNDP declaration and legal wording of the call notice.
 - **Hardware:** an Android phone, and a Mac for iOS and macOS.
 - **Infrastructure:** a real domain and certificate, off-site backup storage, managed signing keys, and somebody to receive alerts.

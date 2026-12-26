@@ -1,0 +1,12 @@
+{
+ "check": "repeat of the voice sentence that failed run 20261226T102759Z-5e17de4",
+ "time_utc": "2026-12-26T11:07:59+00:00",
+ "sentence": "Bonjour, quel est le délai de livraison à Casablanca ?",
+ "tries": 60,
+ "old_assertion_ok": 60,
+ "new_assertion_ok": 60,
+ "heard": {
+  "bonjour, quel est le délai de livraison à casablanca ?": 58,
+  "bonjour, quelle est le délai de livraison à casablanca ?": 2
+ }
+}

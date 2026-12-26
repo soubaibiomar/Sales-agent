@@ -1,0 +1,17 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\scripts\local\checks\staging_verify.py --image selia/sales-ai-platform:2139f6e --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\evidence\local-pipeline\20261226T103805Z-2139f6e\staging.json
+# started 2026-12-26T10:46:31Z timeout=900s
+  [BAD] 1 fresh sync copies, verifies (SHA-256) and switches selia-selftest-models-9bba86ef: copy/verify failed, nothing switched: cp: error reading '/src/hf/snapshots/536b0662742c02347bc0e980a01041f333bce120/model.bin': Cannot allocate memory [11s]
+  [BAD] 2 re-sync is idempotent (verify only) selia-selftest-models-9bba86ef: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically) [13s]
+  [OK ] 3 same-size corruption detected by SHA-256 verification apshots/536b0662742c02347bc0e980a01041f333bce120/model.bin: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+  [OK ] 4 corrupted volume of a running stack: change refused, volume untouched REFUSED: the model volume of a running stack would change; stop that stack first. selia-selftest-models-9bba86ef: verifi
+  [OK ] 5 corrupted volume repaired by a verified re-copy and atomic switch -selftest-models-9bba86ef: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)
+  [OK ] 6a interrupted copy leaves the current release intact and served 
+  [OK ] 6b leftover partial copy discarded, fresh verified release switched in a86ef: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically)
+  [OK ] 7 missing model sources refused before touching the volume model sources missing: C:\Users\omar\selia-no-such-dir / C:\Users\omar\selia-no-such-dir\models--Systran--faster-whisper
+  [OK ] 8 read-only mount: writes refused cannot touch '/models/current/x': Read-only file system
+rc=1
+Model volume self-test FAIL
+FAIL: speech-model volume self-test
+
+# finished 2026-12-26T10:47:30Z exit=1 timed_out=False

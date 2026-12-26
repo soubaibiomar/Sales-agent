@@ -1,0 +1,43 @@
+{
+ "image": "selia/sales-ai-platform:2139f6e",
+ "image_id": "sha256:8d2570d859219d541b1bf88adf60ab2f3b672c62f3b3e6b220ea32174ba3b6fe",
+ "tool": "Trivy 0.77.0",
+ "database": "2026-12-26T07:15:28.917557278Z",
+ "gate": "stage 18 fails on HIGH or CRITICAL findings that have a fix: 0 found",
+ "all_findings": {
+  "HIGH / no fix yet": 3,
+  "LOW / no fix yet": 32,
+  "MEDIUM / no fix yet": 36,
+  "UNKNOWN / no fix yet": 10
+ },
+ "total": 81,
+ "high_without_a_fix": 3,
+ "distinct_high_cves_without_a_fix": 2,
+ "register_text": "The server image has 3 high findings (2 distinct CVEs, in libacl1, libc-bin, libc6) that Debian has not fixed yet.",
+ "high_and_critical_without_a_fix": [
+  {
+   "id": "CVE-2026-54369",
+   "package": "libacl1",
+   "installed": "2.3.2-2+b1",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "acl: Symlink traversal privilege escalation via libacl functions"
+  },
+  {
+   "id": "CVE-2026-146838",
+   "package": "libc-bin",
+   "installed": "2.41-12+deb13u6",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+  },
+  {
+   "id": "CVE-2026-146838",
+   "package": "libc6",
+   "installed": "2.41-12+deb13u6",
+   "severity": "HIGH",
+   "status": "affected",
+   "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+  }
+ ]
+}

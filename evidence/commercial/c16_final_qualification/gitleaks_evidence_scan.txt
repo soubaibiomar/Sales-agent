@@ -1,0 +1,9 @@
+gitleaks v8.30.1 dir, offline, 2026-12-26T11:08:18Z
+## evidence/local-pipeline/20261226T104809Z-2139f6e
+11:08AM INF scanned ~4366192 bytes (4.37 MB) in 3.36s
+11:08AM INF no leaks found
+exit 0
+## evidence/commercial/c16_final_qualification
+11:08AM INF scanned ~130106 bytes (130.11 KB) in 53ms
+11:08AM INF no leaks found
+exit 0

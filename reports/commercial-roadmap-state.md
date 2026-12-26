@@ -3,7 +3,7 @@
 - **Commercial Integration Branch:** `feat/selia-commercial-production`
 - **Preserved Academic Demo Branch (Untouched):** `feat/academic-mlops-devops` (`aa3d4a1`)
 - **Historical Commercial Remediation Ancestor:** `fix/group-a-p0-remediation` (`5efb963` — direct linear ancestor of `aa3d4a1`)
-- **Last Updated:** 2026-12-23 (C15 re-graded and signed on `4159ca0` after closing the voice callback list)
+- **Last Updated:** 2026-12-26 (C16 merged, qualified and signed on `2139f6e`)
 
 ---
 
@@ -26,6 +26,7 @@
 | **C13** | External Business Providers (Payments, Email, SMS, WhatsApp, Telephony) | **PASS (Local Wire Lab)** / Meta WABA, SMS aggregator, Stripe/CMI, SPF/DKIM domain **BLOCKED (owner)** | Five adapters (Stripe-shaped payments, WhatsApp Cloud, Twilio-shaped SMS + voice OTP, SMTP, signed n8n) wire-verified on local sockets with dev PostgreSQL; four defects fixed (fake DELIVERED, Bearer/SPF-DKIM email auth, salted dedup hash, in-memory opt-outs); migration 028 (`c13_external_providers_wire_live.json`, 2026-12-19, commit `af42cbc`). Telephony trunk stays under C06. |
 | **C14** | Comprehensive Engineering Acceptance (PSRR V1.0) | **PARTIAL (Local Lab)** | Commit `5ec63dd`. Thresholds declared before execution and never changed; re-measured on the final code 2026-12-22. **PASS:** HTTP load (read p95 217 ms vs 250, write p95 109 ms, liveness; 0 errors), LLM 64 tok/s / TTFT p50 417 ms, 20 concurrent AudioSocket calls, 30-min soak (+3.1 MB RSS, 0.081 % errors, 0 stuck leases), isolated encrypted DR into a new container (RTO 5.43 s on the dev DB; RPO not measured = backup interval, no schedule/PITR), 4/4 outage drills (PostgreSQL, Redis, hung model runtime, provider). Read p95 has little headroom: 262 ms (FAIL) on 2026-12-19 and invalid under heavy contention on 2026-12-21. **Spoken SSI-08:** en 11/11 PASS, fr 9/11 PARTIAL, ar/ary 0/11 **FAIL** (no Arabic intent patterns). Suites: 1,184 Python + 51 frontend, 0 failed. Carry-overs fixed: AudioSocket turn deadline + localized fallback, three-phase refund outside the row lock, masked/HMAC DLQ recipient, real spoken-copilot ASR. Defects found and fixed: refused refunds lost on rollback, Redis `localhost` stall, Redis missing from `/ready`, commit-then-refresh under RLS (`reports/c14-engineering-acceptance.md`). The November 19 Step 12 load and DR evidence (`evidence/step-12/load/load_test_report.json`, `reports/step-12-report.md`) is **SUPERSEDED** by C14. Query plans and pgvector HNSW evaluation **NOT TESTED**. |
 | **C15** | Local Production Qualification | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | First release `73c5143`. **PASS:** pipeline 21/21 with 1,361 tests, SBOM, local OpenSSL signature, upgrade with backup, rollback v2 → v1 (31.9 s, 19.4 s of downtime). **PARTIAL:** incident response (16 steps worked, 7 did not; no alerting). 82 controls: 48 PASS, 29 PARTIAL, 1 FAIL, 1 NOT VERIFIED, 3 N/A. **Re-graded and signed 2026-12-23** on `4159ca0`: pipeline 21/21 with 1,495 tests; 49 PASS, 29 PARTIAL, 0 FAIL, 1 NOT VERIFIED, 3 N/A; drills not repeated. Report: `reports/final-release-acceptance.md`; details below. |
+| **C16** | Final consolidation: access rules, attachment scan, spoken Copilot, all pages, web chat widget, backups and alerts | **PARTIAL (Local Lab)**; public production **NOT APPROVED** | Release `2139f6e`. **PASS:** pipeline 21/21 with 2,492 tests, 161 frontend tests, upgrade 28.0 s, rollback 17.9 s (3.8 s of downtime). **PARTIAL:** incident response (18 steps worked, 3 did not; no alert receiver). 82 controls: 50 PASS, 28 PARTIAL, 1 NOT VERIFIED, 3 N/A. See the C16 section. |
 
 ---
 
@@ -177,6 +178,39 @@ callback list (`4159ca0`). Evidence: `evidence/local-pipeline/20261223T105106Z-4
 | Android on a device | NOT TESTED | **NOT TESTED** |
 | Apple builds, external providers, PSTN | BLOCKED | **BLOCKED** |
 | Spoken Copilot, Arabic and Darija | FAIL (0/11) | **FAIL**, not retested |
+
+---
+
+## C16 — Final Consolidation (2026-12-26, commit `2139f6e`)
+
+Evidence: `evidence/local-pipeline/20261226T104809Z-2139f6e/` and `evidence/commercial/c16_final_qualification/`. Report: `reports/final-release-acceptance.md`.
+
+| Item | Before (`418d675`) | Now |
+|---|---|---|
+| Control 05, missing server-side authorization | PARTIAL | **PARTIAL** |
+| Control 21, insecure file uploads | PARTIAL | **PARTIAL** |
+| Control 37, vulnerable or abandoned dependencies | PARTIAL | **PARTIAL** |
+| Control 42, missing audit logs | PARTIAL | **PASS** |
+| Control 43, no security monitoring or alerts | PARTIAL | **PARTIAL** |
+| Control 44, no tested backup / restore plan | PARTIAL | **PARTIAL** |
+| 82 controls (PASS / PARTIAL / NOT VERIFIED / N/A) | 49 / 29 / 1 / 3 | 50 / 28 / 1 / 3 |
+| Rollback and incident drills | on `73c5143` | repeated on `2139f6e` |
+| Spoken Copilot, Arabic and Darija (synthetic voices) | FAIL (0/11 each) | Arabic 11/11, Darija 8/11; real speakers **NOT VERIFIED** |
+| Pages in the new design (C08) | 5 done | 13 main and 20 secondary pages done |
+| Web chat widget | none | embeddable, exact origins only |
+| Voice latency (C04) | 8.65 s | 1.5 s (rules), 4.7 s (language model); target 0.6 s: **FAIL** |
+| C06, C13 live accounts, ElevenLabs, Apple | BLOCKED | **BLOCKED** |
+| Android on a device | NOT TESTED | **NOT TESTED** |
+
+**Open follow-ups**
+
+1. `mark_order_paid` still accepts a `CANCELLED` order.
+2. No code moves an order to `FULFILLED`, so the return rate always shows 0.
+3. The Web Chat API has no route for a visitor to read replies, so an answer from staff never reaches the site.
+4. The installed `node_modules` hold Capacitor 7.1.0 while the lockfile asks for 7.6.11. Run `npm ci` and regenerate the Android project before building a new APK.
+5. The Windows app must be rebuilt to contain `9d76672` (web voice fixes) and `8a2c160` (sign-in fixes).
+6. The backup tasks are not registered, and no alert has a recipient.
+7. Speech was tested with synthetic voices and a fake microphone only. Real speakers, and echo from loudspeakers, are not tested.
 
 ---
 

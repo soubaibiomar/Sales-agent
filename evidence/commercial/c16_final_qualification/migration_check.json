@@ -1,0 +1,15 @@
+{
+ "check": "migration upgrade from 031",
+ "time_utc": "2026-12-26T11:06:05+00:00",
+ "files": 34,
+ "newest": "033_attachment_scan_verdict.sql",
+ "checks": {
+  "numbers_contiguous_from_000": true,
+  "started_at_031": true,
+  "upgraded_to_newest": true,
+  "existing_row_kept": true,
+  "rolled_back_to_031": true,
+  "applied_again": true
+ },
+ "result": "PASS"
+}

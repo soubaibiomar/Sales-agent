@@ -1,0 +1,309 @@
+{
+ "run_id": "20261226T102759Z-5e17de4",
+ "generated_utc": "2026-12-26T10:35:39Z",
+ "source": {
+  "commit": "5e17de458e82b2cde35efe2cd704219f65bfb131",
+  "short": "5e17de4",
+  "branch": "feat/selia-commercial-production",
+  "dirty": false,
+  "dirty_files": [],
+  "snapshot": true
+ },
+ "image_tag": "selia/sales-ai-platform:5e17de4",
+ "image": null,
+ "verdict": "REJECTED",
+ "counts": {
+  "PASS": 10,
+  "FAIL": 1,
+  "BLOCKED": 9
+ },
+ "deployable": false,
+ "stages": [
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 2.8,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/01-preflight.log",
+   "diagnostics": [],
+   "stage": 1,
+   "key": "preflight",
+   "title": "Environment preflight",
+   "timeout_s": 180,
+   "finished_utc": "2026-12-26T10:28:01Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 12.5,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/02-infra.log",
+   "diagnostics": [],
+   "stage": 2,
+   "key": "infra",
+   "title": "Infrastructure readiness (isolated TEST stack)",
+   "timeout_s": 300,
+   "finished_utc": "2026-12-26T10:28:14Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 1.7,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/03-deps.log",
+   "diagnostics": [],
+   "stage": 3,
+   "key": "deps",
+   "title": "Dependency verification",
+   "timeout_s": 180,
+   "finished_utc": "2026-12-26T10:28:16Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 2.4,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/04-migrations.log",
+   "diagnostics": [],
+   "stage": 4,
+   "key": "migrations",
+   "title": "Database migration validation",
+   "timeout_s": 300,
+   "finished_utc": "2026-12-26T10:28:18Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 5.3,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/05-quality.log",
+   "diagnostics": [],
+   "stage": 5,
+   "key": "quality",
+   "title": "Code quality checks",
+   "timeout_s": 300,
+   "finished_utc": "2026-12-26T10:28:23Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 2.9,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/06-sast.log",
+   "diagnostics": [],
+   "stage": 6,
+   "key": "sast",
+   "title": "Static security analysis (Bandit)",
+   "timeout_s": 600,
+   "finished_utc": "2026-12-26T10:28:26Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 28.4,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/07-sca.log",
+   "diagnostics": [],
+   "stage": 7,
+   "key": "sca",
+   "title": "Dependency vulnerability scan (pip-audit, native lockfiles)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:28:55Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 0.6,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/08-gitleaks.log",
+   "diagnostics": [],
+   "stage": 8,
+   "key": "gitleaks",
+   "title": "Git secret scan (full reachable history)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:28:56Z"
+  },
+  {
+   "status": "FAIL",
+   "exit_code": 1,
+   "duration_s": 389.6,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/09-regression.log",
+   "diagnostics": [
+    "  C:\\Users\\omar\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local\\selia-pipeline\\snapshots\\5e17de458e82-16788\\.venv\\Lib\\site-packages\\fastapi\\routing.py:352: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.",
+    "    return await dependant.call(**values)",
+    "",
+    "tests/security/test_selia_ui.py::test_duplicate_key_is_a_409_not_a_500",
+    "  C:\\Users\\omar\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local\\selia-pipeline\\snapshots\\5e17de458e82-16788\\tests\\security\\test_selia_ui.py:177: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.",
+    "    fk = await integrity_error_handler(None, IntegrityError(\"INSERT\", {}, _OrigFk(\"violates foreign key fk_secret\")))",
+    "",
+    "tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres",
+    "  C:\\Users\\omar\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local\\selia-pipeline\\snapshots\\5e17de458e82-16788\\tests\\voice\\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16",
+    "    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())",
+    "",
+    "tests/voice/test_c05_language_ivr.py::test_tenant_ivr_settings_and_language_record_on_real_postgres",
+    "  C:\\Users\\omar\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local\\selia-pipeline\\snapshots\\5e17de458e82-16788\\tests\\voice\\test_c05_language_ivr.py:398: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16",
+    "    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())",
+    "",
+    "tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_reports_server_failure_instead_of_hanging",
+    "  <sys>:0: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000292A33F44D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.",
+    "",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "=========================== short test summary info ===========================",
+    "FAILED tests/voice/test_multilingual_voice_matrix.py::test_transcribe_audio_chunk_empty_vs_valid",
+    "1 failed, 2491 passed, 14 warnings in 384.87s (0:06:24)",
+    "Regression suite FAIL (pytest exit 1)",
+    "",
+    "# finished 2026-12-26T10:35:25Z exit=1 timed_out=False"
+   ],
+   "stage": 9,
+   "key": "regression",
+   "title": "Full regression suite (real local AI + voice)",
+   "timeout_s": 3600,
+   "finished_utc": "2026-12-26T10:35:25Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 10,
+   "key": "postgres",
+   "title": "Real PostgreSQL integration (RLS, migrations, tenancy)",
+   "timeout_s": 60,
+   "finished_utc": "2026-12-26T10:35:25Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 1.3,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/11-redis_minio.log",
+   "diagnostics": [],
+   "stage": 11,
+   "key": "redis_minio",
+   "title": "Real Redis and MinIO integration",
+   "timeout_s": 120,
+   "finished_utc": "2026-12-26T10:35:27Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 12,
+   "key": "ollama",
+   "title": "Real Ollama integration (4B / 9B, VRAM exclusion)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:35:27Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 13,
+   "key": "rag",
+   "title": "RAG integration (embeddings, isolation, ACL)",
+   "timeout_s": 300,
+   "finished_utc": "2026-12-26T10:35:27Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 14,
+   "key": "voice",
+   "title": "Voice AI integration (Piper TTS -> faster-whisper ASR)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:35:27Z"
+  },
+  {
+   "status": "PASS",
+   "exit_code": 0,
+   "duration_s": 12.3,
+   "timed_out": false,
+   "log": "evidence/local-pipeline/20261226T102759Z-5e17de4/15-exploits.log",
+   "diagnostics": [],
+   "stage": 15,
+   "key": "exploits",
+   "title": "Group A exploit regression probes",
+   "timeout_s": 600,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 16,
+   "key": "acceptance",
+   "title": "Current remediation-group acceptance tests",
+   "timeout_s": 60,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: regression"
+   ],
+   "stage": 17,
+   "key": "build",
+   "title": "Docker image build (versioned)",
+   "timeout_s": 2400,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: build"
+   ],
+   "stage": 18,
+   "key": "trivy",
+   "title": "Container vulnerability scan (Trivy)",
+   "timeout_s": 1800,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: build"
+   ],
+   "stage": 19,
+   "key": "sbom",
+   "title": "SBOM generation (SPDX)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  },
+  {
+   "status": "BLOCKED",
+   "exit_code": null,
+   "duration_s": 0,
+   "diagnostics": [
+    "prerequisite stage(s) did not pass: build, trivy"
+   ],
+   "stage": 20,
+   "key": "staging",
+   "title": "Local deployment verification (ephemeral staging stack)",
+   "timeout_s": 900,
+   "finished_utc": "2026-12-26T10:35:39Z"
+  }
+ ]
+}

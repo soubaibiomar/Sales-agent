@@ -1,0 +1,16 @@
+{
+ "tag": "selia/sales-ai-platform:e751d0b",
+ "id": "sha256:16349e2255b13553b24d968473d80c696d03b68d576933f37987d664f13821e1",
+ "revision": "e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61",
+ "source_tree": "7fd90d1e302dc56c11f45087d5d88524a6b13332",
+ "created": "2026-12-26T10:18:51Z",
+ "size_mb": 908.3,
+ "user": "10001:10001",
+ "labels": {
+  "org.opencontainers.image.created": "2026-12-26T10:18:51Z",
+  "org.opencontainers.image.revision": "e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61",
+  "org.opencontainers.image.source": "https://github.com/soubaibiomar/Sales-agent",
+  "org.opencontainers.image.title": "sales-ai-platform",
+  "org.opencontainers.image.vendor": "Selia (local build)"
+ }
+}
