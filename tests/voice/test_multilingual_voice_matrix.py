@@ -79,8 +79,9 @@ def test_transcribe_audio_chunk_empty_vs_valid():
     res_speech = MultilingualVoiceEngine.transcribe_audio_chunk(speech, hint_language="fr-FR")
     assert res_speech["is_empty"] is False
     assert res_speech["engine"] == "faster-whisper"
-    heard = res_speech["text"].lower()
-    assert "livraison" in heard and "casablanca" in heard
+    # Letters only: Piper varies slightly from run to run, and Whisper once split the same sounds as "l'ivraison".
+    heard = "".join(ch for ch in res_speech["text"].lower() if ch.isalpha())
+    assert "livraison" in heard and "casablanca" in heard, res_speech["text"]
     assert res_speech["language"] == "fr-FR"
 
     # 3. A pure synthetic tone is NOT turned into invented words any more
