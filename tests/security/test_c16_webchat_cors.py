@@ -9,6 +9,7 @@ import pytest
 import src.backend.core.database as db_mod
 from src.backend.api import webchat_cors
 from src.backend.core.config import settings
+from src.backend.core.operations import AUTHZ_REFUSALS
 from src.backend.core.rate_limit import (
     FAIL_CLOSED, WEBCHAT_MESSAGES_PER_SESSION, WEBCHAT_WINDOW_S, RateLimiter, reset_rate_limiter_for_tests,
 )
@@ -52,6 +53,17 @@ def test_the_registered_origin_can_open_a_session_and_write(world):  # noqa: F81
                 assert "Origin" in r.headers["vary"]
         assert world.rows("conversation_messages", world.a) == 1
         assert db_mod.current_tenant_id_ctx.get() is None
+    run(body)
+
+
+def test_a_refused_preflight_is_counted_like_every_other_403(world):  # noqa: F811
+    async def body(lab):
+        before = AUTHZ_REFUSALS.labels("unattributed")._value.get()
+        async with lab.client() as c:
+            r = await preflight(c, at(SESSION, world.widget_a), SITE_B)
+            assert r.status_code == 403 and r.headers["x-content-type-options"] == "nosniff" and SITE_B not in r.text
+            assert (await preflight(c, at(SESSION, world.widget_a))).status_code == 204
+        assert AUTHZ_REFUSALS.labels("unattributed")._value.get() == before + 1
     run(body)
 
 

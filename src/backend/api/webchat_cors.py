@@ -15,11 +15,13 @@ from typing import Optional
 from urllib.parse import parse_qs
 
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import Request
 from starlette.responses import Response
 
 import src.backend.core.database as database
 from src.backend.api.channels import WEBCHAT_WINDOW_S, _webchat_widget_allowed
 from src.backend.core.rate_limit import RateLimitUnavailable, get_rate_limiter
+from src.backend.core.refusal_audit import AccessRefused, refused_request_handler
 from src.backend.core.webchat_tokens import TOKEN_HEADER
 
 logger = logging.getLogger("SalesAI.WebChatCors")
@@ -51,11 +53,14 @@ class WebChatCorsMiddleware:
         origin = origins[0] if len(origins) == 1 else ""
         if scope["method"] == "OPTIONS":
             allowed = self._acceptable_preflight(headers) and await self._allowed(scope, origin)
-            answer = Response(status_code=204 if allowed else 403, headers={"X-Content-Type-Options": "nosniff"})
             if allowed:
+                answer = Response(status_code=204)
                 answer.headers["Access-Control-Allow-Methods"] = "POST"
                 answer.headers["Access-Control-Allow-Headers"] = ", ".join(ALLOWED_HEADERS)
                 answer.headers["Access-Control-Max-Age"] = str(PREFLIGHT_MAX_AGE_S)
+            else:  # outside the exception handlers here, so the audited refusal (control 05) is called directly
+                answer = await refused_request_handler(Request(scope), AccessRefused("ORIGIN_NOT_ALLOWED"))
+            answer.headers["X-Content-Type-Options"] = "nosniff"
             self._mark(answer.headers, origin if allowed else None)
             return await answer(scope, receive, send)
 
