@@ -16,6 +16,7 @@ Inspection finding F-16 remediation:
 import asyncio
 import json
 import logging
+import os
 import time
 from typing import Dict, Any, List, Optional, AsyncIterator, Tuple
 
@@ -60,6 +61,10 @@ def effective_context_length(model: str, requested: Optional[int]) -> int:
 
 
 class OllamaProvider(BaseModelProvider):
+    _warmup_lock: Optional[asyncio.Lock] = None
+    _warmup_last_ok: Dict[str, float] = {}
+    _WARMUP_TTL_S: float = 240.0
+
     def __init__(self, base_url: Optional[str] = None):
         self.base_url = (base_url or ai_config.ollama_base_url).rstrip("/")
         self._http_client: Optional[httpx.AsyncClient] = None
@@ -140,10 +145,16 @@ class OllamaProvider(BaseModelProvider):
         if model in await self._resident_models():
             return {"cold_load": False, "load_ms": 0, "placement": lifecycle_manager.model_placement(model)}
         t0 = time.monotonic()
+        num_ctx = effective_context_length(model, None)
         try:
             resp = await self._client().post(
                 f"{self.base_url}/api/generate",
-                json={"model": model, "prompt": "", "keep_alive": keep_alive},
+                json={
+                    "model": model,
+                    "prompt": "",
+                    "keep_alive": keep_alive,
+                    "options": {"num_ctx": num_ctx},
+                },
                 timeout=httpx.Timeout(load_budget, connect=5.0),
             )
             resp.raise_for_status()
@@ -370,7 +381,8 @@ class OllamaProvider(BaseModelProvider):
         raise ModelUnavailableError("No reranker model is configured for the Ollama provider.")
 
     async def warm_up(self, model: Optional[str] = None, keep_alive: str = "30m") -> bool:
-        """Loads the primary model ahead of the first customer turn. Goes through the same
+        """Loads the primary model ahead of the first customer turn with the exact `num_ctx`
+        used on real turns (avoids cold reload on the first AI request). Goes through the same
         inference slot as a real request: it cannot load 4B while 9B holds a lease, and it
         evicts nothing that is generating."""
         target_model = model or ai_config.primary_llm
@@ -378,11 +390,42 @@ class OllamaProvider(BaseModelProvider):
             budget = self._load_budget(target_model)
             with lifecycle_manager.inference_slot(target_model, ttl_s=budget) as actual:
                 result = await self._ensure_loaded(actual, budget, keep_alive=keep_alive)
+            self.__class__._warmup_last_ok[actual] = time.monotonic()
             logger.info(f"Warm-up of {actual}: {result}")
             return True
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"Warm-up of {target_model} failed: {exc}")
             return False
+
+    @classmethod
+    async def warm_up_once(
+        cls,
+        model: Optional[str] = None,
+        keep_alive: str = "30m",
+        *,
+        force: bool = False,
+    ) -> bool:
+        """Non-blocking, single-flight warm-up hook safe to schedule on voice session startup.
+        Skips automatically during pytest (unless force=True) and fails open when Ollama is offline."""
+        if not force and os.environ.get("PYTEST_CURRENT_TEST"):
+            return False
+        target_model = model or ai_config.primary_llm
+        now = time.monotonic()
+        if not force and (now - cls._warmup_last_ok.get(target_model, 0.0)) < cls._WARMUP_TTL_S:
+            return True
+        if cls._warmup_lock is None:
+            cls._warmup_lock = asyncio.Lock()
+        if cls._warmup_lock.locked():
+            return False
+        async with cls._warmup_lock:
+            now = time.monotonic()
+            if not force and (now - cls._warmup_last_ok.get(target_model, 0.0)) < cls._WARMUP_TTL_S:
+                return True
+            provider = cls()
+            try:
+                return await provider.warm_up(model=target_model, keep_alive=keep_alive)
+            finally:
+                await provider.aclose()
 
     async def unload(self, model: str) -> bool:
         return lifecycle_manager.evict_gpu_model(model)

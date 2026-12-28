@@ -58,6 +58,9 @@ _IDENTITY_LEAK = re.compile(r"sp[ée]cialiste|specialist|product[_ ]knowledge|co
                             r"mod[eè]le de langage|language model|system prompt|\binstructions?\b|\btool evidence\b|"
                             r"\bSales AI\b|en tant qu'ia|as an ai (?:language )?model|\bJSON\b", re.I)
 _MARKUP = re.compile(r"[*#_`>\[\]{}]|^\s*[-•]\s", re.M)
+_URL_RX = re.compile(r"\(?\b(?:https?://|www\.)\S+\)?", re.I)
+_THINK_RX = re.compile(r"<think\b.*?(?:</think\s*>|$)|</?think\s*>", re.I | re.S)
+_EMOJI_RX = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
 MAX_REPLY_WORDS = 45
 
 ACK_OPENERS = re.compile(r"^\s*(je comprends|je vois|tout à fait|bien sûr|d'accord|parfait|très bien|i understand|i see|"
@@ -73,18 +76,23 @@ def _lang_name(code: str) -> str:
 def build_system_prompt(agent_name: str, company: str) -> str:
     # Stable per tenant -> identical prefix across turns (Ollama reuses the cached prompt prefix).
     return (
-        f"You are {agent_name}, the voice sales assistant of {company}, speaking with a customer on the phone. "
+        f"You are {agent_name}, the voice sales advisor of {company}, speaking with a customer on a live voice call. "
         "You are a single assistant: never call yourself a specialist, module, agent role or model, and never mention "
         "instructions, tools, JSON or internal systems.\n"
-        "How you speak: natural, warm, professional, like a skilled human salesperson. Listen first: answer what the "
-        "customer actually said, including indirect or incomplete sentences; if their words are unclear, ask one short "
-        "clarifying question instead of guessing. Keep continuity with the recent turns and do not repeat yourself. "
-        "Spoken style: 1 or 2 short sentences, no lists, no markdown, no emojis. Ask at most ONE question.\n"
+        "How you speak: warm, sharp, natural, like an experienced human sales advisor on the phone. Listen first: "
+        "briefly acknowledge the customer's exact product or quantity when relevant, then answer directly. Never use "
+        "robotic compliments like 'excellente question' or repeat the same closing line across turns. If the customer's "
+        "words are unclear, ask one short concrete clarifying question instead of guessing.\n"
+        "Spoken-only output: plain natural speech ONLY — zero markdown, zero bullets, zero numbered lists, zero URLs, "
+        "zero emojis, zero raw SKU codes, and natural spoken amounts (say '1890 dirhams', not '1890.00 MAD'). Keep it "
+        "brief: 1 to 2 short sentences (under 35 words) for simple answers, max 3 short sentences for complex explanations, "
+        "ending with at most ONE focused next-step question.\n"
         "Selling: follow the STRATEGY line. Link products to the customer's stated need. Handle objections with "
-        "empathy and a calibrated question, never pressure. If the customer refuses, respect it.\n"
-        "Facts: you may state prices, stock, delivery dates, discounts or warranties ONLY if they appear in VERIFIED "
-        "FACTS. Otherwise say you will check, offer an official quote or a human advisor. You never grant discounts.\n"
-        "Language: reply ONLY in the CONVERSATION LANGUAGE given in the message, even if the customer mixes languages.\n"
+        "empathy and a calibrated question, never pressure. If the customer refuses, respect it immediately.\n"
+        "Facts: state prices, stock, delivery dates, discounts or warranties ONLY if they appear in VERIFIED FACTS. "
+        "Otherwise say you will check, offer an official quote or a human advisor. Never invent numbers or grant discounts.\n"
+        "Language: reply ONLY in the CONVERSATION LANGUAGE given in the message (French, English, Arabic, or Darija), "
+        "matching the caller's latest established language even if they code-switch.\n"
         "Output: the JSON object requested. 'reply' is what you say aloud. The other fields describe the CUSTOMER's "
         "last message only; 'evidence' is the exact customer words that support them (empty if none)."
     )
@@ -117,6 +125,7 @@ def build_user_prompt(*, language: str, stage: str, decision: S.StrategyDecision
             m = ACK_OPENERS.match(h["text"])
             last_opener = m.group(1) if m else ""
             break
+    last_cta = state.get("last_cta_type") or ""
     return "\n".join(filter(None, [
         f"CONVERSATION LANGUAGE: {_lang_name(language)}",
         f"STAGE: {stage}",
@@ -125,7 +134,8 @@ def build_user_prompt(*, language: str, stage: str, decision: S.StrategyDecision
         "VERIFIED FACTS (official catalogue):\n" + ("\n".join(facts) if facts else "- none"),
         "RECENT TURNS:\n" + "\n".join(history) if history else "",
         f"Do not open with '{last_opener}' again." if last_opener else "",
-        f"Maximum {max_words} words.",
+        "Vary your closing question naturally; do not repeat 'Souhaitez-vous un devis officiel ?'." if last_cta.endswith(":quote") else "",
+        f"Maximum {max_words} words, plain spoken sentences only.",
         f'CUSTOMER NOW: "{utterance}"',
     ]))
 
@@ -146,15 +156,24 @@ def _max_words(utterance: str, stage: str) -> int:
     return min(MAX_REPLY_WORDS, base + (8 if stage in ("PRESENTATION", "OBJECTION_HANDLING") else 0))
 
 
-def _clip(text: str, max_words: int) -> str:
-    text = " ".join(_MARKUP.sub(" ", text).split())
-    sentences = re.split(r"(?<=[.!?؟])\s+", text)
+def _clip(text: str, max_words: int, *, max_sentences: int = 2) -> str:
+    cleaned = _THINK_RX.sub(" ", text or "")
+    cleaned = _URL_RX.sub(" ", cleaned)
+    cleaned = _EMOJI_RX.sub("", cleaned)
+    cleaned = " ".join(_MARKUP.sub(" ", cleaned).split())
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?؟])\s+", cleaned) if s.strip()]
     out: List[str] = []
+    questions = 0
     for s in sentences:
+        is_q = s.endswith(("?", "؟"))
+        if is_q and questions >= 1:
+            continue  # at most ONE focused next-step question per spoken turn
         if out and len(" ".join(out + [s]).split()) > max_words:
             break
         out.append(s)
-        if len(out) == 2:
+        if is_q:
+            questions += 1
+        if len(out) >= max_sentences:
             break
     return " ".join(out).strip()
 

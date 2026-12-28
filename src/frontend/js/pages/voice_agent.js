@@ -44,6 +44,32 @@
   var playerUrl = null;
   var muted = false, turns = 0;
   var noticeOver = function () {};  // resolves the wait for the spoken legal notice
+  var liveHintEl = null;            // ephemeral status/interim cue row (removed on turn completion or barge-in)
+
+  function clearLiveHint() {
+    if (!liveHintEl) { return; }
+    if (typeof liveHintEl.remove === 'function') { liveHintEl.remove(); }
+    else if (liveHintEl.parentNode && typeof liveHintEl.parentNode.removeChild === 'function') {
+      liveHintEl.parentNode.removeChild(liveHintEl);
+    }
+    liveHintEl = null;
+  }
+
+  function setLiveHint(text) {
+    if (!text) { clearLiveHint(); return; }
+    if (!liveHintEl) {
+      var li = document.createElement('li');
+      li.className = 'system live-hint';
+      var bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      li.appendChild(bubble);
+      feed.appendChild(li);
+      liveHintEl = li;
+    }
+    var target = (liveHintEl.children && liveHintEl.children[0]) ? liveHintEl.children[0] : liveHintEl;
+    target.textContent = text;
+    feed.scrollTop = feed.scrollHeight;
+  }
 
   function addMessage(type, text) {
     var li = document.createElement('li');
@@ -111,7 +137,8 @@
       player.addEventListener('playing', function () {
         if (!session || player !== thisPlayer) { return; }
         if (isNotice) { sphere.set('speaking', 'Annonce légale'); return; }
-        sphere.set('speaking', muted ? 'Réponse en cours (son coupé)' : '');
+        setStatus('active', 'SELIA parle');
+        sphere.set('speaking', muted ? 'SELIA parle (son coupé)' : 'SELIA parle');
         send({ type: 'PLAYBACK_STARTED' });
       });
       player.addEventListener('ended', function () {
@@ -119,7 +146,10 @@
         stopPlayback();
         if (isNotice) { noticeOver(); return; }
         send({ type: 'PLAYBACK_ENDED' });
-        if (session) { sphereReady(); }
+        if (session) {
+          setStatus('active', audio ? 'Écoute' : 'Saisie texte');
+          sphereReady();
+        }
       });
       // Autoplay blocked or malformed audio: the text is already shown, nothing is speaking.
       player.play().catch(function () { if (isNotice) { noticeOver(); } });
@@ -146,19 +176,27 @@
         if (msg.audio_base64) { playWav(msg.audio_base64, true); } else { noticeOver(); }
         break;
       case 'VAD_SPEECH_START':
-        setStatus('active', 'Le client parle');
-        sphere.set('listening', 'Le client parle…');
+        setStatus('active', 'Écoute');
+        sphere.set('listening', 'Écoute…');
+        setLiveHint('Écoute en cours…');
         break;
       case 'VAD_SPEECH_STOP':
-        setStatus('active', 'Transcription');
+        setStatus('active', 'Compréhension');
         sphere.set('transcribing');
+        setLiveHint('Compréhension de votre demande…');
+        break;
+      case 'TURN_THINKING':
+        setStatus('active', 'Compréhension');
+        sphere.set('thinking', msg.cue_text || 'Un instant…');
+        setLiveHint(msg.cue_text || 'Un instant, je vérifie cela pour vous.');
         break;
       case 'TURN_COMPLETED':
+        clearLiveHint();
         if (msg.user_transcript) { addMessage('user', msg.user_transcript); }
         if (msg.agent_response) { addMessage('agent', msg.agent_response); }
         if (msg.detected_language) { $('ctxLanguage').textContent = LANG[msg.detected_language] || msg.detected_language; }
         turns += 1; $('ctxTurns').textContent = String(turns);
-        setStatus('active', audio ? 'En écoute' : 'Saisie texte');
+        setStatus('active', audio ? 'Écoute' : 'Saisie texte');
         sphereReady();
         if (msg.audio_base64) { playWav(msg.audio_base64); }
         break;
@@ -166,8 +204,10 @@
         if (!player) { break; } // the reply ended while the message was on its way: nothing was cut
         // falls through
       case 'BARGE_IN_CONFIRMED':
+        clearLiveHint();
         stopPlayback();
-        sphere.set('interrupted');
+        setStatus('active', 'Interrompu');
+        sphere.set('interrupted', 'Interrompu');
         addMessage('system', 'Interruption : la réponse vocale a été coupée.');
         break;
       case 'OTP_SENT':
@@ -239,7 +279,7 @@
     return new Promise(function (resolve, reject) {
       var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
       var url = proto + location.host + '/api/v1/voice/ws/' + encodeURIComponent(session.session_id) +
-        '?token=' + encodeURIComponent(session.session_token);
+        '?token=' + encodeURIComponent(session.session_token) + '&thinking_cue=1';
       ws = new WebSocket(url);
       ws.binaryType = 'arraybuffer';
       ws.addEventListener('open', function () { resolve(); });
@@ -305,6 +345,7 @@
   async function endSession() {
     var s = session;
     session = null;
+    clearLiveHint();
     stopMicrophone();
     stopPlayback();
     noticeOver();
@@ -324,7 +365,13 @@
 
   micBtn.addEventListener('click', function () { if (session) { endSession(); } else { startSession(); } });
 
-  bargeInBtn.addEventListener('click', function () { if (session) { send({ type: 'BARGE_IN' }); } });
+  bargeInBtn.addEventListener('click', function () {
+    if (session) {
+      clearLiveHint();
+      stopPlayback();
+      send({ type: 'BARGE_IN' });
+    }
+  });
 
   muteBtn.addEventListener('click', function () {
     muted = !muted;

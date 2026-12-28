@@ -24,9 +24,19 @@ from src.backend.domains.support.service import SupportService
 from src.ai.agents.supervisors.conversation_supervisor import ConversationSupervisorAgent
 from src.ai.agents.base import AgentInput
 from src.ai.tool_gateway import ServerSecurityContext
-from src.backend.voice.agent_texts import t as _t
+from src.backend.voice.agent_texts import pick_cta as _pick_cta, t as _t
+from src.backend.voice.asr_repair import fuzzy_match_catalog_products, repair_asr_utterance
 
 logger = logging.getLogger("SalesAI.CustomerVoiceAgent")
+
+_SERVICE_CATEGORIES = {
+    "service", "services", "prestation", "prestations", "installation",
+    "formation", "maintenance", "abonnement", "subscription", "support",
+}
+_SERVICE_SKU_PREFIXES = ("SRV-", "SER-", "SVC-", "INST-")
+_SERVICE_NAME_KEYWORDS = (
+    "installation", "maintenance", "formation", "prestation", "abonnement", "service sur site",
+)
 
 HUMAN_REQUEST = re.compile(
     r"\b(?:un|une|a|an|vrai|real)\s+(?:humain|human|personne|person|op[ée]rateur|operator)\b"
@@ -185,9 +195,43 @@ class CustomerVoiceAgent:
             if sc:
                 scored.append((sc, p))
         if not scored:
-            return []
+            # Bounded fuzzy fallback for Whisper slips (ratio >= 0.80, len >= 5)
+            cat_dicts = [{"id": p.id, "sku": p.sku, "name": p.name} for p in products]
+            fuzzy = fuzzy_match_catalog_products(utterance, cat_dicts)
+            return [by_id[m["id"]] for m in fuzzy if m["id"] in by_id]
         top = max(s for s, _ in scored)
         return [p for s, p in scored if s == top]
+
+    @staticmethod
+    def _is_non_physical_service_product(product, atp: int = 0) -> bool:
+        """
+        Identifies non-physical service/subscription SKUs so unknown-product and general
+        "in stock" suggestions list physical inventory items first.
+        Prefers authoritative Product.product_type / uom / category metadata, with a
+        graceful SKU/name+sentinel fallback when legacy seeds leave product_type='PHYSICAL'.
+        """
+        ptype = (getattr(product, "product_type", None) or "").strip().upper()
+        if ptype in ("SERVICE", "SUBSCRIPTION", "DIGITAL"):
+            return True
+        uom = (getattr(product, "uom", None) or "").strip().upper()
+        if uom in ("HOUR", "DAY", "MONTH", "YEAR"):
+            return True
+        cat_f = _fold_ascii(getattr(product, "category", None) or "")
+        if cat_f in _SERVICE_CATEGORIES:
+            return True
+        sku_u = (getattr(product, "sku", None) or "").strip().upper()
+        if sku_u.startswith(_SERVICE_SKU_PREFIXES):
+            return True
+        name_f = _fold_ascii(getattr(product, "name", None) or "")
+        if atp >= 999 and any(kw in name_f for kw in _SERVICE_NAME_KEYWORDS):
+            return True
+        return False
+
+    def _current_sales_state(self) -> Optional[Dict[str, Any]]:
+        sales_ctx = getattr(self, "_sales_ctx", None)
+        if isinstance(sales_ctx, dict):
+            return sales_ctx.get("state")
+        return None
 
     @staticmethod
     def _has_unknown_product_mention(utterance: str) -> bool:
@@ -322,6 +366,7 @@ class CustomerVoiceAgent:
                 )
                 verified_prices[target.sku] = target.base_price_cents / 100.0
 
+            cta = _pick_cta("quote_or_next", language, self._current_sales_state())
             if qty > 0:
                 unit = self._unit_word(qty, language)
                 non_empty_wh = [(w, q) for w, q in wh_items if w]
@@ -329,16 +374,16 @@ class CustomerVoiceAgent:
                     breakdown = ", ".join(f"{w} : {q}" for w, q in non_empty_wh)
                     agent_response = _t(
                         "stock_in_multi", language,
-                        name=target.name, qty=qty, unit=unit, breakdown=breakdown, price_part=price_part,
+                        name=target.name, qty=qty, unit=unit, breakdown=breakdown, price_part=price_part, cta=cta,
                     )
                 else:
                     wh_str = f" ({non_empty_wh[0][0]})" if len(non_empty_wh) == 1 else ""
                     agent_response = _t(
                         "stock_in_single", language,
-                        name=target.name, qty=qty, unit=unit, wh=wh_str, price_part=price_part,
+                        name=target.name, qty=qty, unit=unit, wh=wh_str, price_part=price_part, cta=cta,
                     )
             elif info["backorder_allowed"]:
-                agent_response = _t("stock_backorder", language, name=target.name, price_part=price_part)
+                agent_response = _t("stock_backorder", language, name=target.name, price_part=price_part, cta=cta)
             else:
                 agent_response = _t("stock_out", language, name=target.name, price_part=price_part)
 
@@ -363,6 +408,12 @@ class CustomerVoiceAgent:
 
         # Case 2 & 3: Either an unknown named product OR a general inventory overview
         in_stock_entries = [snap[p.id] for p in products if snap[p.id]["total_atp"] > 0]
+        physical_in_stock = [
+            e for e in in_stock_entries
+            if not self._is_non_physical_service_product(e["product"], e["total_atp"])
+        ]
+        # Prefer physical inventory items when listing "in stock" items; fall back only for service-only catalogs
+        suggested_entries = (physical_in_stock or in_stock_entries)[:3]
         executed_tools.append({
             "tool_name": "check_inventory_stock",
             "arguments": {"scope": "ALL"},
@@ -371,8 +422,8 @@ class CustomerVoiceAgent:
         })
 
         if self._has_unknown_product_mention(user_utterance):
-            if in_stock_entries:
-                items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in in_stock_entries[:4])
+            if suggested_entries:
+                items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in suggested_entries)
                 agent_response = _t("stock_unknown", language, items=items_str)
             else:
                 agent_response = _t("stock_unknown_none", language)
@@ -383,13 +434,12 @@ class CustomerVoiceAgent:
                 "handoff_triggered": False,
                 "inventory": {
                     "product_found": False,
-                    "in_stock_count": len(in_stock_entries),
+                    "in_stock_count": len(physical_in_stock or in_stock_entries),
                 },
             }
 
-        if in_stock_entries:
-            shown_entries = in_stock_entries[:4]
-            items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in shown_entries)
+        if suggested_entries:
+            items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in suggested_entries)
             agent_response = _t("stock_summary", language, items=items_str)
         else:
             agent_response = _t("stock_all_out", language)
@@ -401,7 +451,7 @@ class CustomerVoiceAgent:
             "handoff_triggered": False,
             "inventory": {
                 "scope": "ALL",
-                "in_stock_count": len(in_stock_entries),
+                "in_stock_count": len(physical_in_stock or in_stock_entries),
                 "total_products": len(products),
             },
         }
@@ -728,7 +778,11 @@ class CustomerVoiceAgent:
             shown = (self._named_products(products, user_utterance) or products)[:3]
             if len(shown) == 1 and len(products) > 1:
                 p = shown[0]
-                agent_response = _t("product_price", language, name=p.name, price=f"{p.base_price_cents / 100.0:.2f}", cur=p.currency)
+                cta = _pick_cta("quote_or_next", language, self._current_sales_state())
+                agent_response = _t(
+                    "product_price", language,
+                    name=p.name, price=f"{p.base_price_cents / 100.0:.2f}", cur=p.currency, cta=cta,
+                )
             elif products:
                 summaries = [
                     f"{p.name} ({p.base_price_cents / 100.0:.2f} {p.currency})"

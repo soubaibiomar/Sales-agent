@@ -157,8 +157,12 @@ class Settings(BaseSettings):
     quote_link_ttl_days: int = 45
 
     # Load the primary LLM at startup so the first customer turn does not pay the
-    # measured ~15 s cold start (F-16).
+    # measured ~15-40 s cold start (F-16).
     ai_warmup_on_startup: bool = False
+    # Non-blocking LLM warm-up when a live voice session starts (fail-open if Ollama is offline; skipped in pytest).
+    voice_warmup_llm_on_session_start: bool = True
+    # Delay before emitting a WebSocket TURN_THINKING cue during a slow LLM turn (fast turns emit 0 extra frames).
+    voice_thinking_cue_delay_ms: int = Field(default=1100, ge=200, le=10000)
 
     # F-26: operator token for GET /metrics (Prometheus scrape). Required outside
     # development; in development /metrics is open on the loopback interface.

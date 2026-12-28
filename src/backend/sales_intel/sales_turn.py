@@ -26,11 +26,22 @@ from src.backend.sales_intel.dialogue_state import (
 )
 from src.backend.sales_intel.methodology import PLAYBOOKS
 from src.backend.sales_intel.qualification import ProspectQualificationEngine
+from src.backend.voice.agent_texts import t as _t
+from src.backend.voice.asr_repair import (
+    fuzzy_match_catalog_products,
+    is_garbled_or_unclear,
+    repair_asr_utterance,
+)
 from src.backend.voice.security import (
     VoicePIIRedactor, VoicePromptInjectionGuard,
 )
 
 YES = re.compile(r"\b(oui|yes|d'accord|ok|okay|volontiers|allez-y|go ahead|wakha|iyeh|ah)\b|واخا|نعم|إيه", re.IGNORECASE)
+CLARIFY_YES = re.compile(
+    r"\b(oui|ouais|yes|yeah|d'accord|ok|okay|volontiers|exactement|c'est ça|voil[àa]|tout à fait|"
+    r"exactly|that'?s right|correct|wakha|iyeh|ah|b dabt)\b|واخا|نعم|إيه|بالضبط",
+    re.IGNORECASE,
+)
 CORE_OWNED = re.compile(
     r"\b(?:ORD|TRK|AMN)-|\b(?:commandes?|orders?|colis|devis|quotes?|quotation|rendez-vous|appointment|"
     r"probl[èe]mes?|support|pannes?|r[ée]clamations?|"
@@ -190,9 +201,16 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
     # Established conversation language (not per-utterance detection): defect 3.
     lang_decision = LP.resolve(state, redacted, hint=language)
     language = lang_decision["language"]
+
+    # Bounded ASR phonetic repair (strictly catalog- and context-gated; zero false positives on "chez vous"/"chez nous")
+    asr_res = repair_asr_utterance(user_utterance, catalog)
+    routing_utterance = asr_res.repaired_text if (asr_res.repairs and not asr_res.needs_clarification) else user_utterance
+    routing_redacted = VoicePIIRedactor.redact_transcript(routing_utterance)
+
     prev_possible_rejection = state["flags"].get("possible_rejection")
     had_offer = state.get("pending_offer")
-    delta = tracker.update(state, redacted, tenant_id=agent.tenant_id, session_id=session_id, language=language)
+    pending_clarify = state.get("pending_clarification")
+    delta = tracker.update(state, routing_redacted, tenant_id=agent.tenant_id, session_id=session_id, language=language)
     # A rejection the model only *suspected* last turn is confirmed or cleared by the customer now.
     if prev_possible_rejection is not None and prev_possible_rejection == state["turn"] - 1:
         state["flags"]["possible_rejection"] = None
@@ -202,6 +220,8 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
             delta["changes"].append("explicit_rejection_confirmed")
     if had_offer and state["turn"] - state.get("pending_offer_turn", 0) > PENDING_OFFER_TTL_TURNS:
         state["pending_offer"] = had_offer = None
+    if pending_clarify and state["turn"] - int(pending_clarify.get("turn", 0)) > 1:
+        state["pending_clarification"] = pending_clarify = None
     state["_accepted_this_turn"] = bool(had_offer and YES.search(redacted) and not state["flags"]["explicit_rejection"])
     if state["slots"]["segment"]["value"] == "B2B" and state["playbook_id"].startswith("b2c") \
             and state["playbook_id"] != "customer_retention":
@@ -212,10 +232,10 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
     decision = engine.select(state, has_pending_quote=pending_quote)
     t_select = time.perf_counter()
 
-    matched = tracker.match_products(redacted)
+    matched = tracker.match_products(routing_redacted) or fuzzy_match_catalog_products(routing_redacted, catalog)
     recommended: List[Dict[str, Any]] = []
     from src.backend.voice.customer_agent import HUMAN_REQUEST  # lazy: customer_agent imports this module
-    human_request = bool(HUMAN_REQUEST.search(user_utterance.lower()))
+    human_request = bool(HUMAN_REQUEST.search(routing_utterance.lower()))
     if human_request:
         # Mandatory safeguard (human_transfer_on_request): the request pre-empts any sales strategy, and the
         # request itself is not a customer need ("bghit nhder m3a ..." must not become a product need).
@@ -223,10 +243,83 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
                                    if not any(e.get("turn") == state["turn"] for e in n.get("evidence") or [])]
         decision = S.StrategyDecision(technique="human_transfer", action=S.DEFER, stage=state["stage"],
                                       rationale="customer asked for a human", guidance="")
-    result = None if human_request else _listening(state, redacted, delta, language, decision)
+
+    result = None
+    unclear_handled = False
+    # 3a. Confirmation or decline of a pending targeted ASR clarification
+    if pending_clarify is not None and not human_request:
+        state["pending_clarification"] = None
+        if CLARIFY_YES.search(redacted) and not NO.search(redacted.split(",")[0]):
+            if pending_clarify.get("intent") == "QUOTE" and pending_clarify.get("sku"):
+                qty = int(pending_clarify.get("quantity") or 1)
+                result = await agent._process_turn_core(
+                    session_id, f"devis {qty} unités {pending_clarify['sku']}", is_caller_verified, language, caller_id
+                )
+                result["redacted_transcript"] = redacted
+                result["asr_clarification_confirmed"] = True
+        elif NO.search(redacted) and not delta["changes"] and not CORE_OWNED.search(routing_utterance):
+            result = _result(_t("asr_clarify_declined", language), redacted, asr_clarification_declined=True)
+
+    # 3b. Fuzzy commercial ASR slip -> ask ONE targeted clarifying question rather than generic discovery
+    if result is None and asr_res.needs_clarification and not human_request and not pending_quote:
+        repaired_for_match = VoicePIIRedactor.redact_transcript(asr_res.repaired_text)
+        clarify_matched = tracker.match_products(repaired_for_match) or fuzzy_match_catalog_products(repaired_for_match, catalog)
+        target = _focus_product(state, catalog, clarify_matched)
+        max_qty = int(((engine.config.get("closing") or {}).get("max_quote_quantity")) or 100)
+        has_explicit_qty = bool(QTY.search(repaired_for_match) or _QTY_WORD_RX.search(repaired_for_match))
+        qty = parse_qty(repaired_for_match, max_qty) if has_explicit_qty else 1
+        state["pending_clarification"] = {
+            "intent": asr_res.inferred_intent or "QUOTE",
+            "product_id": target["id"] if target else None,
+            "sku": target["sku"] if target else None,
+            "product_name": target["name"] if target else None,
+            "quantity": qty,
+            "turn": state["turn"],
+        }
+        if target:
+            tracker._add(
+                state,
+                "product_interests",
+                {"value": target["id"], "name": target["name"], "status": "INFERRED", "evidence": [{"turn": state["turn"], "excerpt": redacted[:120]}]},
+            )
+            lg = S._lang(language)
+            if has_explicit_qty and qty > 1:
+                qty_part = (
+                    f"{qty} units of " if lg == "en"
+                    else f"{qty} وحدة من " if lg in ("ar", "ary")
+                    else f"{qty} unités de "
+                )
+            else:
+                qty_part = ""
+            clarify_text = _t("asr_clarify_quote", language, qty_part=qty_part, name=target["name"])
+        else:
+            clarify_text = _t("asr_clarify_quote_generic", language)
+        result = _result(
+            clarify_text,
+            redacted,
+            asr_repair={"repairs": asr_res.repairs, "clarification_requested": True, "inferred_intent": asr_res.inferred_intent},
+        )
+
     if result is None and not human_request:
-        result = await _apply(agent, decision, state, session_id, user_utterance, redacted, is_caller_verified,
+        result = _listening(state, redacted, delta, language, decision)
+    if result is None and not human_request:
+        result = await _apply(agent, decision, state, session_id, routing_utterance, redacted, is_caller_verified,
                               language, caller_id, catalog, matched, recommended, engine)
+
+    # 3c. Pre-LLM garbled/unintelligible turn handling (progressive clarification -> empathetic advisor offer)
+    # Safe even when a pending quote exists because yes/no confirmations are never classified as garbled.
+    if (
+        result is None
+        and not human_request
+        and not delta["changes"]
+        and not matched
+        and not asr_res.repairs
+        and not CORE_OWNED.search(routing_utterance)
+        and is_garbled_or_unclear(redacted)
+    ):
+        result = _handle_unclear_turn(state, catalog, language, redacted)
+        unclear_handled = True
+
     t_apply0 = time.perf_counter()
     semantic_changes: List[str] = []
     if result is None:
@@ -234,10 +327,13 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
         agent._sales_ctx = {"state": state, "decision": decision, "catalog": catalog, "language": language,
                             **(await _identity(agent))}
         try:
-            result = await agent._process_turn_core(session_id, user_utterance, is_caller_verified, language, caller_id)
+            result = await agent._process_turn_core(session_id, routing_utterance, is_caller_verified, language, caller_id)
         finally:
             agent._turn_guidance = ""
             agent._sales_ctx = None
+        if routing_utterance != user_utterance:
+            result["redacted_transcript"] = redacted
+            result.setdefault("asr_repair", {"repairs": asr_res.repairs, "repaired_text": routing_utterance})
         if agent._released and row is not None:
             # The row lock ended while the model wrote the reply: take it again and check nobody saved a turn.
             latest, row = await _load_state(agent, session_id)
@@ -246,16 +342,26 @@ async def _sales_turn(agent, session_id: str, user_utterance: str, is_caller_ver
         if decision.question_slot:
             state["asked"][decision.question_slot] = state["turn"]
         if result.get("semantic_extraction") is not None:
-            semantic_changes = tracker.merge_semantic(state, result["semantic_extraction"], redacted)
-            slot = decision.question_slot
-            if (result.get("responder") or {}).get("strategy_question_missing") and slot:
-                known = bool(state["lists"]["needs"]) if slot == "needs" else state["slots"][slot]["status"] != "UNKNOWN"
-                if not known:
-                    result["agent_response"] = f"{result['agent_response']} {S.question(slot, language)}"
-                    result["responder"]["strategy_question_appended"] = True
-            if "semantic:possible_rejection" in semantic_changes:
-                # Never assume a refusal from a model reading: ask, and honour the answer next turn.
-                result["agent_response"] = S.compose("possible_rejection_check", language, state)
+            if result["semantic_extraction"].get("intent") == "UNCLEAR" and not delta["changes"] and not matched:
+                unclear_res = _handle_unclear_turn(state, catalog, language, redacted)
+                result["agent_response"] = unclear_res["agent_response"]
+                for k in ("unclear_turn", "clarification_requested", "escalation_offered", "preserved_context"):
+                    if k in unclear_res:
+                        result[k] = unclear_res[k]
+                unclear_handled = True
+            else:
+                semantic_changes = tracker.merge_semantic(state, result["semantic_extraction"], redacted)
+                slot = decision.question_slot
+                if (result.get("responder") or {}).get("strategy_question_missing") and slot:
+                    known = bool(state["lists"]["needs"]) if slot == "needs" else state["slots"][slot]["status"] != "UNKNOWN"
+                    if not known:
+                        result["agent_response"] = f"{result['agent_response']} {S.question(slot, language)}"
+                        result["responder"]["strategy_question_appended"] = True
+                if "semantic:possible_rejection" in semantic_changes:
+                    # Never assume a refusal from a model reading: ask, and honour the answer next turn.
+                    result["agent_response"] = S.compose("possible_rejection_check", language, state)
+    if not unclear_handled:
+        state["consecutive_unclear_turns"] = 0
     if not (result.get("agent_response") or "").strip():
         result["agent_response"] = S.compose("clarify", language, state)  # never an empty spoken turn
     t_core = time.perf_counter()
@@ -316,6 +422,23 @@ async def _apply(agent, d: S.StrategyDecision, state, session_id, utterance, red
         return _result(S.compose(S.TERMINATE_REJECTION, language), redacted, conversation_ended=True)
     if a == S.ACCEPT_PENDING_OFFER:
         offer = state.pop("pending_offer", None)
+        if offer == "HUMAN_TRANSFER":
+            focus = _focus_product(state, catalog, matched)
+            agent.supervisor.set_human_takeover(session_id, "human_operator_queue")
+            details = {
+                "reason": "Customer accepted proactive advisor transfer after unclear turns",
+                "department": "CUSTOMER_SUPPORT",
+                "priority": "HIGH",
+            }
+            if focus:
+                details["product_context"] = {"product_id": focus["id"], "sku": focus["sku"], "name": focus["name"]}
+            return {
+                "agent_response": _t("handoff", language),
+                "redacted_transcript": redacted,
+                "executed_tools": [],
+                "handoff_triggered": True,
+                "handoff_details": details,
+            }
         ev = {"turn": state["turn"], "excerpt": redacted[:120]}
         tr = DialogueStateTracker()
         tr._set(state, "agreed_next_action", offer, "EXPLICIT", ev, True)
@@ -430,6 +553,32 @@ async def _discount(agent, state, redacted, language, catalog, matched, engine=N
                    discount_authorized=False)
 
 
+def _handle_unclear_turn(state: Dict[str, Any], catalog: List[Dict[str, Any]], language: str, redacted: str) -> Dict[str, Any]:
+    """
+    Progressive repair & empathetic escalation for consecutive unclear turns:
+      - Turn 1: one concrete clarifying question referencing the active product context if present.
+      - Turn 2+: brief apology + proactive offer to transfer to a human advisor, preserving product context.
+    """
+    count = int(state.get("consecutive_unclear_turns", 0)) + 1
+    state["consecutive_unclear_turns"] = count
+    focus = _focus_product(state, catalog, [])
+    if count == 1:
+        text = _t("unclear_turn_1_context", language, name=focus["name"]) if focus else _t("unclear_turn_1", language)
+        return _result(text, redacted, unclear_turn=1, clarification_requested=True)
+    state["pending_offer"] = "HUMAN_TRANSFER"
+    state["pending_offer_turn"] = state["turn"]
+    ctx_part = _t("unclear_ctx_suffix", language, name=focus["name"]) if focus else ""
+    text = _t("unclear_escalate_offer", language, ctx_part=ctx_part)
+    preserved = {"product_id": focus["id"], "sku": focus["sku"], "name": focus["name"]} if focus else {}
+    return _result(
+        text,
+        redacted,
+        unclear_turn=count,
+        escalation_offered=True,
+        preserved_context=preserved,
+    )
+
+
 def _listening(state, redacted: str, delta, language: str, decision: S.StrategyDecision) -> Optional[Dict[str, Any]]:
     """Active-listening micro-behaviours for turns that carry no sales signal: repeat requests,
     interruptions and unfinished sentences get a short natural reply instead of a sales script."""
@@ -442,7 +591,7 @@ def _listening(state, redacted: str, delta, language: str, decision: S.StrategyD
             return _result(S.T["repeat_prefix"][S._lang(language)] + last, redacted, listening="REPEAT")
     if INTERRUPT.search(redacted) and words <= 5:
         return _result(S.compose("listening", language), redacted, listening="INTERRUPTION")
-    if INCOMPLETE.search(redacted.strip()) and words <= 12:
+    if INCOMPLETE.search(redacted.strip()) and words <= 12 and not is_garbled_or_unclear(redacted):
         return _result(S.compose("incomplete", language), redacted, listening="INCOMPLETE")
     return None
 

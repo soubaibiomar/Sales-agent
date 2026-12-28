@@ -158,6 +158,10 @@ def new_state(tenant_id: str, session_id: str, playbook_id: str = "b2c_retail") 
                   "uncertain": False, "handoff": False, "possible_rejection": None},
         "asked": {},          # slot -> last turn the agent asked about it (prevents repetitive questions)
         "last_ack": None,     # last acknowledgement template id (prevents repetitive acknowledgements)
+        "last_cta_type": None,          # last closing CTA tag (prevents repeating the same CTA on consecutive turns)
+        "cta_index": 0,                 # rotating CTA cursor
+        "consecutive_unclear_turns": 0, # consecutive unresolved/unclear turns (escalates to advisor offer at >= 2)
+        "pending_clarification": None,  # targeted single-question ASR repair confirmation awaiting yes/no
         "strategy_log": [],   # bounded list of {turn, technique, action}
     }
     st["slots"]["contact_permission"]["value"] = "UNKNOWN"

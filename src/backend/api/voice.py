@@ -41,6 +41,7 @@ from src.backend.voice.security import (
     PromptInjectionDetectedError
 )
 from src.backend.voice.audio_pipeline import AudioChunk, VoiceActivityDetector, BargeInManager
+from src.backend.voice.agent_texts import pick_thinking_cue
 from src.backend.voice.customer_agent import CustomerVoiceAgent
 from src.backend.voice.multilingual_voice import MultilingualVoiceEngine
 from src.backend.voice.speech_engines import SpeechEngineUnavailableError, SpeechToTextEngine
@@ -578,6 +579,7 @@ async def websocket_voice_streaming(
     websocket: WebSocket,
     session_id: str,
     token: Optional[str] = Query(None, description="Signed voice session token"),
+    thinking_cue: bool = Query(False, description="Opt in to delayed TURN_THINKING cues on slow turns"),
     db: AsyncSession = Depends(get_db_session)
 ):
     """
@@ -608,12 +610,20 @@ async def websocket_voice_streaming(
             logger.warning(f"Voice stream refused for session {session_id}: too many open streams for this user or tenant")
             await websocket.close(code=4429)
             return
-        await _run_voice_stream(websocket, session_id, claims.tenant_id, db, places)
+        await _run_voice_stream(websocket, session_id, claims.tenant_id, db, places, thinking_cue=thinking_cue)
     finally:
         await places.release()
 
 
-async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db: AsyncSession, places: _StreamPlaces) -> None:
+async def _run_voice_stream(
+    websocket: WebSocket,
+    session_id: str,
+    t_id: str,
+    db: AsyncSession,
+    places: _StreamPlaces,
+    *,
+    thinking_cue: bool = False,
+) -> None:
     # The database session holds a connection only during a step that uses it: an open call that is silent, listening,
     # thinking or speaking holds none. Every step ends with release_connection.
     bind_tenant_per_transaction(db, t_id)
@@ -650,19 +660,50 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
     job_running = turn_running = False
     silence_reply = False  # interrupted before the reply was ready: send its text without audio
     client_gone = False
+    turn_counter = 0
 
     async def send(frame: Dict[str, Any]) -> None:
         if not client_gone:
             await websocket.send_json(frame)
 
+    async def _delayed_thinking_cue(delay_s: float, cue_index: int) -> None:
+        try:
+            await asyncio.sleep(delay_s)
+            if turn_running and not silence_reply and not client_gone:
+                await send({
+                    "type": "TURN_THINKING",
+                    "session_id": session_id,
+                    "phase": "THINKING",
+                    "cue_text": pick_thinking_cue(disc_language, cue_index),
+                    "elapsed_ms": int(delay_s * 1000),
+                })
+        except asyncio.CancelledError:
+            return
+        except Exception:  # noqa: BLE001 - UI cue must never fail a turn
+            return
+
     async def run_turn(**turn_input) -> None:
-        nonlocal turn_running, silence_reply
+        nonlocal turn_running, silence_reply, turn_counter, disc_language
         turn_running, silence_reply = True, False
+        turn_counter += 1
+        cue_task = (
+            asyncio.create_task(_delayed_thinking_cue(settings.voice_thinking_cue_delay_ms / 1000.0, turn_counter - 1))
+            if thinking_cue
+            else None
+        )
         try:
             turn_res = await service.process_turn(tenant_id=t_id, session_id=session_id, **turn_input)
             await release_connection(db)
         finally:
             turn_running = False
+            if cue_task is not None:
+                cue_task.cancel()
+                try:
+                    await cue_task
+                except asyncio.CancelledError:
+                    pass
+        if turn_res.get("detected_language"):
+            disc_language = turn_res["detected_language"]
         await send({
             "type": "TURN_COMPLETED",
             "turn_index": turn_res["turn_index"],
@@ -696,6 +737,9 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
             audio = None
         await send({"type": "DISCLOSURE_AUDIO", "audio_base64": audio.to_base64_wav() if audio is not None else None})
         asyncio.get_running_loop().run_in_executor(None, SpeechToTextEngine.warm_up_once)
+        if settings.voice_warmup_llm_on_session_start:
+            from src.ai.providers.ollama_provider import OllamaProvider
+            asyncio.create_task(OllamaProvider.warm_up_once())
 
     async def run_jobs() -> None:
         nonlocal job_running
@@ -733,6 +777,7 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
                 # Only while the client reports that a reply is playing (PLAYBACK_STARTED / PLAYBACK_ENDED).
                 interrupted, cancel_token = barge_in_mgr.process_chunk(chunk)
                 if interrupted:
+                    silence_reply = turn_running
                     speech_announced = True  # the interruption already says that the caller speaks
                     await send({"type": "BARGE_IN_TRIGGERED", "session_id": session_id, "cancel_token": cancel_token})
 

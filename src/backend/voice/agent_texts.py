@@ -86,23 +86,23 @@ TEXTS = {
         "ary": "ها المنتوجات اللي عندنا فالكتالوج: {items}. بغيتي تشوف الستوك ولا نوجد ليك دوفي؟",
         "aryl": "Ha les produits li 3andna f catalogue: {items}. Bghiti tchouf stock wla devis?"},
     "product_price": {
-        "fr": "{name} : {price} {cur} hors taxes. Souhaitez-vous un devis officiel ?",
-        "en": "{name}: {price} {cur} excluding tax. Would you like an official quote?",
-        "ar": "{name}: {price} {cur} دون احتساب الضريبة. هل تريد عرض سعر رسمي؟",
-        "ary": "{name}: {price} {cur} بلا ضريبة. بغيتي نوجد ليك دوفي؟",
-        "aryl": "{name}: {price} {cur} bla TVA. Bghiti devis?"},
+        "fr": "{name} : {price} {cur} hors taxes. {cta}",
+        "en": "{name}: {price} {cur} excluding tax. {cta}",
+        "ar": "{name}: {price} {cur} دون احتساب الضريبة. {cta}",
+        "ary": "{name}: {price} {cur} بلا ضريبة. {cta}",
+        "aryl": "{name}: {price} {cur} bla TVA. {cta}"},
     "stock_in_single": {
-        "fr": "{name} est en stock : {qty} {unit}{wh}.{price_part} Souhaitez-vous un devis officiel ?",
-        "en": "{name} is in stock: {qty} {unit} available{wh}.{price_part} Would you like an official quote?",
-        "ar": "{name} متوفر في المخزون: {qty} وحدة متاحة{wh}.{price_part} هل تريد عرض سعر رسمي؟",
-        "ary": "{name} كاين فالستوك: {qty} وحدة متوفرة{wh}.{price_part} بغيتي نوجد ليك دوفي؟",
-        "aryl": "{name} kayen f stock: {qty} {unit}{wh}.{price_part} Bghiti devis?"},
+        "fr": "{name} est en stock : {qty} {unit}{wh}.{price_part} {cta}",
+        "en": "{name} is in stock: {qty} {unit} available{wh}.{price_part} {cta}",
+        "ar": "{name} متوفر في المخزون: {qty} وحدة متاحة{wh}.{price_part} {cta}",
+        "ary": "{name} كاين فالستوك: {qty} وحدة متوفرة{wh}.{price_part} {cta}",
+        "aryl": "{name} kayen f stock: {qty} {unit}{wh}.{price_part} {cta}"},
     "stock_in_multi": {
-        "fr": "{name} est en stock : {qty} {unit} au total ({breakdown}).{price_part} Souhaitez-vous un devis officiel ?",
-        "en": "{name} is in stock: {qty} {unit} available in total ({breakdown}).{price_part} Would you like an official quote?",
-        "ar": "{name} متوفر في المخزون: {qty} وحدة إجمالاً ({breakdown}).{price_part} هل تريد عرض سعر رسمي؟",
-        "ary": "{name} كاين فالستوك: {qty} وحدة فالمجموع ({breakdown}).{price_part} بغيتي نوجد ليك دوفي؟",
-        "aryl": "{name} kayen f stock: {qty} {unit} au total ({breakdown}).{price_part} Bghiti devis?"},
+        "fr": "{name} est en stock : {qty} {unit} au total ({breakdown}).{price_part} {cta}",
+        "en": "{name} is in stock: {qty} {unit} available in total ({breakdown}).{price_part} {cta}",
+        "ar": "{name} متوفر في المخزون: {qty} وحدة إجمالاً ({breakdown}).{price_part} {cta}",
+        "ary": "{name} كاين فالستوك: {qty} وحدة فالمجموع ({breakdown}).{price_part} {cta}",
+        "aryl": "{name} kayen f stock: {qty} {unit} au total ({breakdown}).{price_part} {cta}"},
     "stock_out": {
         "fr": "{name} est actuellement en rupture de stock (0 unité disponible).{price_part} Souhaitez-vous vérifier un autre produit ou parler à un conseiller ?",
         "en": "{name} is currently out of stock (0 units available).{price_part} Would you like to check another product or speak with an advisor?",
@@ -110,11 +110,11 @@ TEXTS = {
         "ary": "{name} سالا من الستوك دابا (0 وحدة متوفرة).{price_part} بغيتي تشوف منتوج آخر ولا تهضر مع مستشار؟",
         "aryl": "{name} sala mn stock daba (0 unité disponible).{price_part} Bghiti tchouf produit akhor wla thder m3a moustachar?"},
     "stock_backorder": {
-        "fr": "{name} est actuellement en rupture de stock (0 unité disponible), mais disponible sur commande.{price_part} Souhaitez-vous un devis officiel ?",
-        "en": "{name} is currently out of stock (0 units available), but available on backorder.{price_part} Would you like an official quote?",
-        "ar": "{name} غير متوفر حالياً في المخزون (0 وحدة)، لكنه متاح بالطلب المسبق.{price_part} هل تريد عرض سعر رسمي؟",
-        "ary": "{name} سالا من الستوك دابا (0 وحدة)، ولكن متوفر بالكوموند.{price_part} بغيتي نوجد ليك دوفي؟",
-        "aryl": "{name} sala mn stock daba (0), walakin kayen b commande.{price_part} Bghiti devis?"},
+        "fr": "{name} est actuellement en rupture de stock (0 unité disponible), mais disponible sur commande.{price_part} {cta}",
+        "en": "{name} is currently out of stock (0 units available), but available on backorder.{price_part} {cta}",
+        "ar": "{name} غير متوفر حالياً في المخزون (0 وحدة)، لكنه متاح بالطلب المسبق.{price_part} {cta}",
+        "ary": "{name} سالا من الستوك دابا (0 وحدة)، ولكن متوفر بالكوموند.{price_part} {cta}",
+        "aryl": "{name} sala mn stock daba (0), walakin kayen b commande.{price_part} {cta}"},
     "stock_price_addon": {
         "fr": " Prix officiel : {price} {cur} hors taxes.",
         "en": " Official price: {price} {cur} excluding tax.",
@@ -161,6 +161,88 @@ TEXTS = {
         "en": "I understand you need support. Could you briefly describe the problem so I can open a ticket?",
         "ar": "أتفهم طلب المساعدة. هل يمكنك وصف المشكلة باختصار لأفتح تذكرة دعم؟",
         "ary": "فاهمك. وصف ليا المشكل بشوية باش نحل ليك تيكي ديال الدعم.", "aryl": "Fahmek. Wsef lia lmochkil bach n7ell lik ticket."},
+    "asr_clarify_quote": {
+        "fr": "Vous vouliez bien un devis pour {qty_part}{name} ?",
+        "en": "Just to be sure, did you want a quote for {qty_part}{name}?",
+        "ar": "للتأكد فقط، هل تريد عرض سعر لـ {qty_part}{name}؟",
+        "ary": "غير باش نتأكد، بغيتي دوفي على {qty_part}{name}؟",
+        "aryl": "Ghir bach nt2akked, bghiti devis 3la {qty_part}{name}?"},
+    "asr_clarify_quote_generic": {
+        "fr": "Vous souhaitiez bien un devis officiel ? Si oui, pour quel produit et quelle quantité ?",
+        "en": "Did you mean to request an official quote? If so, for which product and quantity?",
+        "ar": "هل كنت ترغب في عرض سعر رسمي؟ إذا كان كذلك، لأي منتج وأي كمية؟",
+        "ary": "واش بغيتي دوفي رسمي؟ إلى إيه، على أشمن منتوج وشحال؟",
+        "aryl": "Wach bghiti devis rasmi? Ila iyeh, 3la achmen produit w ch7al?"},
+    "asr_clarify_declined": {
+        "fr": "D'accord, au temps pour moi. Que puis-je vérifier pour vous ?",
+        "en": "Got it, my mistake. What can I check for you instead?",
+        "ar": "حسناً، عذراً على اللبس. بماذا يمكنني مساعدتك؟",
+        "ary": "واخا، سمح ليا. شنو نقدر نشوف ليك؟",
+        "aryl": "Wakha, sme7 lia. Chno n9der nchouf lik?"},
+    "unclear_turn_1": {
+        "fr": "Je n'ai pas bien saisi. Cherchez-vous un produit, un tarif ou un devis ?",
+        "en": "I didn't quite catch that. Are you looking for a product, a price, or a quote?",
+        "ar": "لم أسمع ذلك بوضوح. هل تبحث عن منتج أم سعر أم عرض سعر؟",
+        "ary": "ما سمعتكش مزيان. واش كتقلب على منتوج، ثمن ولا دوفي؟",
+        "aryl": "Ma sme3tekch mzyan. Wach kat9elleb 3la produit, taman wla devis?"},
+    "unclear_turn_1_context": {
+        "fr": "Je n'ai pas bien saisi. Vous vouliez vérifier le stock, le prix ou un devis pour {name} ?",
+        "en": "I didn't quite catch that. Did you want to check stock, price, or a quote for {name}?",
+        "ar": "لم أفهم ذلك بوضوح. هل تريد التحقق من المخزون أم السعر أم عرض سعر لـ {name}؟",
+        "ary": "ما فهمتكش مزيان. بغيتي تشوف الستوك، الثمن ولا دوفي ديال {name}؟",
+        "aryl": "Ma fhemtekch mzyan. Bghiti tchouf stock, taman wla devis dyal {name}?"},
+    "unclear_escalate_offer": {
+        "fr": "Je suis désolée, j'ai encore du mal à vous entendre clairement. Souhaitez-vous que je vous passe un conseiller{ctx_part} ?",
+        "en": "I'm sorry, I'm still having trouble catching that. Would you like me to transfer you to a human advisor{ctx_part}?",
+        "ar": "أعتذر، ما زلت أواجه صعوبة في سماعك بوضوح. هل تود أن أحولك إلى مستشار{ctx_part}؟",
+        "ary": "سمح ليا، مازال ما كنسمعكش مزيان. بغيتي ندوزك لمستشار{ctx_part}؟",
+        "aryl": "Sme7 lia, mazal ma kansme3ekch mzyan. Bghiti ndewzek l moustachar{ctx_part}?"},
+    "unclear_ctx_suffix": {
+        "fr": " au sujet de {name}",
+        "en": " regarding {name}",
+        "ar": " بخصوص {name}",
+        "ary": " على ود {name}",
+        "aryl": " 3la wed {name}"},
+}
+
+CTA_VARIANTS = {
+    "quote_or_next": {
+        "fr": [
+            ("quote", "Souhaitez-vous un devis officiel ?"),
+            ("qty", "Pour combien d'unités souhaitez-vous que je vous calcule un tarif ?"),
+            ("check_or_quote", "Voulez-vous que je vous prépare un devis ou vérifier un autre article ?"),
+            ("next_step", "Je vous prépare une proposition chiffrée, ou vous avez une autre question ?"),
+        ],
+        "en": [
+            ("quote", "Would you like an official quote?"),
+            ("qty", "How many units would you like me to price for you?"),
+            ("check_or_quote", "Shall I put together a quote or check another item?"),
+            ("next_step", "Would you like a price proposal, or is there something else I can check?"),
+        ],
+        "ar": [
+            ("quote", "هل تريد عرض سعر رسمي؟"),
+            ("qty", "لكم وحدة تود أن أحسب لك السعر؟"),
+            ("check_or_quote", "هل أُعد لك عرض سعر أم تود التحقق من منتج آخر؟"),
+        ],
+        "ary": [
+            ("quote", "بغيتي نوجد ليك دوفي؟"),
+            ("qty", "شحال من وحدة بغيتي نحسب ليك الثمن ديالها؟"),
+            ("check_or_quote", "نوجد ليك عرض ثمن ولا تشوف منتوج آخر؟"),
+        ],
+        "aryl": [
+            ("quote", "Bghiti devis?"),
+            ("qty", "Ch7al mn unité bghiti n7seb lik taman dyalha?"),
+            ("check_or_quote", "Nwjjed lik devis wla tchouf produit akhor?"),
+        ],
+    }
+}
+
+THINKING_CUES = {
+    "fr": ["Un instant, je vérifie cela pour vous.", "Laissez-moi vérifier un instant."],
+    "en": ["One moment, let me check that for you.", "Just a second while I look that up."],
+    "ar": ["لحظة من فضلك، أتحقق من ذلك.", "ثانية واحدة من فضلك."],
+    "ary": ["لحظة عافاك، نشوف ليك هادشي.", "ثانية واحدة، كنقلب ليك."],
+    "aryl": ["La7da 3afak, nchouf lik hadchi.", "Chwiya 3afak, kan9elleb lik."],
 }
 
 
@@ -177,6 +259,32 @@ def lang_key(language: str) -> str:
     return "fr"
 
 
+def pick_cta(kind: str, language: str, state: dict | None = None) -> str:
+    """Rotates closing CTAs across turns using state['last_cta_type'] so consecutive turns never repeat verbatim."""
+    lk = lang_key(language)
+    pool = (CTA_VARIANTS.get(kind) or CTA_VARIANTS["quote_or_next"]).get(lk) or CTA_VARIANTS["quote_or_next"]["fr"]
+    if state is None:
+        return pool[0][1]
+    idx = int(state.get("cta_index", 0)) % len(pool)
+    tag, text = pool[idx]
+    last_tag = state.get("last_cta_type")
+    if last_tag == f"{kind}:{tag}" and len(pool) > 1:
+        idx = (idx + 1) % len(pool)
+        tag, text = pool[idx]
+    state["last_cta_type"] = f"{kind}:{tag}"
+    state["cta_index"] = idx + 1
+    return text
+
+
+def pick_thinking_cue(language: str, turn_index: int = 0) -> str:
+    lk = lang_key(language)
+    cues = THINKING_CUES.get(lk) or THINKING_CUES["fr"]
+    return cues[turn_index % len(cues)]
+
+
 def t(key: str, language: str, **kw: Any) -> str:
     table = TEXTS[key]
-    return (table.get(lang_key(language)) or table["fr"]).format(**kw)
+    tpl = table.get(lang_key(language)) or table["fr"]
+    if "{cta}" in tpl and "cta" not in kw:
+        kw["cta"] = pick_cta("quote_or_next", language, None)
+    return tpl.format(**kw)

@@ -90,6 +90,8 @@ class SalesStrategyEngine:
         if fl["explicit_rejection"]:
             return StrategyDecision("none", TERMINATE_REJECTION, stage, "explicit rejection must be honoured immediately",
                                     evidence_turns=[turn])
+        if state.get("pending_offer") == "HUMAN_TRANSFER" and state.get("_accepted_this_turn"):
+            return StrategyDecision("oars", ACCEPT_PENDING_OFFER, stage, "customer accepted proactive advisor transfer")
         if has_pending_quote:
             return StrategyDecision("closing", DEFER, stage, "authoritative quote confirmation flow owns this turn")
         if state.get("pending_offer") and state.get("_accepted_this_turn"):
