@@ -2,10 +2,12 @@
 Out-of-band OTP delivery for customer voice verification (inspection finding F-05).
 
 Verification codes must reach the customer through a channel the attacker does not
-control (SMS / WhatsApp to the number on file). No provider is integrated yet, so the
-default adapter refuses to deliver: verification then fails closed instead of falling
-back to a static code. Deployments register a real adapter at startup; tests register
-a capturing adapter.
+control (SMS to the number on file). The default adapter refuses to deliver, so
+verification fails closed instead of falling back to a static code. C13: at API startup
+`integrations.providers.registry.register_configured_otp_delivery()` registers
+`SmsOtpDeliveryAdapter` when an SMS provider is enabled in adapter/sandbox/live mode (never
+the simulator: a simulated SMS cannot carry a real code). OTPs are SECURITY class: never
+subject to marketing opt-outs, quiet hours or frequency caps.
 """
 from typing import Optional, Protocol
 

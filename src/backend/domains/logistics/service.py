@@ -12,10 +12,13 @@ from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted
 from src.backend.models.entities import (
     Shipment, ShipmentItem, ShipmentTrackingEvent, DeliveryProof,
     SalesOrder, OrderItem, Warehouse, StockMovement, InventoryItem, AuditEvent
 )
+from src.backend.domains.orders.service import OrderService
 from src.backend.integrations.carriers.base import (
     CarrierAdapter, CarrierRateQuote, CarrierTrackingEvent
 )
@@ -144,7 +147,9 @@ class LogisticsService:
 
         # 3. Generate shipment number
         count_stmt = select(func.count()).select_from(Shipment).where(Shipment.tenant_id == tenant_id)
-        res_count = await self.db.execute(count_stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res_count = await self.db.execute(count_stmt)
         seq = (res_count.scalar() or 0) + 1
         shipment_number = f"SHP-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{seq:04d}"
 
@@ -346,9 +351,11 @@ class LogisticsService:
         if not shipment:
             raise ShipmentNotFoundError(f"Shipment with tracking number '{tracking_number}' not found.")
 
+        delivered = False
         for ev in events:
             # Check monotonic invariant
-            self._apply_monotonic_status(shipment, ev.status)
+            applied = self._apply_monotonic_status(shipment, ev.status)
+            delivered = delivered or (applied and ev.status == "DELIVERED")
 
             tracking_ev = ShipmentTrackingEvent(
                 id=str(uuid.uuid4()),
@@ -364,6 +371,8 @@ class LogisticsService:
             saved_events.append(tracking_ev)
 
         await self.db.flush()
+        if delivered:
+            await OrderService(self.db).fulfill_if_delivered(tenant_id, shipment.order_id)
         return saved_events
 
     def _apply_monotonic_status(self, shipment: Shipment, new_status: str) -> bool:
@@ -395,7 +404,8 @@ class LogisticsService:
         recipient_name: str,
         signature_image_url: Optional[str] = None,
         photo_url: Optional[str] = None,
-        location_coordinates: Optional[str] = None
+        location_coordinates: Optional[str] = None,
+        user_id: Optional[str] = None
     ) -> DeliveryProof:
         shipment = await self.get_shipment(tenant_id, shipment_id)
 
@@ -421,7 +431,7 @@ class LogisticsService:
         self.db.add(proof)
 
         # Transition status to DELIVERED monotonically
-        self._apply_monotonic_status(shipment, "DELIVERED")
+        delivered = self._apply_monotonic_status(shipment, "DELIVERED")
         self._record_tracking_event(
             shipment,
             "DELIVERED",
@@ -429,14 +439,16 @@ class LogisticsService:
             f"Delivered and signed by {recipient_name}"
         )
         await self.db.flush()
+        if delivered:
+            await OrderService(self.db).fulfill_if_delivered(tenant_id, shipment.order_id, user_id)
         return proof
 
     # -------------------------------------------------------------------------
     # 6. RETRIEVAL HELPERS
     # -------------------------------------------------------------------------
-    async def get_shipment(self, tenant_id: str, shipment_id: str) -> Shipment:
+    async def get_shipment(self, tenant_id: str, shipment_id: str, scope: AccessScope = TENANT_WIDE) -> Shipment:
         stmt = select(Shipment).where(
-            and_(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id)
+            and_(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id, *scope.of_order(Shipment.order_id))
         ).options(
             selectinload(Shipment.items),
             selectinload(Shipment.tracking_events),
@@ -454,9 +466,10 @@ class LogisticsService:
         status: Optional[str] = None,
         order_id: Optional[str] = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
+        scope: AccessScope = TENANT_WIDE
     ) -> List[Shipment]:
-        conditions = [Shipment.tenant_id == tenant_id]
+        conditions = [Shipment.tenant_id == tenant_id, *scope.of_order(Shipment.order_id)]
         if status:
             conditions.append(Shipment.status == status.upper())
         if order_id:
@@ -466,6 +479,7 @@ class LogisticsService:
             Shipment.created_at.desc()
         ).limit(limit).offset(offset).options(
             selectinload(Shipment.items),
+            selectinload(Shipment.tracking_events),
             selectinload(Shipment.delivery_proof)
         )
         res = await self.db.execute(stmt)

@@ -16,9 +16,10 @@ import uuid
 import psycopg
 import pytest
 from datetime import datetime, timezone, timedelta, date
+from tests.pg_target import PG_TARGET
 
-PG_ADMIN_CONN = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
-PG_APP_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_ADMIN_CONN = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
+PG_APP_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 
 @pytest.fixture(scope="module")

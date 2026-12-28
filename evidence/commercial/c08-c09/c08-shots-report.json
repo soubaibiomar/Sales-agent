@@ -1,0 +1,609 @@
+{
+  "base": "http://127.0.0.1:8767/app/c08/",
+  "generatedAt": "2026-12-17T11:12:49.975Z",
+  "browser": "Chrome/159.0.8154.58",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "layout": {
+    "desktop/index": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/executive": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/voice-studio": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/live-call": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/crm": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "desktop/intelligence": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/index": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/executive": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/voice-studio": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/live-call": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/crm": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "laptop/intelligence": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollWidth": 1280,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/index": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/executive": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/voice-studio": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/live-call": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/crm": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "tablet/intelligence": {
+      "viewport": [
+        834,
+        1194
+      ],
+      "scrollWidth": 834,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": false,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "railVisible": true
+    },
+    "mobile/index": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/executive": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/voice-studio": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/live-call": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/crm": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    },
+    "mobile/intelligence": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "overflowX": 0,
+      "targetsUnder24": [],
+      "dockVisible": true,
+      "dockOrder": [
+        "Accueil",
+        "Clients",
+        "ACTION",
+        "Analyses",
+        "Profil"
+      ],
+      "dockTargets": [
+        "71x56",
+        "71x56",
+        "62x62",
+        "71x56",
+        "71x56"
+      ],
+      "railVisible": false
+    }
+  },
+  "console": []
+}

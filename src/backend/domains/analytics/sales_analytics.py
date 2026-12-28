@@ -9,16 +9,20 @@ from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, or_, case
 
+from src.backend.domains.analytics.revenue import net_cents, paid_revenue, paid_revenue_select
+from src.backend.domains.orders.statuses import WON_ORDER_STATUSES
 from src.backend.models.entities import (
     SalesOrder,
     Opportunity,
     Lead,
     Quote,
-    RefundRequest, PaymentTransaction,
-    User,
-    AnalyticsDailySales,
-    AnalyticsPipelineSnapshot
+    PaymentTransaction,
+    User
 )
+
+
+# Quote statuses that end a quote's life with a decision (anything else is still open).
+QUOTE_DECIDED_STATUSES = ("ACCEPTED", "REJECTED", "EXPIRED")
 
 
 class SalesAnalyticsService:
@@ -32,41 +36,25 @@ class SalesAnalyticsService:
         Gross revenue, net revenue, active deals count, total pipeline value,
         weighted pipeline value, and average deal value.
         """
-        # 1. Gross Revenue & Order Count
-        order_stmt = select(
-            func.coalesce(func.sum(SalesOrder.grand_total_cents), 0).label("gross_revenue"),
-            func.count(SalesOrder.id).label("total_orders"),
-            func.coalesce(func.sum(
-                case((SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]), SalesOrder.grand_total_cents), else_=0)
-            ), 0).label("confirmed_revenue"),
-            func.coalesce(func.count(
-                case((SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]), 1))
-            ), 0).label("confirmed_orders")
-        ).where(
-            and_(
-                SalesOrder.tenant_id == self.tenant_id,
-                SalesOrder.currency == currency
-            )
-        )
-        order_res = (await self.session.execute(order_stmt)).one()
-        gross_rev = int(order_res.confirmed_revenue)
-        confirmed_orders = int(order_res.confirmed_orders)
+        # 1. Paid orders: gross, settled partial refunds, net (see revenue.py for the refund rule)
+        revenue = await paid_revenue(self.session, self.tenant_id, currency)
+        gross_rev = revenue.gross_cents
+        net_rev = revenue.net_cents
+        confirmed_orders = revenue.orders_count
 
-        # 2. Approved Refunds
-        refund_stmt = select(
-            func.coalesce(func.sum(RefundRequest.amount_cents), 0)
-        ).where(
-            and_(
-                RefundRequest.tenant_id == self.tenant_id,
-                RefundRequest.status.in_(["APPROVED", "COMPLETED"]),
-                RefundRequest.currency == currency  # F-31: never mix currencies
+        # 2. Orders paid back in full: outside gross and net, reported on their own
+        refunded_orders, refunded_cents = (await self.session.execute(
+            select(func.count(SalesOrder.id), func.coalesce(func.sum(SalesOrder.grand_total_cents), 0)).where(
+                and_(
+                    SalesOrder.tenant_id == self.tenant_id,
+                    SalesOrder.currency == currency,
+                    SalesOrder.status == "REFUNDED"
+                )
             )
-        )
-        refund_cents = int((await self.session.execute(refund_stmt)).scalar() or 0)
-        net_rev = max(0, gross_rev - refund_cents)
+        )).one()
 
         # 2b. Collected (cash) revenue from provider-confirmed transactions (F-31):
-        # booked revenue counts confirmed orders even when unpaid.
+        # unlike gross revenue it also holds captures on orders cancelled or refunded since.
         cash_stmt = select(
             func.coalesce(func.sum(case((PaymentTransaction.transaction_type == "CAPTURE", PaymentTransaction.amount_cents), else_=0)), 0),
             func.coalesce(func.sum(case((PaymentTransaction.transaction_type == "REFUND", PaymentTransaction.amount_cents), else_=0)), 0)
@@ -105,13 +93,17 @@ class SalesAnalyticsService:
             "currency": currency,
             "gross_revenue_cents": gross_rev,
             "gross_revenue_display": f"{gross_rev / 100:.2f} {currency}",
-            "refund_total_cents": refund_cents,
+            "refund_total_cents": revenue.refund_cents,
+            "fully_refunded_orders_count": int(refunded_orders),
+            "fully_refunded_cents": int(refunded_cents),
             "net_revenue_cents": net_rev,
             "collected_revenue_cents": int(captured_cents or 0),
             "collected_net_revenue_cents": collected_net,
             "revenue_definitions": {
-                "gross_revenue_cents": "Booked: grand total of CONFIRMED/SHIPPED/DELIVERED/COMPLETED orders in this currency (paid or not).",
-                "net_revenue_cents": "Booked minus approved/completed refunds in this currency.",
+                "gross_revenue_cents": "Grand total of paid orders in this currency, excluding cancelled and fully refunded orders.",
+                "refund_total_cents": "Settled partial refunds on the orders counted in gross revenue.",
+                "fully_refunded_cents": "Grand total of orders refunded in full; already outside gross and net revenue.",
+                "net_revenue_cents": "Gross revenue minus refund_total_cents.",
                 "collected_revenue_cents": "Cash: successful CAPTURE payment transactions in this currency.",
                 "collected_net_revenue_cents": "Cash captured minus successful REFUND transactions in this currency."
             },
@@ -154,34 +146,73 @@ class SalesAnalyticsService:
             )
         )).scalar() or 0
 
-        # Confirmed sales orders
+        # Won (paid) sales orders
         won_orders = (await self.session.execute(
             select(func.count(SalesOrder.id)).where(
-                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]))
+                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(WON_ORDER_STATUSES))
             )
         )).scalar() or 0
 
-        # Calculate conversion percentages safely
-        qual_rate = round((qualified_leads / leads_total * 100.0), 1) if leads_total > 0 else 0.0
-        quote_rate = round((quotes_count / qualified_leads * 100.0), 1) if qualified_leads > 0 else 0.0
-        win_rate = round((won_orders / quotes_count * 100.0), 1) if quotes_count > 0 else 0.0
-        overall_conversion = round((won_orders / leads_total * 100.0), 1) if leads_total > 0 else 0.0
+        # Bounded ratios (0-100 %). Orders are not required to come from a quote or a lead, so neither
+        # "won orders / quotes" nor "won orders / leads" is a rate: both exceeded 100 % on real data
+        # (observed 1 600 % in the Prompt 02/08 live verification). Every rate below divides a subset by
+        # the set it is drawn from; a zero denominator makes the rate undefined (None), never 0 %.
+        decided_quotes = (await self.session.execute(
+            select(func.count(Quote.id)).where(
+                and_(Quote.tenant_id == self.tenant_id, Quote.status.in_(QUOTE_DECIDED_STATUSES))
+            )
+        )).scalar() or 0
+        converted_leads = (await self.session.execute(
+            select(func.count(Lead.id)).where(and_(Lead.tenant_id == self.tenant_id, Lead.status == "CONVERTED"))
+        )).scalar() or 0
+        # accepted quotes that became at least one won order (distinct quote ids, so <= accepted_quotes)
+        accepted_quotes_ordered = (await self.session.execute(
+            select(func.count(func.distinct(SalesOrder.quote_id))).select_from(SalesOrder).join(
+                Quote, and_(Quote.id == SalesOrder.quote_id, Quote.tenant_id == self.tenant_id)
+            ).where(
+                and_(SalesOrder.tenant_id == self.tenant_id, SalesOrder.status.in_(WON_ORDER_STATUSES),
+                     Quote.status == "ACCEPTED")
+            )
+        )).scalar() or 0
+
+        def _rate(num: int, den: int):
+            return round(num / den * 100.0, 1) if den > 0 else None
+
+        qual_rate = _rate(qualified_leads, leads_total)
+        win_rate = _rate(accepted_quotes, decided_quotes)
+        acceptance_rate = _rate(accepted_quotes, quotes_count)
+        order_rate = _rate(accepted_quotes_ordered, accepted_quotes)
+        overall_conversion = _rate(converted_leads, leads_total)
 
         return {
             "total_leads": leads_total,
             "qualified_leads": qualified_leads,
+            "converted_leads": converted_leads,
             "quotes_count": quotes_count,
+            "accepted_quotes": accepted_quotes,
+            "decided_quotes": decided_quotes,
             "won_orders": won_orders,
             "qualification_rate_pct": qual_rate,
             "win_rate_pct": win_rate,
+            "win_rate_basis": {
+                "numerator": accepted_quotes, "denominator": decided_quotes,
+                "definition": "accepted quotes / decided quotes (ACCEPTED + REJECTED + EXPIRED); None when no quote is decided",
+            },
             "stages": [
-                {"stage": "Captured Leads", "count": leads_total, "step_conversion_pct": 100.0},
+                # Quotations Issued is not a subset of Qualified Leads (quotes need no lead), so its
+                # step rate is not a conversion and is not reported.
+                {"stage": "Captured Leads", "count": leads_total, "step_conversion_pct": 100.0 if leads_total else None},
                 {"stage": "Qualified Leads", "count": qualified_leads, "step_conversion_pct": qual_rate},
-                {"stage": "Quotations Issued", "count": quotes_count, "step_conversion_pct": quote_rate},
-                {"stage": "Quotations Accepted", "count": accepted_quotes, "step_conversion_pct": round(accepted_quotes / quotes_count * 100.0, 1) if quotes_count > 0 else 0.0},
-                {"stage": "Closed Won Orders", "count": won_orders, "step_conversion_pct": win_rate}
+                {"stage": "Quotations Issued", "count": quotes_count, "step_conversion_pct": None},
+                {"stage": "Quotations Accepted", "count": accepted_quotes, "step_conversion_pct": acceptance_rate},
+                {"stage": "Closed Won Orders", "count": won_orders, "step_conversion_pct": order_rate,
+                 "from_accepted_quotes": accepted_quotes_ordered}
             ],
-            "overall_conversion_pct": overall_conversion
+            "overall_conversion_pct": overall_conversion,
+            "overall_conversion_basis": {
+                "numerator": converted_leads, "denominator": leads_total,
+                "definition": "CONVERTED leads / captured leads; None when there is no lead",
+            },
         }
 
     async def get_pipeline_by_stage(self, currency: str = "MAD") -> List[Dict[str, Any]]:
@@ -214,92 +245,50 @@ class SalesAnalyticsService:
         return result
 
     async def get_sales_rep_performance(self, currency: str = "MAD") -> List[Dict[str, Any]]:
-        """Returns performance metrics aggregated by sales representative."""
-        stmt = select(
-            User.id.label("rep_id"),
-            User.full_name.label("rep_name"),
-            func.count(SalesOrder.id).label("orders_count"),
-            func.coalesce(func.sum(SalesOrder.grand_total_cents), 0).label("revenue_cents")
+        """
+        Returns performance metrics aggregated by sales representative. `revenue_cents` is gross
+        (a fully refunded order is not credited); `net_revenue_cents` also deducts partial refunds.
+        """
+        stmt = paid_revenue_select(
+            self.tenant_id, currency, User.id.label("rep_id"), User.full_name.label("rep_name")
         ).join(
-            SalesOrder, SalesOrder.created_by_user_id == User.id
-        ).where(
-            and_(
-                User.tenant_id == self.tenant_id,
-                SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]),
-                SalesOrder.currency == currency
-            )
-        ).group_by(User.id, User.full_name).order_by(func.sum(SalesOrder.grand_total_cents).desc())
+            User, and_(User.id == SalesOrder.created_by_user_id, User.tenant_id == self.tenant_id)
+        ).order_by(func.sum(SalesOrder.grand_total_cents).desc())
 
         rows = (await self.session.execute(stmt)).all()
         reps = []
         for r in rows:
-            rev = int(r.revenue_cents)
+            rev = int(r.gross_cents)
             reps.append({
                 "rep_id": r.rep_id,
                 "rep_name": r.rep_name,
                 "orders_count": int(r.orders_count),
                 "revenue_cents": rev,
+                "net_revenue_cents": net_cents(rev, r.refund_cents),
                 "revenue_display": f"{rev / 100:.2f} {currency}"
             })
         return reps
 
     async def get_revenue_timeseries(self, days: int = 30, currency: str = "MAD") -> List[Dict[str, Any]]:
         """
-        Returns daily revenue time series for the past N days.
-        Prefers pre-aggregated `analytics_daily_sales` read-model if available;
-        falls back to direct operational aggregation.
+        Returns daily revenue of paid orders for the past N days, by the day the order was placed.
+        Always computed from sales_orders. The `analytics_daily_sales` read model is not used here:
+        it holds only the days someone aggregated, as they were then, so a single aggregation run
+        hid every other day and kept serving outdated amounts.
         """
         start_date = date.today() - timedelta(days=days)
+        day = func.date(SalesOrder.created_at)
+        stmt = paid_revenue_select(self.tenant_id, currency, day.label("day")).where(
+            SalesOrder.created_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
+        ).order_by(day.asc())
 
-        # Query read-model
-        stmt = select(
-            AnalyticsDailySales.date,
-            AnalyticsDailySales.total_revenue_cents,
-            AnalyticsDailySales.net_revenue_cents,
-            AnalyticsDailySales.paid_order_count
-        ).where(
-            and_(
-                AnalyticsDailySales.tenant_id == self.tenant_id,
-                AnalyticsDailySales.date >= start_date,
-                AnalyticsDailySales.currency == currency
-            )
-        ).order_by(AnalyticsDailySales.date.asc())
-
-        rows = (await self.session.execute(stmt)).all()
-        if rows:
-            return [
-                {
-                    "date": str(r.date),
-                    "gross_revenue_cents": int(r.total_revenue_cents),
-                    "net_revenue_cents": int(r.net_revenue_cents),
-                    "orders_count": int(r.paid_order_count),
-                    "currency": currency
-                }
-                for r in rows
-            ]
-
-        # Operational fallback
-        op_stmt = select(
-            func.date(SalesOrder.created_at).label("day"),
-            func.coalesce(func.sum(SalesOrder.grand_total_cents), 0).label("revenue"),
-            func.count(SalesOrder.id).label("count")
-        ).where(
-            and_(
-                SalesOrder.tenant_id == self.tenant_id,
-                SalesOrder.created_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc),
-                SalesOrder.status.in_(["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"]),
-                SalesOrder.currency == currency
-            )
-        ).group_by(func.date(SalesOrder.created_at)).order_by(func.date(SalesOrder.created_at).asc())
-
-        op_rows = (await self.session.execute(op_stmt)).all()
         return [
             {
                 "date": str(r.day),
-                "gross_revenue_cents": int(r.revenue),
-                "net_revenue_cents": int(r.revenue),
-                "orders_count": int(r.count),
+                "gross_revenue_cents": int(r.gross_cents),
+                "net_revenue_cents": net_cents(r.gross_cents, r.refund_cents),
+                "orders_count": int(r.orders_count),
                 "currency": currency
             }
-            for r in op_rows
+            for r in (await self.session.execute(stmt)).all()
         ]

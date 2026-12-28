@@ -115,7 +115,9 @@ def test_multiscript_stop_opt_out_keywords():
 async def test_marketing_suppressed_by_opt_out():
     """
     Verifies that once a recipient opts out, marketing messages are SUPPRESSED,
-    while TRANSACTIONAL messages are still DELIVERED.
+    while TRANSACTIONAL messages are still queued for delivery.
+    C13: the opt-out is persisted (notification_opt_outs, shared by every process) and an
+    accepted notification is QUEUED - DELIVERED only ever comes from a provider callback.
     """
     async with get_notify_test_db() as db_ctx:
         session = db_ctx["session"]
@@ -124,6 +126,7 @@ async def test_marketing_suppressed_by_opt_out():
 
         # Record opt-out
         await MultiScriptOptOutManager.record_opt_out(
+            session,
             tenant_id=tenant_id,
             recipient=recipient,
             channel="WHATSAPP",
@@ -144,7 +147,7 @@ async def test_marketing_suppressed_by_opt_out():
         assert log_mkt.status in ("CANCELLED", "SUPPRESSED")
         assert "Opted out" in log_mkt.error_reason
 
-        # 2. Attempt TRANSACTIONAL send -> must be DELIVERED (bypasses marketing opt-out)
+        # 2. Attempt TRANSACTIONAL send -> queued (bypasses marketing opt-out), never claimed delivered
         log_tx = await orchestrator.send_notification(
             tenant_id=tenant_id,
             recipient=recipient,
@@ -153,7 +156,8 @@ async def test_marketing_suppressed_by_opt_out():
             template_name="ORDER_CONFIRMED",
             variables={"order_id": "ORD-777", "total": "500 MAD"}
         )
-        assert log_tx.status in ("DELIVERED", "SENT")
+        assert log_tx.status == "QUEUED"
+        assert log_tx.outbox_event_id is not None
 
 
 @pytest.mark.asyncio

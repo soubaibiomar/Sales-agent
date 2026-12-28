@@ -10,6 +10,7 @@ from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy import select, update, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.backend.core.database import current_access_limits_ctx
 from src.backend.models.entities import (
     Quote, QuoteItem, QuoteApproval, QuoteDocument, Opportunity, Account, Contact, AuditEvent
 )
@@ -62,7 +63,8 @@ class QuotationService:
         payment_terms: str = "NET_30",
         valid_days: int = 30,
         notes: Optional[str] = None,
-        created_by_user_id: Optional[str] = None
+        created_by_user_id: Optional[str] = None,
+        site_id: Optional[str] = None
     ) -> Quote:
         now = datetime.now(timezone.utc)
         valid_until = now + timedelta(days=valid_days)
@@ -90,7 +92,8 @@ class QuotationService:
             valid_until=valid_until,
             payment_terms=payment_terms,
             notes=notes,
-            created_by_user_id=created_by_user_id
+            created_by_user_id=created_by_user_id,
+            site_id=site_id or current_access_limits_ctx.get()[0]
         )
         session.add(quote)
         await session.flush()

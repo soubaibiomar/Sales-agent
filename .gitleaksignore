@@ -1,0 +1,23 @@
+# Reviewed false positives (local pipeline stage 8, 2026-11-30). Each line is one exact
+# finding (commit:file:rule:line); nothing else is ignored and any new secret still fails.
+# All three are the same made-up idempotency test value in a removed demo request of the
+# AI governance page (the generic-api-key rule matches field names containing "key").
+# Never quote a flagged value in this file: the file itself is scanned.
+# 88d5bf3 is the pre-rewrite hash of b166b5e (kept only in local backup refs).
+88d5bf33950a34e0105e9a38445b02d3f252d5ac:src/frontend/js/pages/ai_governance.js:generic-api-key:89
+b166b5e03b45b45249341e0a6ccd510f5e90ac82:src/frontend/js/pages/ai_governance.js:generic-api-key:89
+fd06ff73a86ec326351412c34f020e11f0a30c8f:src/frontend/ai_governance.html:generic-api-key:350
+# a665019 committed an earlier version of this file whose comment quoted the flagged value;
+# history is not rewritten again, so that exact finding is pinned here.
+a6650191e42368e97f3adbca13b595802887f67e:.gitleaksignore:generic-api-key:3
+# Owner audit for C15, 2026-12-22: 8 findings that predate 8cc8577, reviewed and confirmed non-production. Seven are
+# made-up values in unit tests (a config field name, a fake provider key, fake session tokens). The aa3d4a1 entry is
+# the localhost-only demo key of the academic MLOps verification script (127.0.0.1:8090). Exact fingerprints only.
+1e6efd60fbfd50e2b260d2e7d5cd54b0fee82ab5:tests/ai/test_c03_c04_voice_and_tool_eval.py:generic-api-key:285
+7350b795b60a068ccab08b52f9f659838c0ebc7d:tests/voice/test_tts_elevenlabs_provider.py:generic-api-key:29
+7350b795b60a068ccab08b52f9f659838c0ebc7d:tests/voice/test_tts_elevenlabs_provider.py:generic-api-key:34
+7547a6544c48953e2d85014567662c597655e76c:tests/frontend/test_native_bridge_behavior.mjs:generic-api-key:277
+7547a6544c48953e2d85014567662c597655e76c:tests/frontend/test_native_bridge_behavior.mjs:generic-api-key:329
+aa3d4a1ccde7e67ac0a11694fc4c119a6ed510a3:mlops/scripts/verify_compose_stack.py:generic-api-key:14
+afdd3c4dcf14e29e2cdbbb805d32b1d49bd51d2d:tests/frontend/test_native_bridge_behavior.mjs:generic-api-key:221
+afdd3c4dcf14e29e2cdbbb805d32b1d49bd51d2d:tests/frontend/test_native_bridge_behavior.mjs:generic-api-key:231

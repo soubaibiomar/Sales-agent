@@ -1,0 +1,5 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\c5aab694ab58-19268\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\c5aab694ab58-19268\scripts\local\checks\trivy_scan.py scan --image selia/sales-ai-platform:c5aab69 --out C:\Users\omar\AppData\Local\selia-pipeline\snapshots\c5aab694ab58-19268\evidence\local-pipeline\20261222T160313Z-c5aab69
+# started 2026-12-22T16:11:20Z timeout=1800s
+Trivy PASS: no fixable HIGH/CRITICAL vulnerabilities in selia/sales-ai-platform:c5aab69
+
+# finished 2026-12-22T16:12:08Z exit=0 timed_out=False

@@ -17,7 +17,7 @@ PG_ADMIN = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1
 LIVE_DB = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
 DRILL_DB_NAME = "dr_restore_drill_db"
 DRILL_DB = f"postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/{DRILL_DB_NAME}"
-CONTAINER_NAME = "sales-ai-postgres"
+CONTAINER_NAME = os.environ.get("SELIA_PG_CONTAINER", "selia-postgres")
 
 OUTPUT_DIR = os.path.abspath("evidence/step-12/dr")
 # F-22: the plaintext pg_dump must never land in the repository. It is written to the
@@ -249,7 +249,10 @@ def run_dr_drill():
             "rto_target_seconds": 900,  # 15 min design goal
             "rto_measured_seconds": round(restore_duration, 3),
             "rpo_target_seconds": 60,   # 1 min design goal
-            "rpo_measured_seconds": 0.0,
+            # C14: RPO is not something a restore drill can measure. With logical dumps and no WAL/PITR it equals
+            # the backup interval; the old hard-coded 0.0 claimed zero data loss and is withdrawn.
+            "rpo_measured_seconds": None,
+            "rpo_statement": "not measured; equals the backup interval (no WAL archiving / PITR)",
             "backup_duration_seconds": round(backup_duration, 3),
             "total_drill_duration_seconds": round(total_drill_time, 3),
             "backup_size_bytes": backup_size_bytes,

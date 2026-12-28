@@ -10,7 +10,8 @@
     $('kpiTurnLatency').textContent = '6 859 ms';
     const h = await V.getJson('/api/v1/observability/health');
     const v = h.ok && h.data.hardware && h.data.hardware.vram_mb;
-    $('kpiVRAM').textContent = v && v.available ? Math.round(v.used_mb).toLocaleString('fr-FR') + ' Mo' : 'Indisponible';
+    $('kpiVRAM').textContent = v && v.available ? Math.round(v.used_mb).toLocaleString('fr-FR') + ' Mo' : (h.status === 403 ? 'Accès restreint' : h.ok ? 'GPU non détecté' : '—');
+    if (h.status === 403) { V.restrictedRow($('componentTableBody'), 6); return; }
     V.rowState($('componentTableBody'), 6, 'empty', 'Cliquez sur « Mesurer les étapes locales » pour lancer une mesure.');
   }
 
@@ -20,7 +21,7 @@
     V.rowState($('componentTableBody'), 6, 'loading', 'Mesure en cours…');
     const res = await V.getJson('/api/v1/observability/voice-metrics');
     btn.disabled = false;
-    if (!res.ok) { V.rowState($('componentTableBody'), 6, 'error', V.errorText(res)); return; }
+    if (!res.ok) { V.failRow($('componentTableBody'), 6, res); return; }
     const d = res.data;
     $('kpiBargeIn').textContent = d.barge_in_latency.mean_ms + ' ms';
     const rows = [
@@ -37,6 +38,6 @@
     window.SalesAI.showToast('Étapes locales mesurées sur ' + d.sample_size + ' essais.');
   }
 
-  function init() { $('btnBenchmark').addEventListener('click', benchmark); loadInitial(); }
+  function init() { window.SeliaPrecision.gate($('btnBenchmark'), 'observability:read'); $('btnBenchmark').addEventListener('click', benchmark); loadInitial(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

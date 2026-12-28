@@ -1,0 +1,82 @@
+{
+ "measured": [
+  {
+   "model": "qwen3.5:4b",
+   "cold": true,
+   "load_ms": 28403,
+   "gpu_fraction": null,
+   "gen_ttft_ms": 41418,
+   "gen_total_ms": 41555,
+   "eval_tokens": 9,
+   "tok_per_s": 55.7,
+   "text_chars": 31
+  },
+  {
+   "model": "qwen3.5:4b",
+   "cold": false,
+   "load_ms": 0,
+   "gpu_fraction": 1.0,
+   "gen_ttft_ms": 378,
+   "gen_total_ms": 1106,
+   "eval_tokens": 48,
+   "tok_per_s": 66.0,
+   "text_chars": 220
+  },
+  {
+   "model": "qwen3.5:9b-q4_K_M",
+   "cold": true,
+   "load_ms": 21942,
+   "gpu_fraction": null,
+   "gen_ttft_ms": 32739,
+   "gen_total_ms": 41398,
+   "eval_tokens": 33,
+   "tok_per_s": 3.8,
+   "text_chars": 180
+  },
+  {
+   "model": "qwen3.5:4b",
+   "cold": true,
+   "load_ms": 19057,
+   "gpu_fraction": 1.0,
+   "gen_ttft_ms": 538,
+   "gen_total_ms": 749,
+   "eval_tokens": 12,
+   "tok_per_s": 55.8,
+   "text_chars": 50
+  }
+ ],
+ "phases": [
+  {
+   "phase": "baseline (nothing resident)",
+   "loaded": [],
+   "vram_used_mib": 3842
+  },
+  {
+   "phase": "after 4B generation",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 7852
+  },
+  {
+   "phase": "4B evicted",
+   "loaded": [],
+   "vram_used_mib": 2123
+  },
+  {
+   "phase": "after 9B generation (keep_alive 0)",
+   "loaded": [],
+   "vram_used_mib": 1547
+  },
+  {
+   "phase": "4B restored",
+   "loaded": [
+    "qwen3.5:4b"
+   ],
+   "vram_used_mib": 7276
+  }
+ ],
+ "violations": [],
+ "warnings": [],
+ "note": "Measured on this host for this run (RTX 4060 Laptop 8 GB); not SLO targets."
+}

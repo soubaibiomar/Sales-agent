@@ -1,0 +1,79 @@
+{
+ "note": "First attempt, commit c5aab69. The deployment was refused because the automatic production backup could not run (no database address, no published port). Fixed in 73c5143; see rollback_drill.json for the passing drill.",
+ "drill": "C15 local production rollback",
+ "result": "FAIL",
+ "time_utc": "2026-12-22T16:18:36+00:00",
+ "v1": {
+  "tag": "selia/sales-ai-platform:5ec63dd",
+  "id": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de"
+ },
+ "v2": {
+  "tag": "selia/sales-ai-platform:c5aab69",
+  "id": "sha256:6fd30f84c653a58aa9c51b5332ede28ee88497aad243ff247a22c6b5c2876e99",
+  "pipeline_run": "20261222T160313Z-c5aab69"
+ },
+ "same_database_throughout": true,
+ "steps": [
+  {
+   "step": "install v1",
+   "command": "scripts/local/rollback.ps1 -To selia/sales-ai-platform:5ec63dd -Yes",
+   "exit_code": 0,
+   "total_seconds": 44.0,
+   "service_unavailable_seconds": null,
+   "smoke_checks_ok": 20,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+   "image_matches": true,
+   "state": {
+    "/health": {
+     "status": 200,
+     "body": "{\"status\":\"ALIVE\"}"
+    },
+    "/ready": {
+     "status": 200,
+     "body": "{\"status\":\"READY\",\"checked_at\":\"2026-12-22T16:18:27.616353+00:00\",\"dependencies\":{\"database\":{\"status\":\"UP\",\"latency_ms\":109.6,\"rls_enforced\":true,\"required\":true},\"redis\":{\"status\":\"UP\",\"latency_ms\":89.5,\"rate_limit_policy\":\"fail_closed\",\"required\":true},\"ollama\":{\"status\":\"UP\",\"latency_ms\":107.9,\""
+    },
+    "containers": {
+     "selia-prod-api": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+     "selia-prod-worker": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de"
+    },
+    "revision_label": "5ec63dd0fe0794c808a45efd75d159ce1b73516e",
+    "database_system_identifier": "7722163387435143202",
+    "migrations_applied": "29"
+   },
+   "log_tail": [
+    " Container selia-prod-proxy Waiting ",
+    " Container selia-prod-redis Waiting ",
+    " Container selia-prod-minio Waiting ",
+    " Container selia-prod-postgres Waiting ",
+    " Container selia-prod-prometheus Waiting ",
+    " Container selia-prod-migrate Waiting ",
+    " Container selia-prod-migrate Exited ",
+    " Container selia-prod-prometheus Healthy ",
+    " Container selia-prod-postgres Healthy ",
+    " Container selia-prod-redis Healthy ",
+    " Container selia-prod-worker Healthy ",
+    " Container selia-prod-proxy Healthy ",
+    " Container selia-prod-minio Healthy ",
+    " Container selia-prod-api Healthy"
+   ]
+  },
+  {
+   "step": "deploy v2 (accepted run)",
+   "command": "scripts/local/deploy.ps1 -Run 20261222T160313Z-c5aab69 -Yes",
+   "exit_code": 1,
+   "total_seconds": 3.9,
+   "service_unavailable_seconds": 0.0,
+   "smoke_checks_ok": 0,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:6fd30f84c653a58aa9c51b5332ede28ee88497aad243ff247a22c6b5c2876e99",
+   "image_matches": false,
+   "state": {},
+   "log_tail": [
+    "Backing up the current production database before deploying ...",
+    "REFUSED: pre-deployment backup failed; nothing was changed.",
+    "--admin-url or BACKUP_ADMIN_URL is required"
+   ]
+  }
+ ]
+}

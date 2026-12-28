@@ -1,0 +1,257 @@
+{
+ "mode": "widget",
+ "base": "http://127.0.0.1:18001",
+ "startedAt": "2026-12-24T15:16:24.196Z",
+ "checks": [
+  {
+   "name": "allowed site: exact origin, no credentials",
+   "ok": true,
+   "detail": {
+    "allowedPreflight": {
+     "status": 204,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "allowedPost": {
+     "status": 200,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "strangerPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "strangerPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "otherRoute": {
+     "status": 400,
+     "origin": null,
+     "credentials": "true"
+    }
+   }
+  },
+  {
+   "name": "unregistered site: refused, no header",
+   "ok": true,
+   "detail": {
+    "allowedPreflight": {
+     "status": 204,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "allowedPost": {
+     "status": 200,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "strangerPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "strangerPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "otherRoute": {
+     "status": 400,
+     "origin": null,
+     "credentials": "true"
+    }
+   }
+  },
+  {
+   "name": "disabled widget: refused, no header",
+   "ok": true,
+   "detail": {
+    "allowedPreflight": {
+     "status": 204,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "allowedPost": {
+     "status": 200,
+     "origin": "http://127.0.0.1:18788",
+     "credentials": null
+    },
+    "strangerPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "strangerPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPreflight": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "disabledPost": {
+     "status": 403,
+     "origin": null,
+     "credentials": null
+    },
+    "otherRoute": {
+     "status": 400,
+     "origin": null,
+     "credentials": "true"
+    }
+   }
+  },
+  {
+   "name": "other API routes stay closed to the site",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "origin": null,
+    "credentials": "true"
+   }
+  },
+  {
+   "name": "the hostile CSS of the site does not reach the widget",
+   "ok": true,
+   "detail": {
+    "transform": "none",
+    "border": "solid",
+    "background": "rgb(11, 11, 11)",
+    "font": "16px",
+    "spacing": "normal",
+    "style": "normal",
+    "visible": "visible"
+   }
+  },
+  {
+   "name": "cross-origin message accepted by the real API",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "markup is shown as text and never runs",
+   "ok": true,
+   "detail": {
+    "nodes": 0,
+    "text": "<script>window.__xss=1</script><img src=x onerror=\"window.__xss=1\"> Bonjour, avez-vous la chaise Atlas ? nadia@example.com"
+   }
+  },
+  {
+   "name": "no console error on the customer site",
+   "ok": true
+  },
+  {
+   "name": "401 is followed by a new session and a delivered message",
+   "ok": true,
+   "detail": [
+    "401 POST /api/v1/channels/webchat/send"
+   ]
+  },
+  {
+   "name": "a message over the limit is refused before sending",
+   "ok": true
+  },
+  {
+   "name": "429 is explained with a countdown",
+   "ok": true,
+   "detail": "Vous avez envoyé beaucoup de messages. Réessayez dans 60 s."
+  },
+  {
+   "name": "Escape closes the panel and gives the focus back",
+   "ok": true
+  },
+  {
+   "name": "the panel fits a phone",
+   "ok": true,
+   "detail": {
+    "x": 12,
+    "y": 346.125,
+    "width": 366,
+    "height": 413.875
+   }
+  },
+  {
+   "name": "unregistered site: nothing is delivered and the visitor is told",
+   "ok": true,
+   "detail": "La messagerie ne répond pas. Vérifiez votre connexion ou réessayez plus tard."
+  },
+  {
+   "name": "disabled widget: nothing is delivered and the visitor is told",
+   "ok": true,
+   "detail": "La messagerie ne répond pas. Vérifiez votre connexion ou réessayez plus tard."
+  },
+  {
+   "name": "the message reached the tenant inbox",
+   "ok": true,
+   "detail": {
+    "conversations": 3
+   }
+  }
+ ],
+ "pages": [],
+ "origin": "http://127.0.0.1:18788",
+ "cors": {
+  "allowedPreflight": {
+   "status": 204,
+   "origin": "http://127.0.0.1:18788",
+   "credentials": null
+  },
+  "allowedPost": {
+   "status": 200,
+   "origin": "http://127.0.0.1:18788",
+   "credentials": null
+  },
+  "strangerPreflight": {
+   "status": 403,
+   "origin": null,
+   "credentials": null
+  },
+  "strangerPost": {
+   "status": 403,
+   "origin": null,
+   "credentials": null
+  },
+  "disabledPreflight": {
+   "status": 403,
+   "origin": null,
+   "credentials": null
+  },
+  "disabledPost": {
+   "status": 403,
+   "origin": null,
+   "credentials": null
+  },
+  "otherRoute": {
+   "status": 400,
+   "origin": null,
+   "credentials": "true"
+  }
+ },
+ "failed": 0,
+ "passed": 16
+}

@@ -1,0 +1,1196 @@
+{
+  "base": "http://127.0.0.1:8767/app/c08/",
+  "generatedAt": "2026-12-17T11:14:20.664Z",
+  "browser": "Chrome/159.0.8154.58",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "a11y": {
+    "desktop/index": {
+      "textNodesChecked": 54,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 3,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        },
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "01Direction commercialeChiffre, pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "02Studio vocal IASphère organique, agent",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "03Appel en directTranscription, signaux,",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "04Clients & pipelineAnnuaire dense, fich",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "05Intelligence prédictivePrévision, scor",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Prêt",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "En écoute",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transcription",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/executive": {
+      "textNodesChecked": 114,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 1,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Voir les explications",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Poste d’appel",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/voice-studio": {
+      "textNodesChecked": 41,
+      "contrastFails": [
+        {
+          "text": "Agent vocal client",
+          "ratio": 1.02,
+          "size": 13,
+          "cls": ""
+        }
+      ],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Agent vocal client",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Sortie audio active",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Interrompre la réponse",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Démarrer l’écoute",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transférer vers un conseiller",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Terminer la session",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Prêt",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "En écoute",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/live-call": {
+      "textNodesChecked": 80,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Muet",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Attente",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Reprendre l’appel",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Raccrocher",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transcription de l’appel",
+          "tag": "ol",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Préparer un devis",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transférer",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/crm": {
+      "textNodesChecked": 115,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Annuaire",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Filtrer les prospects",
+          "tag": "input",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Tous",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Boulangerie AtlasKarim B. · FèsCHAUD84Pr",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clinique HorizonSophie L. · RabatTIÈDE61",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Transports ZizYoussef A. · ErrachidiaTIÈ",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio KenzaLeïla M. · CasablancaFROID28",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Coopérative ArganeHassan T. · AgadirÀ NO",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Hôtel MédinaNadia R. · MarrakechOPPOSÉ66",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "BTP RifMehdi K. · TangerCHAUD79Négociati",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "École NourSalma E. · MeknèsFROID22Découv",
+          "tag": "tr",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Préparer un devis",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir l’appel",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "desktop/intelligence": {
+      "textNodesChecked": 79,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 2,
+      "lang": "fr",
+      "keyboard": [
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Système de matériauxSystème de matériaux",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "ANAtelier NordOrganisation",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Ouvrir la palette de commandes (Ctrl+K)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Notifications (3 nouvelles)",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Profil et compte",
+          "tag": "button",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        null,
+        {
+          "name": "Aller au contenu",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Selia — sommaire des aperçus",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Direction commercialeDirection commercia",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Studio vocal IAStudio vocal IA",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Appel en directAppel en direct",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Clients & pipelineClients & pipeline",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        },
+        {
+          "name": "Intelligence prédictiveIntelligence préd",
+          "tag": "a",
+          "focusVisible": true,
+          "ring": true,
+          "inView": true
+        }
+      ]
+    },
+    "mobile/index": {
+      "textNodesChecked": 53,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 3,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        },
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/executive": {
+      "textNodesChecked": 113,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 1,
+      "lang": "fr"
+    },
+    "mobile/voice-studio": {
+      "textNodesChecked": 40,
+      "contrastFails": [
+        {
+          "text": "Agent vocal client",
+          "ratio": 1.02,
+          "size": 13,
+          "cls": ""
+        }
+      ],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/live-call": {
+      "textNodesChecked": 79,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [
+        {
+          "ariaHidden": null,
+          "role": null
+        }
+      ],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/crm": {
+      "textNodesChecked": 83,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 0,
+      "lang": "fr"
+    },
+    "mobile/intelligence": {
+      "textNodesChecked": 78,
+      "contrastFails": [],
+      "unnamedControls": [],
+      "duplicateIds": [],
+      "headingSkips": 0,
+      "landmarks": {
+        "main": 1,
+        "nav": 2,
+        "h1": 1,
+        "skipLink": true
+      },
+      "imgsNoAlt": 0,
+      "canvases": [],
+      "chartsWithRoleImg": 2,
+      "srTables": 2,
+      "lang": "fr"
+    },
+    "dialogs": {
+      "paletteFocusRole": "combobox",
+      "focusReturnedTo": "search-trigger",
+      "ctrlKOpens": true
+    }
+  },
+  "console": []
+}

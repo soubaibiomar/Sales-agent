@@ -1,0 +1,58 @@
+{
+  "declared_at": "2026-12-19",
+  "declared_before_execution": true,
+  "rule": "Thresholds are fixed here before any C14 measurement runs. A result is PASS only if every listed threshold for that track holds; otherwise FAIL (or PARTIAL where stated). Thresholds are local-lab acceptance gates for one Windows laptop, not production SLOs.",
+  "hardware": {
+    "cpu": "Intel Core i7-13620H (10 cores / 16 threads)",
+    "gpu": "NVIDIA RTX 4060 Laptop, 8 GB VRAM (single-concurrency local LLM rule: one model resident, one generation at a time)",
+    "ram": "15.8 GB, shared with Docker/WSL2, the academic MLOps stack and desktop apps (free RAM recorded per run)",
+    "os": "Windows 11 Home + Docker Desktop (WSL2)",
+    "backend": "one uvicorn process (no --workers), production FastAPI app, ENVIRONMENT=development",
+    "database": "dev PostgreSQL 16 container, sales_app_user with FORCE RLS",
+    "redis": "dev Redis container; rate limiter policy fail_closed (production behaviour)",
+    "llm": "Ollama container, qwen3.5:4b (already pulled; no downloads)"
+  },
+  "http_load": {
+    "workload": "closed-loop async httpx clients over TCP to 127.0.0.1; fixture tenant with 200 seeded accounts; bearer JWT verified per request (signature + revocation lookup in PostgreSQL + tenant rate limiter in Redis)",
+    "cold": {"definition": "first 50 sequential authenticated reads after server start", "recorded_only": true},
+    "read": {"endpoint": "GET /api/v1/crm/accounts", "concurrency": 20, "duration_s": 60,
+             "p95_ms_max": 250, "p99_ms_max": 500, "error_rate_pct_max": 1.0, "throughput_rps_min": 50},
+    "write": {"endpoint": "POST /api/v1/crm/accounts (RLS insert + audit)", "concurrency": 10, "duration_s": 60,
+              "p95_ms_max": 400, "p99_ms_max": 800, "error_rate_pct_max": 1.0, "throughput_rps_min": 20},
+    "liveness": {"endpoint": "GET /health", "concurrency": 50, "duration_s": 30,
+                 "p95_ms_max": 100, "error_rate_pct_max": 0.0}
+  },
+  "llm_single_concurrency": {
+    "model": "qwen3.5:4b", "prompts": 5, "concurrency": 1, "max_tokens": 160,
+    "warm_ttft_ms_p50_max": 1500, "tokens_per_second_mean_min": 20,
+    "note": "measured alone (no HTTP load running) to respect the single-GPU rule; cold load reported separately"
+  },
+  "voice_concurrency": {
+    "workload": "N concurrent AudioSocket TCP calls against the real bridge (framing, VAD, turn commit, keep-alive, reply playback); turn handler returns a fixed reply (ASR/LLM/TTS excluded and measured elsewhere)",
+    "concurrent_calls": 20, "turns_per_call": 3,
+    "turn_reply_latency_ms_p95_max": 1500, "keepalive_max_gap_s_max": 1.0, "failed_calls_max": 0
+  },
+  "soak": {
+    "duration_min": 30, "sample_interval_s": 30,
+    "workload": "paced mixed traffic ~15 req/s: 70% reads, 20% account writes, 10% EMAIL notifications through the PostgreSQL outbox relayed by the real worker process (EMAIL provider mode = simulator: no network send)",
+    "error_rate_pct_max": 1.0,
+    "backend_rss_growth_mb_max": 150,
+    "backend_rss_growth_definition": "last-5-sample median minus samples 3-7 median (after warm-up)",
+    "handle_growth_max": 300,
+    "pg_connections_max": 30,
+    "outbox_backlog_max": 200,
+    "outbox_oldest_pending_s_max": 120,
+    "stuck_leases_max": 0
+  },
+  "dr": {
+    "rto_s_max": 900,
+    "rpo": "not measured; stated as the backup interval (no WAL/PITR)",
+    "required": ["zero row-count mismatches", "migration 024-028 signatures present", "FORCE RLS and policy counts equal source", "marker checksum equal", "RLS applies to sales_app_user in the restored container", "wrong key, tamper and truncation refused", "container removed"]
+  },
+  "outage_drills": {
+    "postgres_restart": {"ready_503_within_s": 10, "ready_200_after_restart_within_s": 30, "post_recovery_authenticated_request": "200"},
+    "redis_stop_start": {"ready_503_within_s": 10, "authenticated_api_while_down": "503 (fail_closed)", "ready_200_after_start_within_s": 30},
+    "ollama_hang": {"fallback_prompt_within_s": "turn timeout + 2", "call_survives": true, "next_turn_answered": true, "ready": "stays 200 (Ollama optional by design), dependency reported DOWN"},
+    "provider_outage": {"circuit_opens": true, "dead_letter_after_retries": true, "redrive_after_recovery_no_duplicate_side_effect": true, "ready": "unaffected (providers are not readiness dependencies)"}
+  }
+}

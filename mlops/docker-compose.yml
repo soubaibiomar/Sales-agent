@@ -1,0 +1,94 @@
+# Additive Academic MLOps & Observability Stack for Selia
+# Isolated network and non-conflicting localhost ports (8090, 5050, 9091, 3030).
+# Does NOT touch Selia core PostgreSQL/Redis/MinIO/Ollama or unrelated projects.
+
+services:
+  mlflow-server:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    container_name: selia-mlops-mlflow
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5050"
+      - --backend-store-uri
+      - sqlite:////mlruns/mlflow_server.db
+      - --serve-artifacts
+      - --artifacts-destination
+      - /mlruns/server_artifacts
+    volumes:
+      - selia-mlops-mlruns:/mlruns
+    ports:
+      - "127.0.0.1:5050:5050"
+    networks:
+      - selia-mlops-net
+    restart: unless-stopped
+
+  mlops-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: selia-mlops-api:1.0.0
+    container_name: selia-mlops-api
+    environment:
+      MLOPS_API_KEY: ${MLOPS_API_KEY:?Set MLOPS_API_KEY in your shell or .env}
+      MLOPS_TENANT_API_KEYS: ${MLOPS_TENANT_API_KEYS:-}
+      MLOPS_ADMIN_API_KEY: ${MLOPS_ADMIN_API_KEY:?Set MLOPS_ADMIN_API_KEY in your shell or .env}
+      MLFLOW_TRACKING_URI: http://mlflow-server:5050
+      MLOPS_PREDICTIONS_DB: /app/mlops/state/predictions.db
+    volumes:
+      - ./data:/app/mlops/data
+      - ./reports:/app/mlops/reports
+      - selia-mlops-state:/app/mlops/state
+      - selia-mlops-feast:/app/mlops/feature_repo/data
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      - mlflow-server
+    networks:
+      - selia-mlops-net
+    restart: unless-stopped
+
+  mlops-prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: selia-mlops-prometheus
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9091:9090"
+    depends_on:
+      - mlops-api
+    networks:
+      - selia-mlops-net
+    restart: unless-stopped
+
+  mlops-grafana:
+    image: grafana/grafana:11.3.1
+    container_name: selia-mlops-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - selia-mlops-grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3030:3000"
+    depends_on:
+      - mlops-prometheus
+    networks:
+      - selia-mlops-net
+    restart: unless-stopped
+
+volumes:
+  selia-mlops-mlruns:
+  selia-mlops-state:
+  selia-mlops-feast:
+  selia-mlops-grafana:
+
+networks:
+  selia-mlops-net:
+    driver: bridge

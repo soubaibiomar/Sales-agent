@@ -1,5 +1,7 @@
 # PRODUCTION RUNBOOK: BACKUP, ARCHIVAL & DATA RETENTION
 
+> **Superseded for operations (2026-11-30, ADR-013):** Selia is deployed and operated locally. The current, executed procedure is in docs/BACKUP_AND_RESTORE.md. This document is kept as the original design reference.
+
 **Standards**: Moroccan Law 09-08, GDPR Article 5 (Storage Limitation), PCI-DSS  
 **Backup Frequency**: Continuous WAL Archiving + Hourly Custom Dump Snapshots  
 **Retention Policy**: 90 Days Audio Recordings, 365 Days Redacted Transcripts, 7 Years Tax Invoices  

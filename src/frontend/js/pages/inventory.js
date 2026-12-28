@@ -1,7 +1,7 @@
 /* Selia — Stock & entrepôts: inventory items per warehouse, article and warehouse creation. */
 (function () {
   'use strict';
-  const V = window.SalesViews, L = window.SeliaList;
+  const V = window.SalesViews, L = window.SeliaList, P = window.SeliaPrecision;
   const $ = (id) => document.getElementById(id);
   const LOW = 5;
   const level = (i) => i.available_to_promise <= 0 ? 'OUT' : (i.available_to_promise <= LOW ? 'LOW' : 'OK');
@@ -31,6 +31,8 @@
           '<td data-label="Disponible" class="num"><strong>' + V.esc(i.available_to_promise) + '</strong></td><td data-label="Statut">' + V.pill(p[0], p[1]) + '</td></tr>';
       }
     });
+    const refused = 'Votre rôle permet de consulter le stock, pas de le modifier.';
+    P.gate($('btnNew'), 'inventory:manage', refused); P.gate($('btnNewWh'), 'inventory:manage', refused);
     $('btnNew').addEventListener('click', () => window.SalesAI.openModal('newModal'));
     $('btnNewWh').addEventListener('click', () => window.SalesAI.openModal('whModal'));
     $('newModalForm').addEventListener('submit', (e) => {

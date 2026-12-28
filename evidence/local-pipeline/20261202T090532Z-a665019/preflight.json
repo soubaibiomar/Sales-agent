@@ -1,0 +1,167 @@
+{
+ "checks": [
+  {
+   "check": "Docker CLI",
+   "ok": true,
+   "blocking": true,
+   "detail": "29.9.3"
+  },
+  {
+   "check": "Docker engine responds",
+   "ok": true,
+   "blocking": true,
+   "detail": "29.9.3 Docker Desktop"
+  },
+  {
+   "check": "Docker Compose",
+   "ok": true,
+   "blocking": true,
+   "detail": "5.7.1"
+  },
+  {
+   "check": "NVIDIA GPU on host",
+   "ok": true,
+   "blocking": true,
+   "detail": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB"
+  },
+  {
+   "check": "GPU visible inside the Ollama container",
+   "ok": true,
+   "blocking": true,
+   "detail": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  {
+   "check": "Ollama reachable",
+   "ok": true,
+   "blocking": true,
+   "detail": "http://127.0.0.1:11434"
+  },
+  {
+   "check": "Ollama model qwen3.5:4b",
+   "ok": true,
+   "blocking": true,
+   "detail": "installed"
+  },
+  {
+   "check": "Ollama model qwen3.5:9b-q4_K_M",
+   "ok": true,
+   "blocking": true,
+   "detail": "installed"
+  },
+  {
+   "check": "Ollama model embeddinggemma:latest",
+   "ok": true,
+   "blocking": true,
+   "detail": "installed"
+  },
+  {
+   "check": "ASR model faster-whisper-small (HF cache)",
+   "ok": true,
+   "blocking": true,
+   "detail": "C:\\Users\\omar\\.cache\\huggingface\\hub\\models--Systran--faster-whisper-small"
+  },
+  {
+   "check": "Application configuration loads",
+   "ok": true,
+   "blocking": true,
+   "detail": "src.backend.core.config.settings"
+  },
+  {
+   "check": "Piper voice fr_FR-siwis-medium",
+   "ok": true,
+   "blocking": true,
+   "detail": "C:\\Users\\omar\\AppData\\Local\\sales-ai\\piper-voices\\fr_FR-siwis-medium.onnx"
+  },
+  {
+   "check": "Piper voice en_US-lessac-medium",
+   "ok": true,
+   "blocking": true,
+   "detail": "C:\\Users\\omar\\AppData\\Local\\sales-ai\\piper-voices\\en_US-lessac-medium.onnx"
+  },
+  {
+   "check": "Piper voice ar_JO-kareem-medium",
+   "ok": true,
+   "blocking": true,
+   "detail": "C:\\Users\\omar\\AppData\\Local\\sales-ai\\piper-voices\\ar_JO-kareem-medium.onnx"
+  },
+  {
+   "check": "Project virtualenv .venv",
+   "ok": true,
+   "blocking": true,
+   "detail": "C:\\Users\\omar\\Documents\\Sales agent\\.venv\\Scripts\\python.exe"
+  },
+  {
+   "check": "TEST environment file infra/selia-test.env",
+   "ok": true,
+   "blocking": true,
+   "detail": "infra\\selia-test.env"
+  },
+  {
+   "check": "File infra/docker-compose.yml",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File infra/docker-compose.test.yml",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File infra/docker-compose.stack.yml",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File infra/docker-compose.prod.yml",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File Dockerfile",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File requirements.txt",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "File requirements-dev.txt",
+   "ok": true,
+   "blocking": true,
+   "detail": "present"
+  },
+  {
+   "check": "Free disk space",
+   "ok": true,
+   "blocking": true,
+   "detail": "104 GB free (minimum 15 GB)"
+  },
+  {
+   "check": "Port 55432 (selia-test-postgres)",
+   "ok": true,
+   "blocking": true,
+   "detail": "held by selia-test-postgres"
+  },
+  {
+   "check": "Port 56379 (selia-test-redis)",
+   "ok": true,
+   "blocking": true,
+   "detail": "held by selia-test-redis"
+  },
+  {
+   "check": "Port 59000 (selia-test-minio)",
+   "ok": true,
+   "blocking": true,
+   "detail": "held by selia-test-minio"
+  }
+ ],
+ "blocking_failures": 0
+}

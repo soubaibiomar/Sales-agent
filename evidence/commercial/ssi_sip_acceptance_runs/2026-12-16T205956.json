@@ -1,0 +1,1156 @@
+{
+  "suite": "SSI genuine telephone acceptance",
+  "generated_at": "2026-12-16T20:59:56.265670+00:00",
+  "transport": "SIP over TCP (PJSIP transport-tcp, digest auth) + RTP G.711u over UDP -> Asterisk selia-asterisk-pbx -> AudioSocket :9092 -> CustomerVoiceAgent",
+  "speech": {
+    "customer_voice": "Piper (synthetic caller)",
+    "asr": "faster-whisper",
+    "agent_voice": "Piper",
+    "external_tts": "not used (ElevenLabs owner gate untouched)"
+  },
+  "database": "fresh in-memory SQLite per scenario (PostgreSQL persistence covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 10,
+    "passed": 9
+  },
+  "limitations": [
+    "Synthetic caller voice (Piper), not human speakers; French only on the telephone path.",
+    "Audible output is verified by re-transcription (ASR), not by a human listener.",
+    "Human transfer verifies the agent's handoff decision; no live human agent answered."
+  ],
+  "scenarios": [
+    {
+      "id": "b2c-interested",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "need",
+          "pass": true
+        },
+        {
+          "check": "temperature_in",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 64.2,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4580.9,
+            "rx_packets": 775,
+            "voiced_packets": 739,
+            "hung_up_mid_reply": false,
+            "customer": "Bonjour, je cherche un panneau solaire pour ma maison.",
+            "received_audio_s": 15.5,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2c-interested_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. Onduleur, hybride 5,6 500 diraimes, panneau solaire 300 W, 400 diraimes, panneau solaire 400 W, 800 diraimes. Souhaitez vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 8185.4,
+            "rx_packets": 108,
+            "voiced_packets": 70,
+            "hung_up_mid_reply": false,
+            "customer": "C'est pour le toit, mon budget est d'environ quatre mille dirhams.",
+            "received_audio_s": 2.16,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2c-interested_t2.wav",
+            "agent_audible_transcript": "Pour quand auriez-vous besoin ?"
+          }
+        ],
+        "sip_setup_ms": 14.5,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_b1ec22a7-b3ab-4f",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": {
+            "amount": 4000,
+            "currency": "MAD"
+          },
+          "segment": null,
+          "needs": [
+            "budget: 4000 mad",
+            "toiture solaire"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": 0.6
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "QUALIFIED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_b1ec22a7-b3ab-4f",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "price-objection",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "objection",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 66.3,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4758.9,
+            "rx_packets": 689,
+            "voiced_packets": 625,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche le panneau solaire 400 watts.",
+            "received_audio_s": 13.78,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Souettez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 4199.1,
+            "rx_packets": 454,
+            "voiced_packets": 396,
+            "hung_up_mid_reply": false,
+            "customer": "C'est trop cher pour moi.",
+            "received_audio_s": 9.08,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t2.wav",
+            "agent_audible_transcript": "Merci de me le dire franchement. Nous avons aussi panneau solaire 300 watts à 1400 dirhams. Voulez-vous que je vous en dise plus, ou que je prépare un de vie ?"
+          }
+        ],
+        "sip_setup_ms": 4.4,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_4d0410a4-db69-4a",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "OBJECTION_HANDLING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts"
+          ],
+          "objections": [
+            "PRICE"
+          ],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "WARM",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_4d0410a4-db69-4a",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "indecision",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "no_quote",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 73.8,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4300.7,
+            "rx_packets": 630,
+            "voiced_packets": 570,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 12.6,
+            "wav": "evidence/commercial/ssi_sip_acceptance/indecision_t1.wav",
+            "agent_audible_transcript": "Pour un panneau solaire, je vous propose panneau solaire 300 watts à 1400 dirhams. Il existe aussi panneau solaire 400 watts à 1800 dirhams. Souhaitez vous vérifier la disponibilité ou recevoir un devis."
+          },
+          {
+            "first_audio_ms_after_speech_end": 5774.1,
+            "rx_packets": 692,
+            "voiced_packets": 616,
+            "hung_up_mid_reply": false,
+            "customer": "Je ne sais pas encore, je dois réfléchir.",
+            "received_audio_s": 13.84,
+            "wav": "evidence/commercial/ssi_sip_acceptance/indecision_t2.wav",
+            "agent_audible_transcript": "Merci de me le dire franchement. D'après ce que vous m'avez dit, je vous recommanderai pas nos solaires 550 W à 2400 d'hier. Je peux vous préparer un devis sans engagement. Vous déciderai ensuite à votre rythme. Ça vous irai ?"
+          }
+        ],
+        "sip_setup_ms": 4.9,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_ae54d79b-b21a-48",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": true,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "un panneau solaire"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": 0.4
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "WARM",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_ae54d79b-b21a-48",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchase-intent",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "explicit_buy",
+          "pass": true
+        },
+        {
+          "check": "pending_or_quote",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 68.3,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4895.8,
+            "rx_packets": 708,
+            "voiced_packets": 651,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux le panneau solaire 400 watts.",
+            "received_audio_s": 14.16,
+            "wav": "evidence/commercial/ssi_sip_acceptance/purchase-intent_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Souettez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3736.8,
+            "rx_packets": 491,
+            "voiced_packets": 458,
+            "hung_up_mid_reply": false,
+            "customer": "Je le prends, deux unités.",
+            "received_audio_s": 9.82,
+            "wav": "evidence/commercial/ssi_sip_acceptance/purchase-intent_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour deux unités de panneau solaire 400 watts au montant total, TTC de 4 320 dira. Souettez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "sip_setup_ms": 12.0,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_f3840bc2-703a-40",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "CLOSING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400w"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.9
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_f3840bc2-703a-40",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quotation",
+      "pass": false,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "quote_total_cents",
+          "pass": false
+        }
+      ],
+      "error": null,
+      "duration_s": 95.6,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4659.8,
+            "rx_packets": 699,
+            "voiced_packets": 648,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux le panneau solaire 400 watts.",
+            "received_audio_s": 13.98,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Souhaitez vous vérifier la disponibilité ou recevoir un devis."
+          },
+          {
+            "first_audio_ms_after_speech_end": 3849.6,
+            "rx_packets": 494,
+            "voiced_packets": 456,
+            "hung_up_mid_reply": false,
+            "customer": "Je le prends, deux unités.",
+            "received_audio_s": 9.88,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour un unité de panneau solaire 400 W au montant total, détesté de 2160 dyrames. Suettez-vous confirmer la création de ce devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3599.1,
+            "rx_packets": 566,
+            "voiced_packets": 540,
+            "hung_up_mid_reply": false,
+            "customer": "Oui, je confirme.",
+            "received_audio_s": 11.32,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t3.wav",
+            "agent_audible_transcript": "Parfait, votre devite officielle QT-22612 BB77D a été créée pour un unité de panneau solaire 400W pour un montant total tissé de 2170 rames."
+          }
+        ],
+        "sip_setup_ms": 3.5,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_8898fcfd-ae28-42",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 3,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "CLOSING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400w"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.9
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "QUOTE_ISSUED",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": "QUOTE_CREATED"
+        },
+        "quotes": [
+          {
+            "number": "QT-202612-BB77DA",
+            "grand_total_cents": 216000,
+            "status": "PRICED"
+          }
+        ],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_8898fcfd-ae28-42",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "correction",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "budget",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 103.3,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4525.3,
+            "rx_packets": 643,
+            "voiced_packets": 576,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire, mon budget est de trois mille dirhams.",
+            "received_audio_s": 12.86,
+            "wav": "evidence/commercial/ssi_sip_acceptance/correction_t1.wav",
+            "agent_audible_transcript": "Pour un panneau solaire, je vous propose panneau solaire 300 watts à 1400 dirhams. Il existe aussi panneau solaire 400 watts à 1800 dirhams. Souhaitez vous vérifier la disponibilité ou recevoir un devis."
+          },
+          {
+            "first_audio_ms_after_speech_end": 34603.2,
+            "rx_packets": 664,
+            "voiced_packets": 544,
+            "hung_up_mid_reply": false,
+            "customer": "Pardon, je me suis trompé, mon budget est de deux mille dirhams.",
+            "received_audio_s": 13.28,
+            "wav": "evidence/commercial/ssi_sip_acceptance/correction_t2.wav",
+            "agent_audible_transcript": "D'accord, c'est noté. Votre budget réel est donc de 2000 dirhames. Avec cette somme, le modèle qui correspond le mieux à vos besoins serait le panneau solaire 300 W. Pour quand auriez-vous besoin ?"
+          }
+        ],
+        "sip_setup_ms": 5.0,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_716ce0cf-94c3-4d",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": {
+            "amount": 2000,
+            "currency": "MAD"
+          },
+          "segment": null,
+          "needs": [
+            "un panneau solaire"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_716ce0cf-94c3-4d",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "opt-out",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "opt_out",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 63.5,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4587.5,
+            "rx_packets": 770,
+            "voiced_packets": 737,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 15.4,
+            "wav": "evidence/commercial/ssi_sip_acceptance/opt-out_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. On dure l'heure hybride 5 kW 6500 dRAM, panneau solaire 300 W 4100 dRAM, panneau solaire 400 W 8100 dRAM. Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3304.1,
+            "rx_packets": 274,
+            "voiced_packets": 230,
+            "hung_up_mid_reply": false,
+            "customer": "Ne me rappelez plus jamais, je ne suis pas intéressé.",
+            "received_audio_s": 5.48,
+            "wav": "evidence/commercial/ssi_sip_acceptance/opt-out_t2.wav",
+            "agent_audible_transcript": "C'est noté, nous ne vous recontacterons plus. Merci pour votre temps et bonne journée."
+          }
+        ],
+        "sip_setup_ms": 18.7,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_df208316-b916-40",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "ENDED",
+          "flags": {
+            "explicit_rejection": true,
+            "opt_out": true,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "DECLINED",
+          "follow_up_allowed": false,
+          "temperature": "DISQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "DISQUALIFIED",
+            "do_not_contact": true
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_df208316-b916-40",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2b-procurement",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "segment",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 74.4,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 8416.2,
+            "rx_packets": 583,
+            "voiced_packets": 531,
+            "hung_up_mid_reply": false,
+            "customer": "Bonjour, je suis responsable des achats de notre entreprise, nous cherchons des onduleurs pour nos sites.",
+            "received_audio_s": 11.66,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t1.wav",
+            "agent_audible_transcript": "C'est noté, monsieur le responsable d'achat, pour vous proposer les meilleures solutions hybrides adaptées à vos besoins spécifiques, pouvez-vous me dire combien de batteries ou quel type de stockage vous souhaitez intégrer ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 4194.4,
+            "rx_packets": 508,
+            "voiced_packets": 470,
+            "hung_up_mid_reply": false,
+            "customer": "Il nous faudrait un devis pour dix onduleurs, la décision passe par notre direction.",
+            "received_audio_s": 10.16,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour dit, une ETS d'ondulor hybride 5 kW au montant total TTC de 78 000 d'Iram. Souhaitez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "sip_setup_ms": 6.6,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_9e549c53-d7cb-4c",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "DISCOVERY",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": "B2B",
+          "needs": [
+            "des ondulores pour nos sites",
+            "demande des onduleurs pour ses sites"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.6
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_9e549c53-d7cb-4c",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "human-transfer",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "handoff",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 64.0,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4917.1,
+            "rx_packets": 779,
+            "voiced_packets": 743,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 15.58,
+            "wav": "evidence/commercial/ssi_sip_acceptance/human-transfer_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. On du leur hybride 5 kW 6500 dRAM, panneau solaire 300 W 1400 dRAM, panneau solaire 400 W 880 rAM. Soutez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3244.2,
+            "rx_packets": 320,
+            "voiced_packets": 284,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux parler à un conseiller humain s'il vous plaît.",
+            "received_audio_s": 6.4,
+            "wav": "evidence/commercial/ssi_sip_acceptance/human-transfer_t2.wav",
+            "agent_audible_transcript": "Je vous transfère immédiatement un conseiller de notre équipe. Veuillez patienter un instant pendant la mise en relation."
+          }
+        ],
+        "sip_setup_ms": 4.8,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_92946f1c-bb7b-4d",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "HANDOFF",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": true,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "HANDED_TO_HUMAN",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_92946f1c-bb7b-4d",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unexpected-disconnect",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "report",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 20.0,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4727.0,
+            "rx_packets": 51,
+            "voiced_packets": 25,
+            "hung_up_mid_reply": true,
+            "customer": "Je cherche le panneau solaire 400 watts pour ma maison.",
+            "received_audio_s": 1.02,
+            "wav": "evidence/commercial/ssi_sip_acceptance/unexpected-disconnect_t1.wav",
+            "agent_audible_transcript": "pour le panneau."
+          }
+        ],
+        "sip_setup_ms": 3.7,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_4b67ea03-2b4c-40",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 1,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts pour ma maison"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_4b67ea03-2b4c-40",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ]
+}

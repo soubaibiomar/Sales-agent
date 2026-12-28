@@ -1,0 +1,81 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\scripts\local\checks\build_image.py --tag selia/sales-ai-platform:2139f6e --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2139f6ed7b88-18096\evidence\local-pipeline\20261226T103805Z-2139f6e\image.json
+# started 2026-12-26T10:46:22Z timeout=2400s
+base image python:3.14-slim-trixie: refreshed docker.io/library/python:3.14-slim-trixie
+$ git archive --format=tar 2139f6ed7b88f3c040bed7c29eb4b9e48bf97607 | docker build --pull=false -t selia/sales-ai-platform:2139f6e --label org.opencontainers.image.revision=2139f6ed7b88f3c040bed7c29eb4b9e48bf97607 --label org.opencontainers.image.created=2026-12-26T10:46:24Z --label org.opencontainers.image.vendor=Selia (local build) -
+source: commit 2139f6ed7b88f3c040bed7c29eb4b9e48bf97607, tree bef594fed102edd3ecd282d4066063c5a343fa7b
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 0.8s
+
+#1 [internal] load remote build context
+#1 DONE 0.8s
+
+#2 copy /context /
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim-trixie
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+#4 resolve docker.io/library/python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 0.0s done
+#4 DONE 0.0s
+
+#5 [rootfs 4/5] RUN /opt/venv/bin/python -m pip uninstall -y pip  && /usr/local/bin/python -m pip uninstall -y pip setuptools wheel || true  && rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/bin/pip*
+#5 CACHED
+
+#6 [build 2/4] RUN python -m venv /opt/venv
+#6 CACHED
+
+#7 [build 3/4] COPY requirements.txt /tmp/requirements.txt
+#7 CACHED
+
+#8 [rootfs 5/5] RUN rm -f /usr/local/lib/python3.*/lib-dynload/_sqlite3.* /usr/local/lib/python3.*/lib-dynload/_curses*           /usr/local/lib/python3.*/lib-dynload/readline.* /usr/local/lib/python3.*/lib-dynload/_uuid.*  && export DEBIAN_FRONTEND=noninteractive  && remove() { dpkg --purge --force-depends --force-remove-essential --force-remove-protected "$@"; }  && remove apt adduser libapt-pkg7.0 sqv debian-archive-keyring       login passwd mount util-linux bsdutils init-system-helpers sysvinit-utils       libpam-runtime libpam-modules libpam-modules-bin libpam0g libsemanage2 libsemanage-common       liblastlog2-2 libmount1 libblkid1 libsmartcols1 libuuid1 libsystemd0 libudev1       libsqlite3-0 libreadline8t64 readline-common ncurses-bin ncurses-base libncursesw6 bash libtinfo6  && remove debconf  && remove perl-base  && remove dpkg  && rm -rf /var/cache/* /var/log/* /tmp/*
+#8 CACHED
+
+#9 [runtime 2/3] WORKDIR /srv
+#9 CACHED
+
+#10 [rootfs 2/5] RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources  && apt-get update  && apt-get -y --no-install-recommends upgrade  && apt-get clean && rm -rf /var/lib/apt/lists/*  && groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --home-dir /srv --shell /usr/sbin/nologin app  && mkdir -p /models /srv && chown app:app /models
+#10 CACHED
+
+#11 [build 4/4] RUN pip install --require-virtualenv -r /tmp/requirements.txt
+#11 CACHED
+
+#12 [rootfs 3/5] COPY --from=build /opt/venv /opt/venv
+#12 CACHED
+
+#13 [runtime 1/3] COPY --from=rootfs / /
+#13 CACHED
+
+#14 [runtime 3/3] COPY --chown=app:app src ./src
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:55d588f6597847e3467fedf606ae09a84b5d65cd4a850eeda33939cb9dcea98b 0.0s done
+#15 exporting config sha256:93fbe878214250e8a2fbbf46b20044c1a20727c7e8dbb7a7af0c626165088fe7
+#15 exporting config sha256:93fbe878214250e8a2fbbf46b20044c1a20727c7e8dbb7a7af0c626165088fe7 0.0s done
+#15 exporting attestation manifest sha256:e57e92f3afa0e63cc91056671bf6098f6ecf5f23f9677d97ee59d40b0c0dbd2f 0.0s done
+#15 exporting manifest list sha256:8f494f14b73b4009271665eb767ece203bd6a0a1da013fed2caac23396c3420b done
+#15 naming to docker.io/selia/sales-ai-platform:2139f6e done
+#15 unpacking to docker.io/selia/sales-ai-platform:2139f6e done
+#15 DONE 0.1s
+{
+ "tag": "selia/sales-ai-platform:2139f6e",
+ "id": "sha256:8f494f14b73b4009271665eb767ece203bd6a0a1da013fed2caac23396c3420b",
+ "revision": "2139f6ed7b88f3c040bed7c29eb4b9e48bf97607",
+ "source_tree": "bef594fed102edd3ecd282d4066063c5a343fa7b",
+ "created": "2026-12-26T10:46:24Z",
+ "size_mb": 908.3,
+ "user": "10001:10001",
+ "labels": {
+  "org.opencontainers.image.created": "2026-12-26T10:46:24Z",
+  "org.opencontainers.image.revision": "2139f6ed7b88f3c040bed7c29eb4b9e48bf97607",
+  "org.opencontainers.image.source": "https://github.com/soubaibiomar/Sales-agent",
+  "org.opencontainers.image.title": "sales-ai-platform",
+  "org.opencontainers.image.vendor": "Selia (local build)"
+ }
+}
+
+# finished 2026-12-26T10:46:26Z exit=0 timed_out=False

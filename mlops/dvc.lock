@@ -1,0 +1,124 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: poetry run python -m selia_mlops.data.generator
+    deps:
+    - path: src/selia_mlops/config.py
+      hash: md5
+      md5: e4f2e39ee82f491b05beba81e887efee
+      size: 2397
+    - path: src/selia_mlops/data/generator.py
+      hash: md5
+      md5: 3009a48f2620dceac13be45368e4900e
+      size: 8538
+    outs:
+    - path: data/processed/drift_batch.parquet
+      hash: md5
+      md5: b77a7da16f4ae74c1cb0ef35f589e559
+      size: 25328
+    - path: data/processed/lead_features.parquet
+      hash: md5
+      md5: f214c441e7d2eeb26308051c6e8ad694
+      size: 84509
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 5164a4411739097832b21900edb19058
+      size: 23733
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: ad0e8093084208867da1eec6e3445419
+      size: 47979
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 67a1e61e5a9ef9ef55bb6909b82e2f14
+      size: 23628
+    - path: data/raw/selia_leads.csv
+      hash: md5
+      md5: 2f8fd7b99fed2ee01394dbf313df0fa3
+      size: 189651
+  validate:
+    cmd: poetry run python -m selia_mlops.data.validation
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 6ac843b92002863c1387baf1c0b57b4e
+      size: 23033
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 393a02d416c8fc49cfd458f68a15e365
+      size: 47185
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 422a398a3d979189be430b10f38e2706
+      size: 22930
+    - path: src/selia_mlops/data/validation.py
+      hash: md5
+      md5: fa741ceeb5753b75a84fa8e50c131697
+      size: 3945
+  feast_materialize:
+    cmd: poetry run python -m selia_mlops.features.store
+    deps:
+    - path: data/processed/lead_features.parquet
+      hash: md5
+      md5: 5fae681d8e1738fe74197f1490576773
+      size: 83833
+    - path: feature_repo/feature_store.yaml
+      hash: md5
+      md5: f353003176ba9436f5388c50133d9e34
+      size: 193
+    - path: feature_repo/features.py
+      hash: md5
+      md5: 88e10951e445b4cecc0b1bfabe4b3eba
+      size: 1452
+    - path: src/selia_mlops/features/store.py
+      hash: md5
+      md5: bd91b0e98015f4b37f41005e7601b3b4
+      size: 2844
+  train:
+    cmd: poetry run python -m selia_mlops.training.pipeline
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 6ac843b92002863c1387baf1c0b57b4e
+      size: 23033
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 393a02d416c8fc49cfd458f68a15e365
+      size: 47185
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 422a398a3d979189be430b10f38e2706
+      size: 22930
+    - path: src/selia_mlops/training/pipeline.py
+      hash: md5
+      md5: 6829ec8ca96f56b838d0ef8b7da9f1ab
+      size: 10014
+    - path: src/selia_mlops/training/registry.py
+      hash: md5
+      md5: af952c9f69c88ac0ac9eec318304b57b
+      size: 5146
+    outs:
+    - path: reports/training_summary.json
+      hash: md5
+      md5: 37cbb69f24b8e1628c1f0564d08367c1
+      size: 2832
+  drift:
+    cmd: poetry run python -m selia_mlops.monitoring.drift
+    deps:
+    - path: data/processed/drift_batch.parquet
+      hash: md5
+      md5: 4b2c111ff847290321e777e127b3ae2f
+      size: 24671
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 393a02d416c8fc49cfd458f68a15e365
+      size: 47185
+    - path: src/selia_mlops/monitoring/drift.py
+      hash: md5
+      md5: 8ce1a2ab099c1120b62110963ce95929
+      size: 7249
+    outs:
+    - path: reports/drift_summary.json
+      hash: md5
+      md5: 225989d13602fd93c95bed1d208b54e5
+      size: 2473

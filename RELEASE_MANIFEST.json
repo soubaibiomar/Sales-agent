@@ -1,111 +1,273 @@
 {
-  "release_version": "1.0.0-rc1",
-  "release_name": "Sales AI Management Platform \u2014 Unified Enterprise Release",
-  "timestamp": "2026-11-19T19:15:36.791918+00:00",
-  "git": {
-    "commit": "8c7d352d572c29d99f4cbd447e8fac096bf6a483",
-    "branch": "master"
+  "release": "selia-local-6464c7e",
+  "status": "LOCAL PRODUCTION QUALIFICATION ONLY - not approved for public production (reports/final-release-acceptance.md)",
+  "generated_utc": "2026-12-26T19:05:24+00:00",
+  "source": {
+    "commit": "6464c7ea8d015ade2d7015e297590591871f4e7a",
+    "branch": "feat/selia-commercial-production"
   },
-  "verification_summary": {
-    "total_tests": 381,
-    "tests_passed": 381,
-    "tests_failed": 0,
-    "pass_rate_percent": 100.0,
-    "database_tables": 84,
-    "rls_policies": 79,
-    "canonical_parity": "100%",
-    "security_controls_verified": "82/82 (70 Baseline + 12 SAI)",
-    "p0_launch_blockers_unresolved": 0
-  },
-  "disaster_recovery_metrics": {
-    "rto_target_seconds": 900,
-    "rto_measured_seconds": 1.345,
-    "rpo_target_seconds": 60,
-    "rpo_measured_seconds": 0.0,
-    "backup_size_bytes": 394292
-  },
-  "performance_and_load_metrics": {
-    "direct_safe_read_rps": 14398.4,
-    "direct_safe_read_p95_ms": 0.04,
-    "db_rls_pool_qps": 847.3,
-    "db_rls_pool_p50_ms": 13.03,
-    "voice_vad_p95_ms": 0.038,
-    "voice_g711_p95_us": 316.0
-  },
-  "voice_ai_hardware_metrics": {
-    "resident_model": "qwen3.5:4b",
-    "vram_mutual_exclusion_verified": true,
-    "e2e_turn_latency_ms": 568.95,
-    "target_turn_latency_ms": 600.0
-  },
-  "artifacts_checksums": {
-    "AGENTS.md": {
-      "sha256": "bf00bf2df13e0dc82f823fbe60b44298d0b21df306ea7c3ff84aff6a53976b8d",
-      "size_bytes": 12563
+  "pipeline": {
+    "run_id": "20261226T183737Z-6464c7e",
+    "verdict": "ACCEPTED",
+    "stages": {
+      "PASS": 20,
+      "FAIL": 0,
+      "BLOCKED": 0
     },
-    "infra/init-db.sql": {
-      "sha256": "06b037a44b7bd5edbe8eece7adcdbef8867f6176023c1e6baa487301147610f9",
-      "size_bytes": 116973
-    },
-    "src/frontend/release_console.html": {
-      "sha256": "1106c168cd8686d153e22259fcebd94001250055459c1e1936287a06eeb216d2",
-      "size_bytes": 19455
-    },
-    "security/CONTROL_INDEX.md": {
-      "sha256": "0faf4a043a237c1fbfb78a339d83fd66131f1fbc4b96ae9b0b0150069bf72bb9",
-      "size_bytes": 5453
-    },
-    "security/SAI_EXTENSION.md": {
-      "sha256": "991e8a049253dcdbde78f90ab39d7c4de41bfbbcfe9edaf5caceae6d56fd90a5",
-      "size_bytes": 1793
-    },
-    "security/evidence/final-control-matrix.md": {
-      "sha256": "8339431693a61a5348c2877ecbf75c2e1b15e7ae997ee3b400ade18c9c4c8e9f",
-      "size_bytes": 16911
-    },
-    "evidence/step-12/dr/backup_restore_drill.json": {
-      "sha256": "0940c707614d1407f27b1d8f53231f4d3940d2624a3d96acf9ec04dc68cd62a0",
-      "size_bytes": 786
-    },
-    "evidence/step-12/load/load_test_report.json": {
-      "sha256": "7d6205ff8ad3465c0e1701e033bdc6a760ffd62fcc28c6dc5a3e28bd2d475cb2",
-      "size_bytes": 2818
-    },
-    "evidence/step-12/voice/voice_reality_check.json": {
-      "sha256": "07c61dbbe7b6e74869aab195ea7947d69bbd73f4b171be2580cac62e6982dbe2",
-      "size_bytes": 4809
-    },
-    "evidence/step-12/security/security_audit_report.json": {
-      "sha256": "12a42f3a76f7e7eab2f4722d53c5dddce6512baafe2500a6abfb7ee6fd60e0df",
-      "size_bytes": 30954
-    },
-    "evidence/step-12/e2e/e2e_scenarios.log": {
-      "sha256": "12ff204ab93f372131bab0f80a5e913ed6107993ce1a2e0340504d241e4a2895",
-      "size_bytes": 2718
-    },
-    "docs/runbooks/disaster-recovery.md": {
-      "sha256": "9e81fbb527d18a77edcb74cfdfe98ff42ea73b13da4a59f9cfd020181133b77c",
-      "size_bytes": 3236
-    },
-    "docs/runbooks/incident-response.md": {
-      "sha256": "e56d70c87bad8d2a0ab4c974512bf9f373f2465246d1671582b1809d1abe4ed8",
-      "size_bytes": 3011
-    },
-    "docs/runbooks/deployment-and-operations.md": {
-      "sha256": "5fcf940efaff407877a4a2a7b0065f4d7fe6adcb0373da1485d7f107f2867b2c",
-      "size_bytes": 2371
-    },
-    "docs/runbooks/backup-and-restore.md": {
-      "sha256": "36f1817ba75e0b328ab6549e8c80171061f9cd06b24bd21a827a9af62b045d8f",
-      "size_bytes": 2097
-    },
-    "docs/runbooks/rollback-procedure.md": {
-      "sha256": "87128cc9dca1e66d034c637f74cc7cda0427c59ed7a8960fda06e97eef86e387",
-      "size_bytes": 1743
-    },
-    "tests/e2e/test_step12_full_lifecycle_e2e.py": {
-      "sha256": "be5cb7ea83372dd12517d31770c11e333977e3f8be3589d6c85ea1750c528401",
-      "size_bytes": 28660
+    "tests": {
+      "passed": 2541
     }
-  }
+  },
+  "image": {
+    "tag": "selia/sales-ai-platform:6464c7e",
+    "id": "sha256:95c5be823e445e9a8bdc1662e48c0e6a07cc4f71560c7ec25a189b52c2207f24"
+  },
+  "container_scan": {
+    "tool": "Trivy 0.77.0",
+    "database": "2026-12-26T07:15:28.917557278Z",
+    "gate": "fails on HIGH or CRITICAL findings that have a fix",
+    "gate_findings": 0,
+    "all_findings": {
+      "HIGH / no fix yet": 3,
+      "LOW / no fix yet": 32,
+      "MEDIUM / no fix yet": 36,
+      "UNKNOWN / no fix yet": 10
+    },
+    "distinct_high_cves_without_a_fix": 2
+  },
+  "sbom": {
+    "format": "SPDX-2.3",
+    "packages": 113
+  },
+  "drills": {
+    "rollback": {
+      "image": "selia/sales-ai-platform:6464c7e",
+      "result": "PASS"
+    },
+    "incident_response": {
+      "image": "selia/sales-ai-platform:6464c7e",
+      "executed_ok": 19,
+      "executed_not_ok": 2,
+      "informational_or_tabletop": 4
+    },
+    "repeated_on_this_release": true
+  },
+  "security_controls": {
+    "total": 82,
+    "PASS": 50,
+    "PARTIAL": 28,
+    "N/A": 3,
+    "NOT VERIFIED": 1
+  },
+  "signature": {
+    "type": "local-lab-openssl",
+    "algorithm": "RSA-3072, SHA-256 (openssl dgst)",
+    "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+    "file": "evidence/commercial/c16_final_qualification/RELEASE_MANIFEST.json.sig",
+    "public_key": "evidence/commercial/c16_final_qualification/release_signing_public.pem",
+    "public_key_sha256": "539911383c755542e58ef9a1e7eba6d83a4f4abd1b27c157580622de90a1ace8",
+    "limits": "Lab key on this machine. No KMS, no Cosign/Sigstore identity, no transparency log: it shows integrity, not origin."
+  },
+  "artifacts": [
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/summary.json",
+      "sha256": "30fa37e2ab36b96c8b45d80245d1ece714dd4cce2590ec2079732dd8e7356350",
+      "size_bytes": 8396
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/summary.md",
+      "sha256": "e33d3d6816c6537b2cef88a5a4655a51f281cc37b593558f72f94c7a7fda1606",
+      "size_bytes": 1883
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/image.json",
+      "sha256": "6f731b3ca6e57e43bbe64b3a2225567ffbe8ca6e483ac293c312dd46a2f844c4",
+      "size_bytes": 700
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/trivy.json",
+      "sha256": "908f384b89e182346ec5eaa8e3812e2601c35f03338db30534f721346d0b8a01",
+      "size_bytes": 229616
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/sbom.spdx.json",
+      "sha256": "8f5e6c7eac1393d194bb76626dd6d96b806c697399adab7debbf6b70ac6c2f94",
+      "size_bytes": 296867
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/staging.json",
+      "sha256": "3d3394b164831d763aa2820f7e9eced99f052a795d771c224c2ad91ab365fab8",
+      "size_bytes": 8632
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/gitleaks.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "size_bytes": 3
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/gitleaks-merges.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "size_bytes": 3
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/regression-junit.xml",
+      "sha256": "9505dd403d4ede9fb802d61194934be68ac42829194c693ff3f5a0950b29d1df",
+      "size_bytes": 431419
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/speech-models.manifest.json",
+      "sha256": "72a9e0a0043830b69cd8e900b9f930e25b2dec921f9b510f3a95b9d4ef88cf6d",
+      "size_bytes": 2425
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/trivy-native-lockfiles.json",
+      "sha256": "5b99b3d2abfdc3aa56869c4fc2161ef380997ddcbfbda2e91f8a2db4ce331736",
+      "size_bytes": 3214160
+    },
+    {
+      "path": "evidence/local-pipeline/20261226T183737Z-6464c7e/guard.json",
+      "sha256": "d12cb6cd8fb2244698da0b405f1be584168868ec2279df5a888584de7e72401b",
+      "size_bytes": 587
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/gitleaks_evidence_scan.txt",
+      "sha256": "5aa8758035dba6ebf72d9102bb193392323bc155369b2832d99a3d50e674e028",
+      "size_bytes": 323
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/incident_drill.json",
+      "sha256": "04f527677524e6ded4edc3a966eeb136071de335fa48aaa831c0f50fe7a3e6dd",
+      "size_bytes": 13042
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/live_control_probe.json",
+      "sha256": "e371834e6e89b2be04452843a2d99ffbac76714f71959c5e83a0731914550e44",
+      "size_bytes": 3075
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/migration_check.json",
+      "sha256": "611fa9eef3668a656ae9623e961d5ab0c0c0bbaca5d004dd3d26665ea0588f24",
+      "size_bytes": 383
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/node_tests.txt",
+      "sha256": "d9f13d84dc4ca0db0b0012ce1ae27fe9514e236c9dd66731d8784179bf5648b9",
+      "size_bytes": 13789
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/rollback_drill.json",
+      "sha256": "592b41d33b059db172d58c49d4147169d37b8836b02e1dddfb4a691a1645903d",
+      "size_bytes": 8276
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/route_audit.txt",
+      "sha256": "dc272e388a033993cefd8f1cecca96924c440b1c57f03fa933b8ffce68dad64a",
+      "size_bytes": 3983
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/security_controls_82.csv",
+      "sha256": "3401006512e3ffde569ad777cbc678b8b6a8705c65199ccda1b44925b41a01f0",
+      "size_bytes": 31791
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/final-control-matrix.md",
+      "sha256": "644b49087ce4a3fff5ecf03427d85cf18e569e54a894b81f4b28d516b8891b9e",
+      "size_bytes": 36891
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/final-release-acceptance.md",
+      "sha256": "c30c04dd57d9e5a12c56fa9e092c01fa2c32b2070cb7cf73c814a1923f85da9c",
+      "size_bytes": 12309
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/incident_drill.json",
+      "sha256": "5f0bd3315330725ec3f092a5a5bdd06d15ad5f93a6d98dfdf3d00b76c8cf986c",
+      "size_bytes": 13211
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/live_control_probe.json",
+      "sha256": "d1f8618439e48535163ca33b22812ffe2dce3c7536ee44c5aff06d5083b5d394",
+      "size_bytes": 3075
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/migration_check.json",
+      "sha256": "9dd8750a8e0ffb1fe8d29c7597fc032f50da7df44365607d8891204a504305dc",
+      "size_bytes": 359
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/RELEASE_MANIFEST.json",
+      "sha256": "68264f3b84f57a581875abd57b1047dc211d50d9d59e1764405dc8dd117e5328",
+      "size_bytes": 7964
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/RELEASE_MANIFEST.json.sig",
+      "sha256": "b5286478c77d4408926c21744cb142e01bed40b3052838b6c4517ac8e41debc8",
+      "size_bytes": 384
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/release_signing_public.pem",
+      "sha256": "539911383c755542e58ef9a1e7eba6d83a4f4abd1b27c157580622de90a1ace8",
+      "size_bytes": 636
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/rollback_drill.json",
+      "sha256": "ccb4e7c5de973a6fdfc0ba7b542ce7637534801fb646db375eaf33ac0979e02a",
+      "size_bytes": 8272
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/security_controls_82.csv",
+      "sha256": "440ddef4e50ba6f933f3f219ade79eccd382691062c30a83b3d1706b554169ed",
+      "size_bytes": 29556
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-2139f6e/trivy_summary.json",
+      "sha256": "934409fe64f7bd31cb3f8c629aae9a7bdb98d8f6cf59be2631c52ddcdb472b57",
+      "size_bytes": 1398
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-4159ca0/final-control-matrix.md",
+      "sha256": "c4b9f8775cc4ac8a870ceca6b4ddf701f9b5fc5f7688dfc693a7b26df7a5eeaa",
+      "size_bytes": 35829
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-4159ca0/final-release-acceptance.md",
+      "sha256": "f7c4420c20d3f8e4f3ce12d1a15dd6b735934b8b42170080feb8112a4867eb39",
+      "size_bytes": 9922
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-4159ca0/RELEASE_MANIFEST.json",
+      "sha256": "74f8473bcd8d3356be8b1b3efc187e8ee96df0a9b7663576fe5086e2a53f3562",
+      "size_bytes": 8984
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-4159ca0/RELEASE_MANIFEST.json.sig",
+      "sha256": "a0ca255ce7d3259dbc94a471089bb6cd4ee4d69d1cee2a36efcfcd424a9b46d9",
+      "size_bytes": 384
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/signed-4159ca0/release_signing_public.pem",
+      "sha256": "539911383c755542e58ef9a1e7eba6d83a4f4abd1b27c157580622de90a1ace8",
+      "size_bytes": 636
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/trivy_summary.json",
+      "sha256": "9cedd47c5245f33d27ccc3cb42fa78680d82fec5575400b3c5923f1e74db01d9",
+      "size_bytes": 1398
+    },
+    {
+      "path": "evidence/commercial/c16_final_qualification/voice_recheck.json",
+      "sha256": "a5a8ef3d2dfdd902b93f33619c8a058242789da4ba6c37711334c83de8818dc1",
+      "size_bytes": 413
+    },
+    {
+      "path": "security/evidence/final-control-matrix.md",
+      "sha256": "7401bf3ed3802e654208747cb1171c3fe54852d44a082dd9c8f47be1987be13c",
+      "size_bytes": 39118
+    },
+    {
+      "path": "reports/final-release-acceptance.md",
+      "sha256": "7b3d4ea3edc8bd7d2d182dd1248787dc75d95ca42f52b7836c22ff2106eb28c4",
+      "size_bytes": 17844
+    }
+  ]
 }

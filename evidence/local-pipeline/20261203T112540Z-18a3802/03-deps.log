@@ -1,0 +1,7 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\scripts\local\checks\deps.py
+# started 2026-12-03T11:25:58Z timeout=180s
+Python 3.14.6 at C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe
+pip check: OK
+Dependencies PASS: every pinned package matches and pip check is clean
+
+# finished 2026-12-03T11:26:02Z exit=0 timed_out=False

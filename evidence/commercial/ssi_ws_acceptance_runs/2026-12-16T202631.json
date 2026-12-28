@@ -1,0 +1,134 @@
+{
+  "suite": "SSI Voice WebSocket acceptance",
+  "generated_at": "2026-12-16T20:26:31.731700+00:00",
+  "transport": "uvicorn TCP 127.0.0.1:8765 + websockets client; input spoken Piper PCM16 16 kHz binary frames -> server VAD + faster-whisper; output TURN_COMPLETED + Piper audio",
+  "database": "file SQLite per scenario (PostgreSQL covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 1,
+    "passed": 1
+  },
+  "limitations": [
+    "Session creation uses an injected staff SecurityContext (no RS256 login in this harness).",
+    "Spoken input is synthetic (Piper); audio output checked by byte presence, not a human listener.",
+    "Disconnect recovery runs sweep_once with a 0 s threshold instead of waiting the 30 min production default."
+  ],
+  "scenarios": [
+    {
+      "id": "purchase-intent",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "explicit_buy",
+          "pass": true
+        },
+        {
+          "check": "pending_or_quote",
+          "pass": true
+        },
+        {
+          "check": "audible_reply_every_turn",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 21.1,
+      "call": {
+        "session_initialized": "SESSION_INITIALIZED",
+        "disclosure_present": true,
+        "turns": [
+          {
+            "customer": "Je veux le panneau solaire 400 watts.",
+            "asr_transcript": "Je veux le panneau solaire 400 watts.",
+            "frame": "TURN_COMPLETED",
+            "agent": "Pour le panneau solaire 400 watts, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+            "detected_language": "fr-FR",
+            "audio_bytes": 474844,
+            "turn_ms": 7433.2
+          },
+          {
+            "customer": "Je le prends, deux unités.",
+            "asr_transcript": "Je le prends deux unités.",
+            "frame": "TURN_COMPLETED",
+            "agent": "Je peux préparer un devis officiel pour 2 unité(s) de Panneau Solaire 400W au montant total TTC de 4320.00 MAD. Souhaitez-vous confirmer la création de ce devis ?",
+            "detected_language": "fr-FR",
+            "audio_bytes": 332924,
+            "turn_ms": 5423.4
+          }
+        ],
+        "end_status": 200,
+        "recovery_sweep": null
+      },
+      "persisted": {
+        "session": {
+          "id": "voice_502b95937c974aaa",
+          "channel": "WEBSOCKET",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "CLOSING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.9
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "COMPLETED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:voice_502b95937c974aaa",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ]
+}

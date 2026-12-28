@@ -80,9 +80,9 @@ class ClaimVerifier:
         re.IGNORECASE
     )
 
-    # Payment assertions: e.g. "votre commande est payée", "paiement validé", "payment confirmed"
+    # Payment assertions: e.g. "votre commande est payée", "commande SO-778 est payée", "order SO-999 is paid"
     PAID_ASSERTION_PATTERN = re.compile(
-        r'\b(?:commande|order)\s*(?:est|a été|has been)?\s*(?:payée?|validée?|confirmée?|paid|confirmed)\b',
+        r'\b(?:commande|order)\s+(?:n°\s*)?(?:#?[A-Za-z0-9_-]{2,24}\s+)?(?:est|a été|is|has been)?\s*(?:payée?|validée?|confirmée?|paid|confirmed)\b',
         re.IGNORECASE
     )
 
@@ -188,12 +188,52 @@ class OutputGuard:
     """
     AI_DISCLOSURE_NOTICE = "\n\n🤖 [Assistant IA Commercial — Sales AI Management]"
 
+    # Never an empty or meaningless fallback (SSI defect 4): with verified figures the customer gets
+    # them; without any, the agent explains it will not guess and offers a concrete next step.
+    _FALLBACK_WITH_FACTS = {
+        "fr": "Voici les informations officielles vérifiées : {facts}. Pour toute remise ou condition spécifique, un devis officiel doit être émis par notre équipe commerciale.",
+        "en": "Here is the verified official information: {facts}. Any discount or special terms must come from an official quote issued by our sales team.",
+        "ar": "إليك المعلومات الرسمية المؤكدة: {facts}. أي تخفيض أو شروط خاصة يجب أن تصدر في عرض سعر رسمي من فريقنا التجاري.",
+        "ary": "ها المعلومات الرسمية المأكدة: {facts}. أي تخفيض ولا شروط خاصة خاصهم يجيو فدوفي رسمي من الفريق التجاري ديالنا.",
+        "aryl": "Ha lma3loumat rasmiya: {facts}. Ay takhfid wla chorout khassa khasshom yjiw f devis rasmi mn l'équipe commerciale.",
+    }
+    _FALLBACK_NO_FACTS = {
+        "fr": "Je préfère ne pas vous donner une information que je n'ai pas pu vérifier. Je peux consulter le tarif officiel d'un produit précis ou vous mettre en relation avec un conseiller. Quel produit vous intéresse ?",
+        "en": "I'd rather not give you information I couldn't verify. I can look up the official price of a specific product or connect you with an advisor. Which product are you interested in?",
+        "ar": "أفضل ألا أعطيك معلومة لم أتمكن من التحقق منها. يمكنني البحث عن السعر الرسمي لمنتج محدد أو توصيلك بمستشار. أي منتج يهمك؟",
+        "ary": "ما بغيتش نعطيك معلومة ما تأكدتش منها. نقدر نشوف ليك الثمن الرسمي ديال شي منتوج ولا نوصلك بمستشار. أشمن منتوج كيهمك؟",
+        "aryl": "Ma bghitch n3tik ma3louma ma t2akkedtch mnha. N9der nchouf lik taman rasmi dyal chi produit wla nwslek b moustachar. Achmen produit kayhemmek?",
+    }
+
+    @staticmethod
+    def _lang_key(language: str) -> str:
+        lg = (language or "fr").lower()
+        if lg.startswith("en"):
+            return "en"
+        if lg == "ary-latn":
+            return "aryl"
+        if lg.startswith("ary"):
+            return "ary"
+        if lg.startswith("ar"):
+            return "ar"
+        return "fr"
+
+    @classmethod
+    def grounded_fallback(cls, evidence: Optional["EvidenceEnvelope"], language: str = "fr-FR") -> str:
+        lg = cls._lang_key(language)
+        prices = (evidence.verified_prices if evidence else {}) or {}
+        if prices:
+            facts = ", ".join(f"{k}: {v} {evidence.verified_currency}" for k, v in prices.items())
+            return cls._FALLBACK_WITH_FACTS[lg].format(facts=facts)
+        return cls._FALLBACK_NO_FACTS[lg]
+
     @classmethod
     def inspect_and_guard(
         cls,
         text: str,
         evidence: Optional[EvidenceEnvelope] = None,
-        include_disclosure: bool = True
+        include_disclosure: bool = True,
+        language: str = "fr-FR",
     ) -> OutputGuardResult:
         """
         Executes full guard pipeline:
@@ -216,11 +256,7 @@ class OutputGuard:
             logger.warning(f"OutputGuard detected {len(violations)} commercial claim violations: {violations}")
             is_safe = False
             # Fallback message referencing grounded facts
-            grounded_prices = ", ".join(f"{k}: {v} {evidence.verified_currency}" for k, v in evidence.verified_prices.items()) if evidence else "aucune donnée commerciale vérifiée disponible"
-            sanitized_text = (
-                f"Voici les informations officielles vérifiées : {grounded_prices}. "
-                "Pour toute remise ou condition spécifique, un devis officiel doit être émis par notre équipe commerciale."
-            )
+            sanitized_text = cls.grounded_fallback(evidence, language)
         else:
             is_safe = True
 

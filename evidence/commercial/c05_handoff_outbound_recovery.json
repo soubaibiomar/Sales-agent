@@ -1,0 +1,38 @@
+{
+  "task01_human_handoff": {
+    "ami_redirect": {
+      "transferred": true,
+      "raw_response": "Response: Success\r\nMessage: Redirect successful",
+      "channel": "PJSIP/1001-00000004",
+      "human_exten": "2000"
+    },
+    "ai_audiosocket_stopped": true,
+    "human_1002_uas": {
+      "register_status": 200,
+      "answered_200_ok": true,
+      "received_ack": true,
+      "rx_packets": 115,
+      "rx_audio_seconds": 2.3
+    },
+    "caller_1001_received_human_rtp": {
+      "rx_packets": 235,
+      "audio_seconds": 4.7,
+      "transcript": "Bonjour, je suis votre conseiller humain et je prends le relais.",
+      "sip_bye_status": 0
+    }
+  },
+  "task02_outbound_ai_conversation": {
+    "ami_originate_accepted": true,
+    "recipient_1002_uas": {
+      "register_status": 200,
+      "error": "TimeoutError: timed out"
+    }
+  },
+  "task03_asterisk_restart_recovery": {
+    "asterisk_recovered": true,
+    "recovery_ms": 5503.1,
+    "post_recovery_call_rx_packets": 474,
+    "post_recovery_call_transcript": "Voici les produits disponibles dans notre catalogue, panneaux solaires 400W 1800RAM. Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
+    "post_recovery_bye_status": 200
+  }
+}

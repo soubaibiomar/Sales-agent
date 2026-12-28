@@ -1,5 +1,7 @@
 # PRODUCTION RUNBOOK: DEPLOYMENT & OPERATIONS GUIDE
 
+> **Superseded for operations (2026-11-30, ADR-013):** Selia is deployed and operated locally. The current, executed procedure is in docs/LOCAL_PRODUCTION.md and docs/LOCAL_CICD.md. This document is kept as the original design reference.
+
 **Architecture Model**: Unified Multi-Tenant Enterprise SaaS  
 **Infrastructure Stack**: Docker Compose / Kubernetes, PostgreSQL 16, Redis 7, MinIO S3, Ollama  
 **Target Hardware Envelope**: Intel Core i7-13620H, RTX 4060 Laptop (8GB VRAM), 16GB DDR5 RAM  
@@ -42,15 +44,15 @@ maintenance_work_mem = 512MB
 row_security = on
 ```
 
-Application SQLAlchemy connection pool parameters (`src/backend/core/database.py`):
-```python
-engine_kwargs = {
-    "pool_size": 20,
-    "max_overflow": 10,
-    "pool_pre_ping": True,
-    "pool_recycle": 1800,  # 30 minutes
-}
-```
+Application connection pool (`src/backend/core/config.py`, used by `src/backend/core/database.py`):
+
+| Process | `DATABASE_POOL_SIZE` | `DATABASE_MAX_OVERFLOW` | Most connections |
+|---|---|---|---|
+| API | 10 (default) | 10 (default) | 20 |
+| Worker (`docker-compose.stack.yml`) | 2 | 3 | 5 |
+
+Together 25, the `DatabaseConnectionsHigh` alert limit. A second API process adds 20: lower these values or raise the
+alert limit first.
 
 ---
 

@@ -142,15 +142,88 @@ class ForecastingEngine:
             "beats_best_baseline": model_m["rmse"] < min(naive_m["rmse"], ma_m["rmse"]),
         }
 
+    @staticmethod
+    def _error_metrics(actual: List[float], predicted: List[float]) -> Dict[str, Optional[float]]:
+        """MAE, RMSE, sMAPE (%) and WAPE (%) over pooled out-of-sample points. sMAPE skips 0/0 pairs; WAPE is
+        undefined (None) when every actual value is zero."""
+        n = len(actual)
+        if not n:
+            return {"mae": None, "rmse": None, "smape_pct": None, "wape_pct": None, "points": 0}
+        err = [a - p for a, p in zip(actual, predicted)]
+        sm = [2 * abs(a - p) / (abs(a) + abs(p)) for a, p in zip(actual, predicted) if (abs(a) + abs(p)) > 0]
+        total = sum(abs(a) for a in actual)
+        return {
+            "mae": round(sum(abs(e) for e in err) / n, 2),
+            "rmse": round(math.sqrt(sum(e * e for e in err) / n), 2),
+            "smape_pct": round(sum(sm) / len(sm) * 100.0, 2) if sm else None,
+            "wape_pct": round(sum(abs(e) for e in err) / total * 100.0, 2) if total > 0 else None,
+            "points": n,
+        }
+
+    @classmethod
+    def walk_forward_backtest(
+        cls,
+        values: List[float],
+        horizon: int = 7,
+        folds: int = 8,
+        min_train: int = 14,
+        alpha: float = 0.35,
+        beta: float = 0.15,
+    ) -> Dict[str, Any]:
+        """
+        C12 rolling-origin (walk-forward) backtest. For each origin the model is fitted ONLY on the days before the
+        origin and forecasts the next `horizon` days; origins step back by `horizon` from the end of the series.
+        Baselines fitted on the same window: naive persistence (last observed day) and seasonal naive (same weekday
+        one week earlier). Metrics are pooled over all out-of-sample points; nothing is evaluated in-sample.
+        """
+        n = len(values)
+        origins = [n - horizon * k for k in range(1, folds + 1) if n - horizon * k >= min_train]
+        origins.sort()
+        if not origins:
+            return {"status": "INSUFFICIENT_HISTORY", "series_days": n, "required_days": min_train + horizon}
+        actual, model_p, naive_p, seasonal_p, fold_rows = [], [], [], [], []
+        for o in origins:
+            train, test = values[:o], values[o:o + horizon]
+            _, fc, _, _ = cls.holt_linear_exponential_smoothing(train, alpha=alpha, beta=beta, periods_ahead=len(test))
+            naive = [train[-1]] * len(test)
+            seasonal = [train[-7 + (h % 7)] if len(train) >= 7 else train[-1] for h in range(len(test))]
+            actual += test
+            model_p += list(fc)
+            naive_p += naive
+            seasonal_p += seasonal
+            fold_rows.append({"origin_index": o, "train_days": len(train), "test_days": len(test)})
+        model_m = cls._error_metrics(actual, model_p)
+        naive_m = cls._error_metrics(actual, naive_p)
+        seasonal_m = cls._error_metrics(actual, seasonal_p)
+        best = min((m["wape_pct"] for m in (naive_m, seasonal_m) if m["wape_pct"] is not None), default=None)
+        beats = model_m["wape_pct"] is not None and best is not None and model_m["wape_pct"] < best
+        return {
+            "status": "OK",
+            "method": f"walk-forward, {len(origins)} origin(s), horizon {horizon} d, Holt(alpha={alpha}, beta={beta})",
+            "series_days": n,
+            "folds": fold_rows,
+            "model_metrics": model_m,
+            "naive_persistence_metrics": naive_m,
+            "seasonal_naive_7_metrics": seasonal_m,
+            "beats_best_baseline_wape": bool(beats),
+        }
+
     @classmethod
     def generate_advisory_revenue_forecast(
         cls,
         historical_daily_revenue: List[Dict[str, Any]],
         periods_ahead: int = 14,
-        currency: str = "MAD"
+        currency: str = "MAD",
+        as_of: Optional[date] = None,
     ) -> Dict[str, Any]:
         """
         Produces a complete advisory revenue forecast with backtest metrics and 80% confidence bands.
+
+        `as_of` anchors the horizon to the caller's current date: exactly `periods_ahead` points dated
+        strictly after `as_of` are emitted. Steps between the last observation and `as_of` are still
+        modelled (the uncertainty keeps widening) but never returned, because a prediction for a day that
+        has already happened is not a forecast. Without `as_of` the horizon starts the day after the last
+        observation (previous behaviour, kept for callers that pass a complete series).
         """
         if not historical_daily_revenue:
             # Fallback for empty history
@@ -178,14 +251,21 @@ class ForecastingEngine:
         # Out-of-sample accuracy against naive baselines (F-31).
         holdout = cls.holdout_backtest(values, alpha=0.35, beta=0.15)
 
-        # Construct future dates starting from tomorrow
         last_date = date.fromisoformat(str(dates[-1])) if dates[-1] else date.today()
+        gap = max(0, (as_of - last_date).days) if as_of is not None else 0
+        if gap:
+            # refit for the longer horizon; only the steps after as_of are emitted below
+            _, point_forecasts, _, _ = cls.holt_linear_exponential_smoothing(
+                values, alpha=0.35, beta=0.15, periods_ahead=periods_ahead + gap
+            )
         forecast_points = []
 
         # 80% Confidence Interval z-score is ~1.28
         z_80 = 1.28
 
         for h, point in enumerate(point_forecasts, start=1):
+            if h <= gap:
+                continue  # dated on or before as_of: not a forecast
             f_date = last_date + timedelta(days=h)
             # Standard error widens with horizon: std * sqrt(1 + (h-1)*alpha)
             h_std = residual_std * math.sqrt(1.0 + (h - 1) * 0.35)
@@ -208,7 +288,18 @@ class ForecastingEngine:
             "disclaimer": "Advisory forecast only. Not an authoritative commercial or inventory state.",
             "model_name": "Holt-Linear-Trend-v1.0",
             "currency": currency,
-            "sample_size_days": len(values),
+            # days with recorded sales (what the UI reports as history); the fitted window may be longer
+            # when the caller zero-fills days without sales
+            "sample_size_days": sum(1 for v in values if v > 0),
+            "observation_window_days": len(values),
+            "observation_window": {"start": str(dates[0]), "end": str(last_date)},
+            "forecast_anchor": {
+                "as_of": str(as_of) if as_of is not None else None,
+                "last_observation_date": str(last_date),
+                "days_between_last_observation_and_as_of": gap,
+                "horizon_start": forecast_points[0]["date"] if forecast_points else None,
+                "horizon_end": forecast_points[-1]["date"] if forecast_points else None,
+            },
             "in_sample_fit_metrics": backtest,
             "backtest_metrics": backtest,  # kept for API compatibility; this is in-sample fit
             "baseline_ma_metrics": baseline_backtest,

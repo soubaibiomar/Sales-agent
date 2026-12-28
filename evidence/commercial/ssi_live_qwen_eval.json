@@ -1,0 +1,306 @@
+{
+ "gpu_before": "7611 MiB, 8188 MiB",
+ "conversations": {
+  "b2c_discovery_then_need": [
+   {
+    "customer": "Bonjour.",
+    "agent": "Salut ! Comment puis-je vous aider aujourd'hui ?\n\n🤖 [Assistant IA Commercial — Sales AI Management]",
+    "action": "DEFERRED_WITH_QUESTION",
+    "technique": "oars",
+    "stage": "DISCOVERY",
+    "llm_used": true,
+    "tools": [],
+    "temperature": "UNQUALIFIED",
+    "score": null,
+    "coverage": 0.0,
+    "turn_total_ms": 23886.4,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 2.36,
+     "state_load": 1.84,
+     "track_and_select": 0.3,
+     "qualification": 0.06,
+     "state_save": 1.37,
+     "deterministic_response": 0.0,
+     "core_ms": 23880.38
+    }
+   },
+   {
+    "customer": "Quels sont vos délais de livraison en général ?",
+    "agent": "En tant que Spécialiste du Produit et du Catalogue B2B, je ne peux pas vous fournir les délais de livraison standards car ces informations dépendent souvent des conditions spécifiques à chaque commande (comme le type d'expédition choisi ou la localisation).\n\nCependant, si vous avez un **numéro de commande** spécifique en main, je pourrais vérifier son statut et ses détails logistiques exacts via n",
+    "action": "DEFER",
+    "technique": "oars",
+    "stage": "DISCOVERY",
+    "llm_used": true,
+    "tools": [],
+    "temperature": "UNQUALIFIED",
+    "score": null,
+    "coverage": 0.0,
+    "turn_total_ms": 20690.6,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 1.07,
+     "state_load": 0.6,
+     "track_and_select": 0.6,
+     "qualification": 0.05,
+     "state_save": 0.69,
+     "deterministic_response": 0.0,
+     "core_ms": 20687.54
+    }
+   },
+   {
+    "customer": "Je cherche un panneau solaire pour ma maison.",
+    "agent": "Pour un panneau solaire pour ma maison, je vous propose Panneau Solaire 300W à 1400.00 MAD. Il existe aussi Panneau Solaire 400W à 1800.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+    "action": "RECOMMEND",
+    "technique": "aida",
+    "stage": "PRESENTATION",
+    "llm_used": false,
+    "tools": [
+     "list_catalog_products"
+    ],
+    "temperature": "UNQUALIFIED",
+    "score": 81.4,
+    "coverage": 0.35,
+    "turn_total_ms": 3.2,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 1.28,
+     "state_load": 0.84,
+     "track_and_select": 0.22,
+     "qualification": 0.08,
+     "state_save": 0.63,
+     "deterministic_response": 0.07,
+     "core_ms": 0.0
+    }
+   }
+  ],
+  "b2c_objection_then_close": [
+   {
+    "customer": "Je cherche un panneau solaire 400W.",
+    "agent": "Pour un panneau solaire 400w, je vous propose Panneau Solaire 400W à 1800.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+    "action": "RECOMMEND",
+    "technique": "aida",
+    "stage": "PRESENTATION",
+    "llm_used": false,
+    "tools": [
+     "list_catalog_products"
+    ],
+    "temperature": "UNQUALIFIED",
+    "score": 80.0,
+    "coverage": 0.25,
+    "turn_total_ms": 2.4,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.81,
+     "state_load": 0.67,
+     "track_and_select": 0.15,
+     "qualification": 0.03,
+     "state_save": 0.63,
+     "deterministic_response": 0.04,
+     "core_ms": 0.0
+    }
+   },
+   {
+    "customer": "C'est trop cher.",
+    "agent": "Merci de me le dire franchement. Nous avons aussi Panneau Solaire 300W à 1400.00 MAD. Voulez-vous que je vous en dise plus, ou que je prépare un devis ?",
+    "action": "PRICE_OBJECTION",
+    "technique": "laer",
+    "stage": "OBJECTION_HANDLING",
+    "llm_used": false,
+    "tools": [
+     "list_catalog_products"
+    ],
+    "temperature": "WARM",
+    "score": 60.0,
+    "coverage": 0.55,
+    "turn_total_ms": 2.1,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.64,
+     "state_load": 0.56,
+     "track_and_select": 0.09,
+     "qualification": 0.04,
+     "state_save": 0.65,
+     "deterministic_response": 0.05,
+     "core_ms": 0.0
+    }
+   },
+   {
+    "customer": "D'accord, je le prends, 2 unités.",
+    "agent": "Je peux préparer un devis officiel pour 2 unité(s) de Panneau Solaire 400W au montant total TTC de 4320.00 MAD. Souhaitez-vous confirmer la création de ce devis ?",
+    "action": "CLOSE",
+    "technique": "closing",
+    "stage": "CLOSING",
+    "llm_used": false,
+    "tools": [
+     "calculate_quote_pricing"
+    ],
+    "temperature": "HOT",
+    "score": 85.4,
+    "coverage": 0.65,
+    "turn_total_ms": 6.6,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.84,
+     "state_load": 1.56,
+     "track_and_select": 0.16,
+     "qualification": 0.05,
+     "state_save": 0.59,
+     "deterministic_response": 3.4,
+     "core_ms": 0.0
+    }
+   },
+   {
+    "customer": "Oui, je confirme.",
+    "agent": "Parfait, votre devis officiel QT-202612-E1C86B a été créé pour 2 unité(s) de Panneau Solaire 400W, pour un montant total TTC de 4320.00 MAD.",
+    "action": "DEFER",
+    "technique": "closing",
+    "stage": "CLOSING",
+    "llm_used": false,
+    "tools": [
+     "create_voice_quote"
+    ],
+    "temperature": "HOT",
+    "score": 87.7,
+    "coverage": 0.65,
+    "turn_total_ms": 15.1,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.69,
+     "state_load": 0.58,
+     "track_and_select": 0.09,
+     "qualification": 0.06,
+     "state_save": 0.63,
+     "deterministic_response": 0.0,
+     "core_ms": 13.01
+    }
+   }
+  ],
+  "b2b_process": [
+   {
+    "customer": "Notre société cherche des onduleurs pour nos bureaux.",
+    "agent": "Voici les produits disponibles dans notre catalogue : Onduleur Hybride 5kW (6500.00 MAD), Panneau Solaire 300W (1400.00 MAD), Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?",
+    "action": "DEFERRED_WITH_QUESTION",
+    "technique": "spin",
+    "stage": "PRESENTATION",
+    "llm_used": false,
+    "tools": [
+     "list_catalog_products"
+    ],
+    "temperature": "UNQUALIFIED",
+    "score": 60.0,
+    "coverage": 0.05,
+    "turn_total_ms": 3.0,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.85,
+     "state_load": 0.5,
+     "track_and_select": 0.2,
+     "qualification": 0.03,
+     "state_save": 0.53,
+     "deterministic_response": 0.0,
+     "core_ms": 0.81
+    }
+   },
+   {
+    "customer": "Comment fonctionne votre service après-vente ?",
+    "agent": "Je suis le spécialiste du catalogue et des produits pour notre plateforme B2B. Je peux vous aider à rechercher nos produits, vérifier les stocks en temps réel ou consulter vos commandes si vous avez un numéro de commande spécifique (par exemple SO-778).\n\nPour l'instant, je ne dispose pas d'informations sur le fonctionnement détaillé du service après-vente dans mes outils actuels. Pour obtenir ces ",
+    "action": "DEFERRED_WITH_QUESTION",
+    "technique": "spin",
+    "stage": "PRESENTATION",
+    "llm_used": true,
+    "tools": [],
+    "temperature": "UNQUALIFIED",
+    "score": 60.0,
+    "coverage": 0.05,
+    "turn_total_ms": 21075.8,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.69,
+     "state_load": 0.63,
+     "track_and_select": 0.16,
+     "qualification": 0.05,
+     "state_save": 0.59,
+     "deterministic_response": 0.0,
+     "core_ms": 21073.67
+    }
+   },
+   {
+    "customer": "Je dois voir avec mon directeur, ça passe par le service achats.",
+    "agent": "Je vois. C'est tout à fait normal. Voulez-vous que je prépare un devis officiel que vous pourrez partager pour la décision ?",
+    "action": "OTHER_OBJECTION",
+    "technique": "oars",
+    "stage": "OBJECTION_HANDLING",
+    "llm_used": false,
+    "tools": [],
+    "temperature": "UNQUALIFIED",
+    "score": 56.7,
+    "coverage": 0.3,
+    "turn_total_ms": 2.3,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.82,
+     "state_load": 0.69,
+     "track_and_select": 0.21,
+     "qualification": 0.04,
+     "state_save": 0.48,
+     "deterministic_response": 0.04,
+     "core_ms": 0.0
+    }
+   }
+  ],
+  "darija_refusal": [
+   {
+    "customer": "سلام، بغيت نعرف على الطاقة الشمسية",
+    "agent": "Voici les informations officielles vérifiées : . Pour toute remise ou condition spécifique, un devis officiel doit être émis par notre équipe commerciale.\n\n🤖 [Assistant IA Commercial — Sales AI Management]",
+    "action": "RECOMMEND",
+    "technique": "aida",
+    "stage": "DISCOVERY",
+    "llm_used": false,
+    "tools": [
+     null
+    ],
+    "temperature": "UNQUALIFIED",
+    "score": 80.0,
+    "coverage": 0.2,
+    "turn_total_ms": 33647.5,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.77,
+     "state_load": 0.65,
+     "track_and_select": 0.2,
+     "qualification": 0.05,
+     "state_save": 0.56,
+     "deterministic_response": 0.09,
+     "core_ms": 33644.9
+    }
+   },
+   {
+    "customer": "ما بغيتش، شكراً",
+    "agent": "فاهمك مزيان، شكراً على الوقت ديالك. إلى تبدلات الحاجة ديالك راحنا هنا. نهارك مبروك.",
+    "action": "TERMINATE_REJECTION",
+    "technique": "none",
+    "stage": "ENDED",
+    "llm_used": false,
+    "tools": [],
+    "temperature": "DISQUALIFIED",
+    "score": 71.7,
+    "coverage": 0.3,
+    "turn_total_ms": 2.0,
+    "ssi_overhead_ms": {
+     "catalog_snapshot": 0.74,
+     "state_load": 0.47,
+     "track_and_select": 0.1,
+     "qualification": 0.03,
+     "state_save": 0.56,
+     "deterministic_response": 0.02,
+     "core_ms": 0.0
+    }
+   }
+  ]
+ },
+ "gpu_after": "5607 MiB, 8188 MiB",
+ "ssi_layer_microbenchmark_ms": {
+  "n": 1600,
+  "p50": 0.164,
+  "p95": 0.218,
+  "p99": 0.272,
+  "max": 0.444,
+  "scope": "tracker.update + strategy.select + qualification (CPU, no DB/LLM)"
+ },
+ "notes": [
+  "Live qwen3.5:4b via local Ollama under host contention (other projects' containers hold VRAM; see gpu_before).",
+  "turn_total_ms includes LLM time on DEFER turns; not telephone end-to-end latency.",
+  "Synthetic catalogue and customers; no conversion claims."
+ ],
+ "generated_at_utc": "2026-12-16T10:38:55Z"
+}

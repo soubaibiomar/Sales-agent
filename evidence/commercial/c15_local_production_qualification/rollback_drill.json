@@ -1,0 +1,197 @@
+{
+ "drill": "C15 local production rollback",
+ "result": "PASS",
+ "time_utc": "2026-12-22T16:55:39+00:00",
+ "v1": {
+  "tag": "selia/sales-ai-platform:5ec63dd",
+  "id": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de"
+ },
+ "v2": {
+  "tag": "selia/sales-ai-platform:73c5143",
+  "id": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961",
+  "pipeline_run": "20261222T163745Z-73c5143"
+ },
+ "same_database_throughout": true,
+ "steps": [
+  {
+   "step": "install v1",
+   "command": "scripts/local/rollback.ps1 -To selia/sales-ai-platform:5ec63dd -Yes",
+   "exit_code": 0,
+   "total_seconds": 34.1,
+   "service_unavailable_seconds": null,
+   "smoke_checks_ok": 20,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+   "image_matches": true,
+   "state": {
+    "/health": {
+     "status": 200,
+     "body": "{\"status\":\"ALIVE\"}"
+    },
+    "/ready": {
+     "status": 200,
+     "body": "{\"status\":\"READY\",\"checked_at\":\"2026-12-22T16:54:14.890685+00:00\",\"dependencies\":{\"database\":{\"status\":\"UP\",\"latency_ms\":8.6,\"rls_enforced\":true,\"required\":true},\"redis\":{\"status\":\"UP\",\"latency_ms\":7.1,\"rate_limit_policy\":\"fail_closed\",\"required\":true},\"ollama\":{\"status\":\"UP\",\"latency_ms\":12.9,\"requ"
+    },
+    "containers": {
+     "selia-prod-api": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+     "selia-prod-worker": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de"
+    },
+    "revision_label": "5ec63dd0fe0794c808a45efd75d159ce1b73516e",
+    "filelock_in_container": "4.2.1",
+    "database_system_identifier": "7722163387435143202",
+    "migrations_applied": "29"
+   },
+   "log_tail": [
+    " Container selia-prod-postgres Waiting ",
+    " Container selia-prod-redis Waiting ",
+    " Container selia-prod-minio Waiting ",
+    " Container selia-prod-worker Waiting ",
+    " Container selia-prod-proxy Waiting ",
+    " Container selia-prod-prometheus Waiting ",
+    " Container selia-prod-migrate Exited ",
+    " Container selia-prod-prometheus Healthy ",
+    " Container selia-prod-postgres Healthy ",
+    " Container selia-prod-proxy Healthy ",
+    " Container selia-prod-worker Healthy ",
+    " Container selia-prod-redis Healthy ",
+    " Container selia-prod-minio Healthy ",
+    " Container selia-prod-api Healthy"
+   ]
+  },
+  {
+   "step": "deploy v2 (accepted run)",
+   "command": "scripts/local/deploy.ps1 -Run 20261222T163745Z-73c5143 -Yes",
+   "exit_code": 0,
+   "total_seconds": 23.1,
+   "service_unavailable_seconds": 5.1,
+   "smoke_checks_ok": 20,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961",
+   "image_matches": true,
+   "state": {
+    "/health": {
+     "status": 200,
+     "body": "{\"status\":\"ALIVE\"}"
+    },
+    "/ready": {
+     "status": 200,
+     "body": "{\"status\":\"READY\",\"checked_at\":\"2026-12-22T16:54:40.781832+00:00\",\"dependencies\":{\"database\":{\"status\":\"UP\",\"latency_ms\":10.2,\"rls_enforced\":true,\"required\":true},\"redis\":{\"status\":\"UP\",\"latency_ms\":7.5,\"rate_limit_policy\":\"fail_closed\",\"required\":true},\"ollama\":{\"status\":\"UP\",\"latency_ms\":12.1,\"req"
+    },
+    "containers": {
+     "selia-prod-api": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961",
+     "selia-prod-worker": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961"
+    },
+    "revision_label": "73c5143a03fa6438ddbbb84e7790a10bb5dd23ae",
+    "filelock_in_container": "4.3.3",
+    "database_system_identifier": "7722163387435143202",
+    "migrations_applied": "29"
+   },
+   "log_tail": [
+    " Container selia-prod-api Waiting ",
+    " Container selia-prod-worker Waiting ",
+    " Container selia-prod-proxy Waiting ",
+    " Container selia-prod-prometheus Waiting ",
+    " Container selia-prod-migrate Waiting ",
+    " Container selia-prod-postgres Waiting ",
+    " Container selia-prod-migrate Exited ",
+    " Container selia-prod-prometheus Healthy ",
+    " Container selia-prod-worker Healthy ",
+    " Container selia-prod-minio Healthy ",
+    " Container selia-prod-proxy Healthy ",
+    " Container selia-prod-redis Healthy ",
+    " Container selia-prod-postgres Healthy ",
+    " Container selia-prod-api Healthy"
+   ]
+  },
+  {
+   "step": "ROLLBACK v2 -> v1",
+   "command": "scripts/local/rollback.ps1 -Yes",
+   "exit_code": 0,
+   "total_seconds": 31.9,
+   "service_unavailable_seconds": 19.4,
+   "smoke_checks_ok": 20,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+   "image_matches": true,
+   "state": {
+    "/health": {
+     "status": 200,
+     "body": "{\"status\":\"ALIVE\"}"
+    },
+    "/ready": {
+     "status": 200,
+     "body": "{\"status\":\"READY\",\"checked_at\":\"2026-12-22T16:55:15.325520+00:00\",\"dependencies\":{\"database\":{\"status\":\"UP\",\"latency_ms\":10.3,\"rls_enforced\":true,\"required\":true},\"redis\":{\"status\":\"UP\",\"latency_ms\":7.3,\"rate_limit_policy\":\"fail_closed\",\"required\":true},\"ollama\":{\"status\":\"UP\",\"latency_ms\":10.4,\"req"
+    },
+    "containers": {
+     "selia-prod-api": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de",
+     "selia-prod-worker": "sha256:9e97fd32745348545de23211eb76b0c5ec68d60e090a8274b1ab3290834134de"
+    },
+    "revision_label": "5ec63dd0fe0794c808a45efd75d159ce1b73516e",
+    "filelock_in_container": "4.2.1",
+    "database_system_identifier": "7722163387435143202",
+    "migrations_applied": "29"
+   },
+   "log_tail": [
+    " Container selia-prod-prometheus Waiting ",
+    " Container selia-prod-migrate Waiting ",
+    " Container selia-prod-api Waiting ",
+    " Container selia-prod-worker Waiting ",
+    " Container selia-prod-proxy Waiting ",
+    " Container selia-prod-redis Waiting ",
+    " Container selia-prod-migrate Exited ",
+    " Container selia-prod-minio Healthy ",
+    " Container selia-prod-worker Healthy ",
+    " Container selia-prod-prometheus Healthy ",
+    " Container selia-prod-redis Healthy ",
+    " Container selia-prod-postgres Healthy ",
+    " Container selia-prod-proxy Healthy ",
+    " Container selia-prod-api Healthy"
+   ]
+  },
+  {
+   "step": "roll forward v1 -> v2",
+   "command": "scripts/local/rollback.ps1 -To selia/sales-ai-platform:73c5143 -Yes",
+   "exit_code": 0,
+   "total_seconds": 20.6,
+   "service_unavailable_seconds": 4.4,
+   "smoke_checks_ok": 20,
+   "smoke_checks_bad": [],
+   "expected_image": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961",
+   "image_matches": true,
+   "state": {
+    "/health": {
+     "status": 200,
+     "body": "{\"status\":\"ALIVE\"}"
+    },
+    "/ready": {
+     "status": 200,
+     "body": "{\"status\":\"READY\",\"checked_at\":\"2026-12-22T16:55:38.584075+00:00\",\"dependencies\":{\"database\":{\"status\":\"UP\",\"latency_ms\":9.6,\"rls_enforced\":true,\"required\":true},\"redis\":{\"status\":\"UP\",\"latency_ms\":7.6,\"rate_limit_policy\":\"fail_closed\",\"required\":true},\"ollama\":{\"status\":\"UP\",\"latency_ms\":11.2,\"requ"
+    },
+    "containers": {
+     "selia-prod-api": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961",
+     "selia-prod-worker": "sha256:162a4180030a67c6c37b2df51a9eea7f0fee365dc3b2fce98f1b1f528e0b2961"
+    },
+    "revision_label": "73c5143a03fa6438ddbbb84e7790a10bb5dd23ae",
+    "filelock_in_container": "4.3.3",
+    "database_system_identifier": "7722163387435143202",
+    "migrations_applied": "29"
+   },
+   "log_tail": [
+    " Container selia-prod-api Waiting ",
+    " Container selia-prod-worker Waiting ",
+    " Container selia-prod-proxy Waiting ",
+    " Container selia-prod-prometheus Waiting ",
+    " Container selia-prod-postgres Waiting ",
+    " Container selia-prod-redis Waiting ",
+    " Container selia-prod-migrate Exited ",
+    " Container selia-prod-worker Healthy ",
+    " Container selia-prod-minio Healthy ",
+    " Container selia-prod-postgres Healthy ",
+    " Container selia-prod-redis Healthy ",
+    " Container selia-prod-prometheus Healthy ",
+    " Container selia-prod-proxy Healthy ",
+    " Container selia-prod-api Healthy"
+   ]
+  }
+ ]
+}

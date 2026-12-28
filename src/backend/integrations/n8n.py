@@ -8,6 +8,7 @@ Enforces:
 3. Cryptographic HMAC-SHA256 webhook dispatch with timestamp replay defense and idempotency.
 """
 import hmac
+import re
 import time
 import json
 import hashlib
@@ -116,36 +117,93 @@ class N8NIntegrationGateway:
         )
         return valid
 
+    # Outbound events must be immutable facts ("order.paid"), never commands ("orders:mark_paid").
+    _EVENT_TYPE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+
+    @classmethod
+    def assert_event_dispatchable(cls, event_type: str, payload: Dict[str, Any]) -> None:
+        """
+        Runs before any byte leaves Selia: a dispatch that names a prohibited commercial action
+        (inventory, price, refund, approval, payment) as its type or as a requested action is
+        refused with N8NSecurityViolationError, and only fact-shaped event types are accepted.
+        """
+        requested = str(payload.get("requested_action") or payload.get("action") or "")
+        for candidate in (event_type, requested):
+            if candidate in cls.PROHIBITED_ACTIONS:
+                raise N8NSecurityViolationError(candidate)
+        if not cls._EVENT_TYPE.match(event_type or ""):
+            raise N8NSecurityViolationError(event_type or "<empty>")
+
     @classmethod
     async def dispatch_event_to_n8n(
         cls,
-        webhook_url: str,
+        webhook_url: Optional[str],
         secret_key: str,
         event_type: str,
         payload: Dict[str, Any],
-        idempotency_key: str
+        idempotency_key: str,
+        *,
+        cfg: Any = None,
+        transport: Any = None,
+        sleep: Any = None,
     ) -> Dict[str, Any]:
         """
-        Dispatches an immutable domain event to an external n8n peripheral webhook.
-        Attaches HMAC headers, timestamp, and idempotency key.
+        Dispatches an immutable domain event to the configured n8n webhook over HTTP (C13).
+        Order of checks: denylist (no request is made for a prohibited action) -> channel mode
+        -> destination policy (only the configured URL; SSRF policy) -> signed POST with timeout,
+        bounded retries, circuit breaker and idempotency key. Returns a receipt; the payload and
+        the signature are not echoed back.
         """
+        from src.backend.core.config import settings as _settings
+        from src.backend.integrations.providers.base import (
+            HttpPolicy, ProviderError, ProviderMode, validate_provider_endpoint,
+        )
+        cfg = cfg or _settings
+        cls.assert_event_dispatchable(event_type, payload)
+        mode = cfg.n8n_provider_mode
+        if mode == ProviderMode.DISABLED:
+            raise ProviderError("n8n: dispatch disabled")
+        configured = (cfg.n8n_webhook_url or "").strip()
+        if not configured:
+            raise ProviderError("n8n: webhook url not configured")
+        if webhook_url and webhook_url.strip() != configured:
+            # The destination is server configuration, never caller input (SSRF).
+            raise ProviderError("n8n: destination differs from the configured webhook", terminal=True)
         timestamp = int(time.time())
-        payload_bytes = json.dumps(payload, default=str).encode("utf-8")
+        payload_bytes = json.dumps(payload, default=str, sort_keys=True).encode("utf-8")
         signature = cls.sign_payload(secret_key, payload_bytes, timestamp)
-
+        if mode == ProviderMode.SIMULATOR:
+            return {"dispatched": False, "simulated": True, "event_type": event_type,
+                    "idempotency_key": idempotency_key}
+        validate_provider_endpoint(configured, mode, development=cfg.is_development)
         headers = {
             "Content-Type": "application/json",
             "X-Sales-AI-Event": event_type,
             "X-Sales-AI-Timestamp": str(timestamp),
             "X-Sales-AI-Signature": signature,
-            "X-Idempotency-Key": idempotency_key
         }
+        api_key = cfg.n8n_api_key.get_secret_value() if hasattr(cfg.n8n_api_key, "get_secret_value") else ""
+        if api_key:
+            headers["X-N8N-API-KEY"] = api_key
+        client = cls._client(cfg, transport, sleep)
+        resp, attempts, latency = await client.request(
+            "POST", configured, content=payload_bytes, headers=headers, idempotency_key=idempotency_key)
+        logger.info(f"[n8n DISPATCH] event={event_type} status={resp.status_code} attempts={attempts}")
+        return {"dispatched": True, "event_type": event_type, "idempotency_key": idempotency_key,
+                "status_code": resp.status_code, "attempts": attempts, "latency_ms": round(latency, 2)}
 
-        logger.info(f"[n8n DISPATCH] Event: {event_type} -> {webhook_url} (Key: {idempotency_key})")
-        return {
-            "dispatched": True,
-            "event_type": event_type,
-            "webhook_url": webhook_url,
-            "headers": headers,
-            "payload": payload
-        }
+    _clients: Dict[str, Any] = {}
+
+    @classmethod
+    def _client(cls, cfg: Any, transport: Any, sleep: Any):
+        from src.backend.integrations.providers.base import HttpPolicy, ResilientHttpClient
+        if transport is not None or sleep is not None:
+            kw = {"transport": transport}
+            if sleep is not None:
+                kw["sleep"] = sleep
+            return ResilientHttpClient("n8n", HttpPolicy.from_settings(cfg), **kw)
+        # One breaker per process for the configured destination.
+        client = cls._clients.get("default")
+        if client is None:
+            client = cls._clients["default"] = ResilientHttpClient("n8n", HttpPolicy.from_settings(cfg))
+        return client

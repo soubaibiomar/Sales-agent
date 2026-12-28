@@ -9,14 +9,16 @@
 
   async function load() {
     const [st, dlq] = await Promise.all([V.getJson('/api/v1/integrations/status'), V.getJson('/api/v1/integrations/outbox/dlq')]);
+    const refused = st.status === 403 && dlq.status === 403;
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
     if (st.ok) {
       const s = st.data;
       $('kpis').innerHTML = kpi('target', s.status === 'HEALTHY' ? '' : 'terra', 'État', V.pill(s.status === 'HEALTHY' ? 'Sain' : 'À surveiller', s.status === 'HEALTHY' ? 'ok' : 'warn')) +
         kpi('arrow', 'sand', 'En attente d’envoi', V.esc(s.outbox_pending_count)) +
         kpi('calendar', 'terra', 'Échecs définitifs', V.esc(s.dead_letter_queue_count)) + kpi('grid', '', 'Intégrations actives', V.esc(s.active_integrations_count));
-    } else $('kpis').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(st)) + '</p>';
+    } else $('kpis').innerHTML = V.failHtml(st);
     const tbody = $('dlqRows');
-    if (!dlq.ok) { V.rowState(tbody, 7, 'error', V.errorText(dlq)); return; }
+    if (!dlq.ok) { V.failRow(tbody, 7, dlq); return; }
     const rows = V.list(dlq.data);
     tbody.innerHTML = rows.length ? rows.map(e => '<tr><td data-label=""><code>' + V.esc(e.event_type) + '</code></td>' +
       '<td data-label="Canal">' + V.esc(e.channel_type || '—') + '</td><td data-label="Destinataire">' + V.esc(e.recipient_identifier ? '…' + String(e.recipient_identifier).slice(-6) : '—') + '</td>' +

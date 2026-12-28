@@ -1,0 +1,72 @@
+{
+  "track": "llm_single_concurrency",
+  "model": "qwen3.5:4b",
+  "started_at": "2026-12-22T14:11:36.618667+00:00",
+  "free_ram_mb_start": 1549,
+  "runs": [
+    {
+      "ttft_ms": 376.9,
+      "tokens": 87,
+      "tokens_per_s": 63.6,
+      "load_ms": 236.8,
+      "wall_ms": 1746.5
+    },
+    {
+      "ttft_ms": 348.4,
+      "tokens": 83,
+      "tokens_per_s": 63.7,
+      "load_ms": 224.1,
+      "wall_ms": 1652.4
+    },
+    {
+      "ttft_ms": 416.7,
+      "tokens": 160,
+      "tokens_per_s": 63.4,
+      "load_ms": 215.6,
+      "wall_ms": 2942.1
+    },
+    {
+      "ttft_ms": 477.3,
+      "tokens": 160,
+      "tokens_per_s": 65.5,
+      "load_ms": 220.1,
+      "wall_ms": 2919.8
+    },
+    {
+      "ttft_ms": 430.8,
+      "tokens": 160,
+      "tokens_per_s": 64.6,
+      "load_ms": 215.3,
+      "wall_ms": 2908.6
+    }
+  ],
+  "cold": {
+    "ttft_ms": 7744.6,
+    "tokens": 12,
+    "tokens_per_s": 45.4,
+    "load_ms": 7360.4,
+    "wall_ms": 7997.1
+  },
+  "ollama_ps": [
+    {
+      "name": "qwen3.5:4b",
+      "size_vram_mb": 4965
+    }
+  ],
+  "warm_ttft_ms_p50": 416.7,
+  "tokens_per_s_mean": 64.2,
+  "threshold": {
+    "model": "qwen3.5:4b",
+    "prompts": 5,
+    "concurrency": 1,
+    "max_tokens": 160,
+    "warm_ttft_ms_p50_max": 1500,
+    "tokens_per_second_mean_min": 20,
+    "note": "measured alone (no HTTP load running) to respect the single-GPU rule; cold load reported separately"
+  },
+  "failed_thresholds": [],
+  "verdict": "PASS",
+  "free_ram_mb_end": 529,
+  "commit_base": "af42cbc",
+  "finished_at": "2026-12-22T14:11:56.878615+00:00"
+}

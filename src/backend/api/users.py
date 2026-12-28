@@ -14,9 +14,9 @@ from src.backend.core.auth_middleware import (
     get_security_context, SecurityContext, require_permission, require_privileged_mfa
 )
 from src.backend.schemas.identity import (
-    UserCreateRequest, UserResponse, UserUpdateRequest, MyProfileUpdateRequest
+    UserCreateRequest, UserResponse, UserSiteRequest, UserUpdateRequest, MyProfileUpdateRequest
 )
-from src.backend.models.entities import User, Role, UserRole
+from src.backend.models.entities import AuditEvent, OrganizationSite, User, Role, UserRole
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -43,6 +43,7 @@ async def get_my_profile(
         is_verified=user.is_verified,
         mfa_enabled=user.mfa_enabled,
         roles=context.roles,
+        site_id=user.site_id,
         created_at=user.created_at
     )
 
@@ -68,7 +69,7 @@ async def update_my_profile(
     response = UserResponse(
         id=user.id, tenant_id=user.tenant_id, email=user.email, full_name=user.full_name,
         is_active=user.is_active, is_verified=user.is_verified, mfa_enabled=user.mfa_enabled,
-        roles=context.roles, created_at=user.created_at
+        roles=context.roles, site_id=user.site_id, created_at=user.created_at
     )
     await db.commit()
     return response
@@ -103,10 +104,19 @@ async def list_users(
                 is_verified=u.is_verified,
                 mfa_enabled=u.mfa_enabled,
                 roles=roles or ["sales_representative"],
+                site_id=u.site_id,
                 created_at=u.created_at
             )
         )
     return output
+
+async def _require_site(db: AsyncSession, context: SecurityContext, site_id: str) -> None:
+    found = await db.execute(select(OrganizationSite.id).where(
+        OrganizationSite.id == site_id, OrganizationSite.tenant_id == context.tenant_id, OrganizationSite.is_active.is_(True)))
+    if found.first() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail={"error": "Site not found in current tenant", "correlation_id": context.correlation_id})
+
 
 @router.post("", response_model=UserResponse)
 async def create_user(
@@ -132,8 +142,12 @@ async def create_user(
             detail={"error": "MFA verification required to create users with privileged roles", "correlation_id": context.correlation_id}
         )
 
+    if req.site_id:
+        await _require_site(db, context, req.site_id)
+
     new_user = User(
         tenant_id=context.tenant_id,
+        site_id=req.site_id,
         email=req.email,
         full_name=req.full_name,
         hashed_password=SecurityService.hash_password(req.password),
@@ -164,6 +178,7 @@ async def create_user(
         is_verified=new_user.is_verified,
         mfa_enabled=new_user.mfa_enabled,
         roles=req.roles,
+        site_id=new_user.site_id,
         created_at=new_user.created_at
     )
 
@@ -204,3 +219,31 @@ async def update_user_status(
         roles=context.roles,
         created_at=user.created_at
     )
+
+
+@router.put("/{user_id}/site", response_model=UserResponse)
+async def assign_user_site(
+    user_id: str,
+    req: UserSiteRequest,
+    context: SecurityContext = Depends(require_permission("users:write")),
+    _site: SecurityContext = Depends(require_permission("sites:write")),
+    _mfa: SecurityContext = Depends(require_privileged_mfa),
+    db: AsyncSession = Depends(get_db_session)
+):
+    """Limits a user to one site, or gives back every site with null. Applies from the user's next request."""
+    user = (await db.execute(select(User).where(User.id == user_id, User.tenant_id == context.tenant_id))).scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail={"error": "User not found in current tenant", "correlation_id": context.correlation_id})
+    if req.site_id:
+        await _require_site(db, context, req.site_id)
+    previous, user.site_id = user.site_id, req.site_id
+    db.add(AuditEvent(tenant_id=context.tenant_id, actor_id=context.user_id, event_type="USER_SITE_ASSIGNED",
+                      resource_type="USER", resource_id=user.id, action="UPDATE", status="SUCCESS",
+                      payload={"previous_site_id": previous, "site_id": req.site_id}))
+    await db.flush()
+    roles = (await db.execute(select(Role.name).join(UserRole, UserRole.role_id == Role.id).where(
+        UserRole.user_id == user.id, UserRole.tenant_id == context.tenant_id))).scalars().all()
+    return UserResponse(id=user.id, tenant_id=user.tenant_id, email=user.email, full_name=user.full_name,
+                        is_active=user.is_active, is_verified=user.is_verified, mfa_enabled=user.mfa_enabled,
+                        roles=list(roles), site_id=user.site_id, created_at=user.created_at)

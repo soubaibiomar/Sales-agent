@@ -1,0 +1,5 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\scripts\local\checks\trivy_scan.py sbom --image selia/sales-ai-platform:6464c7e --out C:\Users\omar\AppData\Local\selia-pipeline\snapshots\6464c7ea8d01-5228\evidence\local-pipeline\20261226T183737Z-6464c7e
+# started 2026-12-26T18:54:03Z timeout=900s
+SBOM PASS: 113 packages, SPDX SPDX-2.3 -> sbom.spdx.json
+
+# finished 2026-12-26T18:54:08Z exit=0 timed_out=False

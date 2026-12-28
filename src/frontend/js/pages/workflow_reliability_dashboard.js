@@ -4,7 +4,7 @@
   'use strict';
   const V = window.SalesViews, UI = window.SalesAI;
   const $ = (id) => document.getElementById(id);
-  const DEP = { database: 'Base de données (PostgreSQL)', ollama: 'Modèles IA (Ollama)' };
+  const DEP = { database: 'Base de données (PostgreSQL)', redis: 'Limites et cache (Redis)', ollama: 'Modèles IA (Ollama)' };
   const SEV = { CRITICAL: ['Critique', 'danger'], HIGH: ['Haute', 'danger'], WARNING: ['Avertissement', 'warn'], MEDIUM: ['Moyenne', 'warn'], INFO: ['Info', 'info'], LOW: ['Basse', 'neutral'] };
   const AST = { ACTIVE: ['Active', 'danger'], FIRING: ['Active', 'danger'], ACKNOWLEDGED: ['Prise en compte', 'warn'], RESOLVED: ['Résolue', 'ok'] };
   const kpi = (icon, tone, label, value) => '<article class="kpi-card"><span class="kpi-icon' + (tone ? ' kpi-icon--' + tone : '') + '">' + UI.icon(icon, 22) +
@@ -12,11 +12,15 @@
 
   async function load() {
     const [h, a, t] = await Promise.all([V.getJson('/api/v1/observability/health'), V.getJson('/api/v1/observability/alerts'), V.getJson('/api/v1/observability/traces?limit=20')]);
+    // Refused (control 05): say so. Zero alerts would read as "no incident".
+    const refused = [h, a, t].some(r => r.status === 403);
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
+    if (refused) { $('kpis').innerHTML = V.restrictedHtml(); return; }
     const deps = h.ok ? (h.data.dependencies || {}) : {};
     const alerts = a.ok ? V.list(a.data, 'alerts') : [];
     const open = alerts.filter(x => x.status !== 'RESOLVED');
     $('kpis').innerHTML = kpi('target', h.ok && h.data.status === 'READY' ? '' : 'terra', 'Service', h.ok ? V.pill(h.data.status === 'READY' ? 'Disponible' : 'Dégradé', h.data.status === 'READY' ? 'ok' : 'danger') : '—') +
-      kpi('calendar', 'terra', 'Alertes ouvertes', open.length) + kpi('grid', 'sand', 'Dépendances en panne', Object.values(deps).filter(d => d.status !== 'UP').length) +
+      kpi('calendar', 'terra', 'Alertes ouvertes', a.ok ? open.length : '—') + kpi('grid', 'sand', 'Dépendances en panne', h.ok ? Object.values(deps).filter(d => d.status !== 'UP').length : '—') +
       kpi('chart', '', 'Traces récentes', t.ok ? (t.data.count || 0) : '—');
     $('checkedAt').textContent = h.ok ? 'Vérifié ' + V.ago(h.data.checked_at).toLowerCase() : '';
     $('deps').innerHTML = h.ok ? Object.keys(deps).map(k => {
@@ -28,8 +32,9 @@
     if (!a.ok) V.rowState($('alertRows'), 6, 'error', V.errorText(a));
     else $('alertRows').innerHTML = alerts.length ? alerts.map(x => {
       const sev = SEV[String(x.severity).toUpperCase()] || [x.severity, 'neutral'], st = AST[String(x.status).toUpperCase()] || [x.status, 'neutral'];
-      const actions = x.status === 'RESOLVED' ? '' : (x.status !== 'ACKNOWLEDGED' ? '<button type="button" class="btn btn-outline btn-sm" data-ack="' + V.esc(x.id) + '">Prendre en compte</button> ' : '') +
-        '<button type="button" class="btn btn-soft-green btn-sm" data-resolve="' + V.esc(x.id) + '">Résoudre</button>';
+      const lock = window.SalesApi.can('observability:manage') ? '' : window.SeliaPrecision.lockAttrs('Votre rôle permet de consulter les alertes, pas de les traiter.');
+      const actions = x.status === 'RESOLVED' ? '' : (x.status !== 'ACKNOWLEDGED' ? '<button type="button" class="btn btn-outline btn-sm" data-ack="' + V.esc(x.id) + '"' + lock + '>Prendre en compte</button> ' : '') +
+        '<button type="button" class="btn btn-soft-green btn-sm" data-resolve="' + V.esc(x.id) + '"' + lock + '>Résoudre</button>';
       return '<tr><td data-label=""><strong>' + V.esc(x.title) + '</strong><span class="cell-sub">' + V.esc(x.description || '') + '</span></td>' +
         '<td data-label="Source">' + V.esc(x.source || '—') + '</td><td data-label="Gravité">' + V.pill(sev[0], sev[1]) + '</td>' +
         '<td data-label="Depuis">' + V.esc(V.ago(x.created_at)) + '</td><td data-label="Statut">' + V.pill(st[0], st[1]) + '</td><td data-label="">' + actions + '</td></tr>';
@@ -44,7 +49,7 @@
 
   async function act(id, verb) {
     const res = await V.getJson('/api/v1/observability/alerts/' + encodeURIComponent(id) + '/' + verb, { method: 'POST' });
-    if (!res.ok) { UI.showToast('Action impossible : ' + V.errorText(res)); return; }
+    if (!res.ok) { UI.showToast(V.actionError(res)); return; }
     UI.showToast(verb === 'resolve' ? 'Alerte résolue.' : 'Alerte prise en compte.');
     load();
   }

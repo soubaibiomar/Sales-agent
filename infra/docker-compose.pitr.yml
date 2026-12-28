@@ -1,0 +1,44 @@
+# OPT-IN overlay: continuous WAL archiving for point-in-time recovery (C16). Off unless this file is added.
+#
+#   docker compose -p selia-prod -f infra/docker-compose.yml -f infra/docker-compose.stack.yml \
+#                  -f infra/docker-compose.prod.yml -f infra/docker-compose.pitr.yml \
+#                  --env-file infra/selia-prod.env up -d --no-build
+#
+# Turning archive_mode on or off restarts PostgreSQL. No migration and no data change is involved.
+#
+#   PostgreSQL --archive_command--> volume wal_archive (spool, same trust domain as PGDATA)
+#              --scheduled_backup.py wal-ship, every minute--> <out>/wal/*.gz.enc (AES-256-GCM)
+#
+# Worst-case data loss (RPO): about archive_timeout + the wal-ship interval if the host disk is lost, and about
+# archive_timeout if only PGDATA is lost. If nobody runs wal-ship, the spool grows without limit: schedule it
+# (scripts/ops/schedule/) before enabling this overlay. The restore drill scripts/c16/pitr_restore_drill.py reads
+# the `command` below, so what is drilled is what is deployed.
+services:
+  sales-ai-wal-archive-init:   # a new named volume belongs to root; PostgreSQL (uid 70) must be able to write it
+    image: postgres:16-alpine
+    entrypoint: ["sh", "-c", "chown 70:70 /wal_archive && chmod 700 /wal_archive"]
+    network_mode: none
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - wal_archive:/wal_archive
+
+  sales-ai-postgres:
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=60
+      - -c
+      - archive_command=sh /usr/local/lib/selia/archive_wal.sh "%p" "%f"
+    volumes:
+      - wal_archive:/wal_archive
+      - ./postgres/archive_wal.sh:/usr/local/lib/selia/archive_wal.sh:ro
+    depends_on:
+      sales-ai-wal-archive-init: { condition: service_completed_successfully }
+
+volumes:
+  wal_archive:

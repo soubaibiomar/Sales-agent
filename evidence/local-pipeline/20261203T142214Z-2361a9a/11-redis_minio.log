@@ -1,0 +1,17 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\2361a9a9a414-22924\scripts\local\checks\redis_minio_probe.py
+# started 2026-12-03T14:27:07Z timeout=120s
+  [OK ] refuses commands without AUTH
+  [OK ] AUTH accepted
+  [OK ] SET with TTL
+  [OK ] GET round-trip
+  [OK ] TTL bounded (ephemeral, never a ledger)
+  [OK ] DEL
+  [OK ] key gone
+  [OK ] bucket created
+  [OK ] bucket private by default (no policy)
+  [OK ] object round-trip (SHA-256 match)
+  [OK ] tenant prefix listing is scoped
+  [OK ] presigned URL carries a 300 s expiry
+  [OK ] object deleted
+
+# finished 2026-12-03T14:27:08Z exit=0 timed_out=False

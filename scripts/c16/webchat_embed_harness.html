@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Local test page only: a "customer site" on another origin, with CSS written to break the widget.
+     Run it with: node scripts/c16/webchat_embed_server.mjs --api http://127.0.0.1:8000 --widget PUBLIC_WIDGET_ID
+     That server fills in the two placeholders. Opened from Selia itself, this page does nothing. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Boutique de test — intégration de la messagerie Selia</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: content-box !important; letter-spacing: 3px !important; }
+    body { margin: 0; padding: 24px; font: italic 22px/2 Georgia, serif; color: #7A1FA2; }
+    button, input, textarea, form, header, section, p, label { background: #FF00AA !important; color: #00FFEE !important; border: 9px dotted #FF0000 !important; transform: rotate(8deg) !important; font-size: 40px !important; }
+    body > *:not(main) { display: none !important; opacity: 0 !important; }
+    selia-webchat { --carbon: red; --lime: red; visibility: hidden !important; }
+    main p { all: revert !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Boutique de test</h1>
+    <p>Cette page simule le site d’un client. Ses styles sont volontairement agressifs : la messagerie doit rester intacte.</p>
+  </main>
+  <script src="{{API}}/app/webchat_widget/selia-webchat.js" data-widget-id="{{WIDGET_ID}}" async></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ Manages durable raw event ingestion, deterministic contact resolution,
 monotonically versioned conversation state machine, human handoff, and multilingual STOP enforcement.
 (Baseline Controls 16, 17, 19, 33, 34, 35, 42, 57, 58, 59; SAI-11)
 """
+import asyncio
 import re
 import json
 import uuid
@@ -19,7 +20,7 @@ from src.backend.models.entities import (
     ConversationMessage, MessageAttachment, AuditEvent, User, OutboxEvent
 )
 from src.backend.integrations.base import NormalizedInboundEvent
-from src.backend.core.media_security import validate_attachment_metadata
+from src.backend.core.attachment_scanner import scan_attachment
 from src.backend.domains.conversations.outbox import OutboxService
 
 # Multilingual STOP Regex Patterns (English, French, Standard Arabic, Moroccan Darija/Arabizi)
@@ -216,6 +217,15 @@ class ConversationService:
         Processes normalized message event into tenant conversation timeline with state machine updates.
         Enforces STOP directives, monotonic conversation versions, and PII redaction.
         """
+        # Control 21: every channel passes here. Scan before any row lock is taken; the verdict replaces
+        # whatever the sender or the adapter claimed.
+        verdicts = await asyncio.gather(*(
+            scan_attachment(att.get("file_name", "attachment"), att.get("mime_type", "application/octet-stream"),
+                            att.get("file_size", 1024), event.attachment_contents.get(i))
+            for i, att in enumerate(event.attachments)))
+        attachments = [{**att, "is_safe": v.is_safe, "scan_status": v.status, "scan_detail": v.detail, "sha256": v.sha256}
+                       for att, v in zip(event.attachments, verdicts)]
+
         await _ensure_tenant_context(session, event.tenant_id)
 
         contact, identity = await ConversationService.resolve_or_create_contact(
@@ -341,22 +351,18 @@ class ConversationService:
             content_redacted=redacted,
             event_type=msg_type,
             conversation_version=conversation.version,
-            attachments_json=json.dumps(event.attachments),
+            attachments_json=json.dumps(attachments),
             created_at=event_time
         )
         session.add(msg)
         await session.flush()
 
-        # 4. Attachments Validation & Storage
-        for att in event.attachments:
+        # 4. Attachment storage with the scan verdict
+        for i, (att, verdict) in enumerate(zip(attachments, verdicts)):
             file_name = att.get("file_name", "attachment")
             mime_type = att.get("mime_type", "application/octet-stream")
-            file_size = att.get("file_size", 1024)
-            try:
-                validate_attachment_metadata(file_name, mime_type, file_size)
-                is_safe = True
-            except Exception:
-                is_safe = False
+            content = event.attachment_contents.get(i)
+            file_size = att.get("file_size", 1024) if content is None else len(content)
 
             attachment = MessageAttachment(
                 id=str(uuid.uuid4()),
@@ -366,7 +372,11 @@ class ConversationService:
                 content_type=mime_type,
                 file_size_bytes=file_size,
                 storage_path=att.get("url") or f"attachments/{event.tenant_id}/{msg.id}/{file_name}",
-                is_safe=is_safe,
+                is_safe=verdict.is_safe,
+                scan_status=verdict.status,
+                scan_engine=verdict.engine,
+                scanned_at=verdict.scanned_at,
+                sha256=verdict.sha256,
                 created_at=event_time
             )
             session.add(attachment)

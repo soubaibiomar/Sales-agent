@@ -1,0 +1,74 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\scripts\local\checks\build_image.py --tag selia/sales-ai-platform:ebdaf12 --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\ebdaf128d541-9680\evidence\local-pipeline\20261223T102629Z-ebdaf12\image.json
+# started 2026-12-23T10:35:39Z timeout=2400s
+base image python:3.14-slim-trixie: refreshed docker.io/library/python:3.14-slim-trixie
+$ git archive --format=tar ebdaf128d541ac64aad6c02a3657187da2d0f89a | docker build --pull=false -t selia/sales-ai-platform:ebdaf12 --label org.opencontainers.image.revision=ebdaf128d541ac64aad6c02a3657187da2d0f89a --label org.opencontainers.image.created=2026-12-23T10:35:41Z --label org.opencontainers.image.vendor=Selia (local build) -
+source: commit ebdaf128d541ac64aad6c02a3657187da2d0f89a, tree 92c0bb252fd6b3d6abeb64ae63ddcf244983d93e
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 0.9s
+
+#1 [internal] load remote build context
+#1 DONE 0.9s
+
+#2 copy /context /
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim-trixie
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+#4 resolve docker.io/library/python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 0.0s done
+#4 DONE 0.0s
+
+#5 [build 3/4] COPY requirements.txt /tmp/requirements.txt
+#5 CACHED
+
+#6 [runtime 2/6] RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources  && apt-get update  && apt-get -y --no-install-recommends upgrade  && apt-get clean && rm -rf /var/lib/apt/lists/*  && groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --home-dir /srv --shell /usr/sbin/nologin app  && mkdir -p /models /srv && chown app:app /models
+#6 CACHED
+
+#7 [build 2/4] RUN python -m venv /opt/venv
+#7 CACHED
+
+#8 [runtime 3/6] COPY --from=build /opt/venv /opt/venv
+#8 CACHED
+
+#9 [build 4/4] RUN pip install --require-virtualenv -r /tmp/requirements.txt
+#9 CACHED
+
+#10 [runtime 4/6] RUN /opt/venv/bin/python -m pip uninstall -y pip  && /usr/local/bin/python -m pip uninstall -y pip setuptools wheel || true  && rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/bin/pip*
+#10 CACHED
+
+#11 [runtime 5/6] WORKDIR /srv
+#11 CACHED
+
+#12 [runtime 6/6] COPY --chown=app:app src ./src
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:b2f7c97e1c46689a5eb4aa1ddeaefdf221a49cbb9e038f79ce0602438771f203 0.0s done
+#13 exporting config sha256:c1a2142c1d2cbfceadfbb05d1611c5ba0e59ea2e8de23726e16117382412ad8c 0.0s done
+#13 exporting attestation manifest sha256:79bfcfdad87c1945b1b181cf2860aa2e8a4b062cc9a06ccf7f179c0e8cb9477c 0.0s done
+#13 exporting manifest list sha256:c31b6b191138858deecf6f0e18830204094dbaf18a3eabc1a1b2f609ab5e7b0b done
+#13 naming to docker.io/selia/sales-ai-platform:ebdaf12 done
+#13 unpacking to docker.io/selia/sales-ai-platform:ebdaf12 done
+#13 DONE 0.1s
+{
+ "tag": "selia/sales-ai-platform:ebdaf12",
+ "id": "sha256:c31b6b191138858deecf6f0e18830204094dbaf18a3eabc1a1b2f609ab5e7b0b",
+ "revision": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+ "source_tree": "92c0bb252fd6b3d6abeb64ae63ddcf244983d93e",
+ "created": "2026-12-23T10:35:41Z",
+ "size_mb": 993.1,
+ "user": "10001:10001",
+ "labels": {
+  "org.opencontainers.image.created": "2026-12-23T10:35:41Z",
+  "org.opencontainers.image.revision": "ebdaf128d541ac64aad6c02a3657187da2d0f89a",
+  "org.opencontainers.image.source": "https://github.com/soubaibiomar/Sales-agent",
+  "org.opencontainers.image.title": "sales-ai-platform",
+  "org.opencontainers.image.vendor": "Selia (local build)"
+ }
+}
+
+# finished 2026-12-23T10:35:43Z exit=0 timed_out=False

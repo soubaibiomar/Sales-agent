@@ -1,0 +1,428 @@
+{
+  "suite": "SSI latency breakdown",
+  "generated_at": "2026-12-16T21:18:12.534730+00:00",
+  "gpu_before": "7804 MiB, 8188 MiB",
+  "class": "MEASURED on the shared development laptop (other projects' containers running); not a production SLO",
+  "stages": {
+    "deterministic": {
+      "asr_ms": {
+        "n": 4,
+        "p50": 4016.7,
+        "min": 3713.1,
+        "max": 5799.6
+      },
+      "agent_turn_ms": {
+        "n": 4,
+        "p50": 9.6,
+        "min": 8.3,
+        "max": 726.9
+      },
+      "ssi_overhead_ms": {
+        "n": 4,
+        "p50": 9.1,
+        "min": 7.9,
+        "max": 23.9
+      },
+      "llm_call_ms": {
+        "n": 0
+      },
+      "ollama_load_ms": {
+        "n": 0
+      },
+      "prompt_eval_ms": {
+        "n": 0
+      },
+      "server_first_token_estimate_ms": {
+        "n": 0
+      },
+      "eval_ms": {
+        "n": 0
+      },
+      "tokens_per_s": {
+        "n": 0
+      },
+      "tool_execution_ms": {
+        "n": 0
+      },
+      "claim_verification_ms": {
+        "n": 4,
+        "p50": 0.1,
+        "min": 0.1,
+        "max": 0.1
+      },
+      "tts_first_sentence_ms": {
+        "n": 4,
+        "p50": 1184.1,
+        "min": 1043.2,
+        "max": 1347.0
+      },
+      "tts_full_reply_ms": {
+        "n": 4,
+        "p50": 2847.2,
+        "min": 2587.7,
+        "max": 3361.8
+      },
+      "llm_used_turns": 0
+    },
+    "llm_fallthrough": {
+      "asr_ms": {
+        "n": 6,
+        "p50": 3723.5,
+        "min": 3653.3,
+        "max": 4274.8
+      },
+      "agent_turn_ms": {
+        "n": 6,
+        "p50": 3463.4,
+        "min": 2898.4,
+        "max": 24465.8
+      },
+      "ssi_overhead_ms": {
+        "n": 6,
+        "p50": 4.8,
+        "min": 4.6,
+        "max": 6.6
+      },
+      "llm_call_ms": {
+        "n": 6,
+        "p50": 3455.6,
+        "min": 2891.5,
+        "max": 24451.8
+      },
+      "ollama_load_ms": {
+        "n": 6,
+        "p50": 238.4,
+        "min": 224.2,
+        "max": 11389.4
+      },
+      "prompt_eval_ms": {
+        "n": 6,
+        "p50": 359.7,
+        "min": 229.8,
+        "max": 512.4
+      },
+      "server_first_token_estimate_ms": {
+        "n": 6,
+        "p50": 605.0,
+        "min": 454.0,
+        "max": 11834.1
+      },
+      "eval_ms": {
+        "n": 6,
+        "p50": 2361.2,
+        "min": 2152.5,
+        "max": 2783.0
+      },
+      "tokens_per_s": {
+        "n": 6,
+        "p50": 48.8,
+        "min": 47.3,
+        "max": 49.5
+      },
+      "tool_execution_ms": {
+        "n": 0
+      },
+      "claim_verification_ms": {
+        "n": 6,
+        "p50": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "tts_first_sentence_ms": {
+        "n": 6,
+        "p50": 820.8,
+        "min": 363.8,
+        "max": 890.0
+      },
+      "tts_full_reply_ms": {
+        "n": 6,
+        "p50": 1234.1,
+        "min": 380.2,
+        "max": 1505.2
+      },
+      "llm_used_turns": 6
+    }
+  },
+  "telephone_stages_from_genuine_sip": {
+    "source": "evidence/commercial/ssi_sip_acceptance.json",
+    "first_audible_ms_after_customer_speech_end": {
+      "n": 20,
+      "p50": 4584.2,
+      "min": 3244.2,
+      "max": 34603.2
+    },
+    "sip_setup_ms": {
+      "n": 10,
+      "p50": 5.5,
+      "min": 3.7,
+      "max": 18.7
+    }
+  },
+  "configured_not_measured": {
+    "vad_end_of_turn_silence_ms": "15 frames x 20 ms = 300 ms (AudioSocket bridge setting)",
+    "rtp_packetization_ms": 20
+  },
+  "interruption_latency": "see evidence/commercial/c05_c07_live_qualification.json (barge-in stop interval); not re-measured here",
+  "notes": [
+    "Ollama non-streamed JSON call: first token = load + prompt processing reported by the server.",
+    "ASR input is Piper speech (optimistic vs real callers)."
+  ],
+  "cases": [
+    {
+      "language": "fr-FR",
+      "kind": "deterministic",
+      "asr_ms": 5799.6,
+      "asr_text": "Je cherche le panneau solaire 400W pour ma maison.",
+      "reply": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+      "action": "RECOMMEND",
+      "agent_turn_ms": 726.9,
+      "ssi_overhead_ms": 23.95,
+      "llm_used": false,
+      "llm_status": null,
+      "llm_call_ms": null,
+      "ollama_load_ms": null,
+      "prompt_eval_ms": null,
+      "prompt_tokens": null,
+      "eval_ms": null,
+      "generated_tokens": null,
+      "fallback": null,
+      "problems": null,
+      "claim_verification_ms": 0.148,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 3361.8,
+      "tts_first_sentence_ms": 1043.2
+    },
+    {
+      "language": "fr-FR",
+      "kind": "llm_fallthrough",
+      "asr_ms": 4274.8,
+      "asr_text": "Est-ce que l'installation abime la toiture ?",
+      "reply": "Non, notre installation est conçue pour protéger votre toit et ne le dégrade pas. Pour quand en auriez-vous besoin ?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 24465.8,
+      "ssi_overhead_ms": 4.88,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 24451.77,
+      "ollama_load_ms": 11389.4,
+      "prompt_eval_ms": 444.7,
+      "prompt_tokens": 636,
+      "eval_ms": 2367.0,
+      "generated_tokens": 115,
+      "fallback": false,
+      "problems": [],
+      "tokens_per_s": 48.6,
+      "server_first_token_estimate_ms": 11834.1,
+      "claim_verification_ms": 0.033,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 1254.9,
+      "tts_first_sentence_ms": 867.8
+    },
+    {
+      "language": "en-US",
+      "kind": "deterministic",
+      "asr_ms": 4072.9,
+      "asr_text": "I'm looking for the 400W solar panel.",
+      "reply": "For the 400w solar panel, I'd suggest Panneau Solaire 400W at 1800.00 MAD. There is also Panneau Solaire 550W at 2400.00 MAD. Would you like to check availability or get a quote?",
+      "action": "RECOMMEND",
+      "agent_turn_ms": 9.3,
+      "ssi_overhead_ms": 8.85,
+      "llm_used": false,
+      "llm_status": null,
+      "llm_call_ms": null,
+      "ollama_load_ms": null,
+      "prompt_eval_ms": null,
+      "prompt_tokens": null,
+      "eval_ms": null,
+      "generated_tokens": null,
+      "fallback": null,
+      "problems": null,
+      "claim_verification_ms": 0.108,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 2782.6,
+      "tts_first_sentence_ms": 1347.0
+    },
+    {
+      "language": "en-US",
+      "kind": "llm_fallthrough",
+      "asr_ms": 3719.4,
+      "asr_text": "How long does the installation usually take?",
+      "reply": "That depends on your roof access and permits, but most installations here are done in about a week. When would you need it by?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 3184.9,
+      "ssi_overhead_ms": 4.64,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 3176.89,
+      "ollama_load_ms": 239.1,
+      "prompt_eval_ms": 512.4,
+      "prompt_tokens": 597,
+      "eval_ms": 2156.1,
+      "generated_tokens": 102,
+      "fallback": false,
+      "problems": [],
+      "tokens_per_s": 47.3,
+      "server_first_token_estimate_ms": 751.5,
+      "claim_verification_ms": 0.049,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 1505.2,
+      "tts_first_sentence_ms": 850.4
+    },
+    {
+      "language": "ary-Latn",
+      "kind": "llm_fallthrough",
+      "asr_ms": 4069.0,
+      "asr_text": "Watch et l'installation CaxiSac",
+      "reply": "Imta m7tajo?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 3866.4,
+      "ssi_overhead_ms": 6.61,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 3856.32,
+      "ollama_load_ms": 229.6,
+      "prompt_eval_ms": 293.9,
+      "prompt_tokens": 671,
+      "eval_ms": 2665.9,
+      "generated_tokens": 132,
+      "fallback": true,
+      "problems": [
+        "DARIJA_QUALITY_GATE"
+      ],
+      "tokens_per_s": 49.5,
+      "server_first_token_estimate_ms": 523.5,
+      "claim_verification_ms": 0.022,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 380.2,
+      "tts_first_sentence_ms": 383.1
+    },
+    {
+      "language": "fr-FR",
+      "kind": "deterministic",
+      "asr_ms": 3960.4,
+      "asr_text": "Je cherche le panneau solaire 400W pour ma maison.",
+      "reply": "Pour le panneau solaire 400w pour ma maison, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+      "action": "RECOMMEND",
+      "agent_turn_ms": 8.3,
+      "ssi_overhead_ms": 7.88,
+      "llm_used": false,
+      "llm_status": null,
+      "llm_call_ms": null,
+      "ollama_load_ms": null,
+      "prompt_eval_ms": null,
+      "prompt_tokens": null,
+      "eval_ms": null,
+      "generated_tokens": null,
+      "fallback": null,
+      "problems": null,
+      "claim_verification_ms": 0.119,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 2587.7,
+      "tts_first_sentence_ms": 1077.6
+    },
+    {
+      "language": "fr-FR",
+      "kind": "llm_fallthrough",
+      "asr_ms": 3663.5,
+      "asr_text": "Est-ce que l'installation abime la toiture ?",
+      "reply": "Non, notre installation est conçue pour protéger votre toit et ne le dégrade pas. Pour quand en auriez-vous besoin ?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 3143.1,
+      "ssi_overhead_ms": 4.57,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 3136.01,
+      "ollama_load_ms": 237.8,
+      "prompt_eval_ms": 252.4,
+      "prompt_tokens": 636,
+      "eval_ms": 2355.4,
+      "generated_tokens": 116,
+      "fallback": false,
+      "problems": [],
+      "tokens_per_s": 49.2,
+      "server_first_token_estimate_ms": 490.2,
+      "claim_verification_ms": 0.033,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 1246.4,
+      "tts_first_sentence_ms": 791.1
+    },
+    {
+      "language": "en-US",
+      "kind": "deterministic",
+      "asr_ms": 3713.1,
+      "asr_text": "I'm looking for the 400W solar panel.",
+      "reply": "For the 400w solar panel, I'd suggest Panneau Solaire 400W at 1800.00 MAD. There is also Panneau Solaire 550W at 2400.00 MAD. Would you like to check availability or get a quote?",
+      "action": "RECOMMEND",
+      "agent_turn_ms": 9.8,
+      "ssi_overhead_ms": 9.27,
+      "llm_used": false,
+      "llm_status": null,
+      "llm_call_ms": null,
+      "ollama_load_ms": null,
+      "prompt_eval_ms": null,
+      "prompt_tokens": null,
+      "eval_ms": null,
+      "generated_tokens": null,
+      "fallback": null,
+      "problems": null,
+      "claim_verification_ms": 0.141,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 2911.9,
+      "tts_first_sentence_ms": 1290.6
+    },
+    {
+      "language": "en-US",
+      "kind": "llm_fallthrough",
+      "asr_ms": 3727.6,
+      "asr_text": "How long does the installation usually take?",
+      "reply": "That depends on your roof access and permits, but most installations here are done within a week. When would you need it by?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 2898.4,
+      "ssi_overhead_ms": 4.64,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 2891.49,
+      "ollama_load_ms": 224.2,
+      "prompt_eval_ms": 229.8,
+      "prompt_tokens": 597,
+      "eval_ms": 2152.5,
+      "generated_tokens": 102,
+      "fallback": false,
+      "problems": [],
+      "tokens_per_s": 47.4,
+      "server_first_token_estimate_ms": 454.0,
+      "claim_verification_ms": 0.043,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 1221.8,
+      "tts_first_sentence_ms": 890.0
+    },
+    {
+      "language": "ary-Latn",
+      "kind": "llm_fallthrough",
+      "asr_ms": 3653.3,
+      "asr_text": "Watch et l'installation caxi-sax.",
+      "reply": "Imta m7tajo?",
+      "action": "DEFERRED_WITH_QUESTION",
+      "agent_turn_ms": 3741.9,
+      "ssi_overhead_ms": 5.0,
+      "llm_used": true,
+      "llm_status": "SUCCESS",
+      "llm_call_ms": 3734.4,
+      "ollama_load_ms": 260.9,
+      "prompt_eval_ms": 425.5,
+      "prompt_tokens": 671,
+      "eval_ms": 2783.0,
+      "generated_tokens": 136,
+      "fallback": true,
+      "problems": [
+        "DARIJA_QUALITY_GATE"
+      ],
+      "tokens_per_s": 48.9,
+      "server_first_token_estimate_ms": 686.4,
+      "claim_verification_ms": 0.022,
+      "tool_execution_ms": null,
+      "tts_full_reply_ms": 416.5,
+      "tts_first_sentence_ms": 363.8
+    }
+  ]
+}

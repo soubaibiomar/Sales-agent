@@ -158,6 +158,7 @@ async def restore_from_backup(
                         hashed_password=u["hashed_password"], full_name=u["full_name"],
                         is_active=u["is_active"], is_verified=u["is_verified"],
                         mfa_enabled=u["mfa_enabled"], mfa_secret=u.get("mfa_secret"),
+                        site_id=u.get("site_id"),
                         failed_login_attempts=u.get("failed_login_attempts", 0),
                         locked_until=parse_iso(u.get("locked_until")),
                         created_at=parse_iso(u.get("created_at"))

@@ -1,0 +1,31 @@
+{
+  "model": "qwen3.5:4b (live warm Ollama + Piper fr_FR-siwis-medium)",
+  "streaming_ttfa_ms": 8649.9,
+  "streaming_complete_ms": 13309.0,
+  "streaming_chunks": [
+    {
+      "seq": 0,
+      "chars": 135,
+      "tts_ms": 1624.1,
+      "elapsed_ms": 8649.9,
+      "wav_bytes": 306688
+    },
+    {
+      "seq": 1,
+      "chars": 129,
+      "tts_ms": 1540.9,
+      "elapsed_ms": 10192.0,
+      "wav_bytes": 284160
+    },
+    {
+      "seq": 2,
+      "chars": 154,
+      "tts_ms": 2010.7,
+      "elapsed_ms": 13308.9,
+      "wav_bytes": 326656
+    }
+  ],
+  "non_streaming_ttfa_ms": 56489.2,
+  "ttfa_improvement_ms": 47839.3,
+  "ttfa_speedup_x": 6.53
+}

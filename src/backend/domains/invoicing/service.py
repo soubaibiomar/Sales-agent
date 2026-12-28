@@ -10,10 +10,12 @@ import hashlib
 import json
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
-from sqlalchemy import select, and_, func
+from sqlalchemy import select, and_, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.access_scope import AccessScope, TENANT_WIDE
+from src.backend.core.database import access_limits_lifted
 from src.backend.models.entities import Invoice, InvoiceItem, SalesOrder, AuditEvent
 from src.backend.domains.pricing.money import Money
 
@@ -77,7 +79,17 @@ class InvoicingService:
         canonical_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(canonical_bytes).hexdigest()
 
+    async def _lock_numbering(self, tenant_id: str, prefix: str) -> None:
+        """
+        One document at a time per tenant and series, until the transaction ends. The next number is the count of
+        issued ones, so the count must not run beside an insert; a rolled-back document leaves no gap.
+        """
+        if self.db.get_bind().dialect.name == "postgresql":
+            await self.db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                                  {"k": f"invoice-number:{tenant_id}:{prefix}"})
+
     async def generate_next_invoice_number(self, tenant_id: str, prefix: str = "INV") -> str:
+        await self._lock_numbering(tenant_id, prefix)
         current_year = datetime.now().strftime("%Y")
         pattern = f"{prefix}-{current_year}-%"
         stmt = select(func.count(Invoice.id)).where(
@@ -86,7 +98,9 @@ class InvoicingService:
                 Invoice.invoice_number.like(pattern)
             )
         )
-        res = await self.db.execute(stmt)
+        # Numbering counts every record of the tenant, not only those the caller may see.
+        async with access_limits_lifted(self.db):
+            res = await self.db.execute(stmt)
         count = res.scalar_one() or 0
         seq = count + 1
         return f"{prefix}-{current_year}-{seq:05d}"
@@ -98,9 +112,12 @@ class InvoicingService:
         due_days: int = 30,
         notes: Optional[str] = None
     ) -> Invoice:
+        # Before the check, so that the same request sent twice at once finds the first one's invoice.
+        await self._lock_numbering(tenant_id, "INV")
         # Check if an invoice already exists for this order
         existing_stmt = select(Invoice).where(
-            and_(Invoice.order_id == order_id, Invoice.tenant_id == tenant_id)
+            and_(Invoice.order_id == order_id, Invoice.tenant_id == tenant_id,
+                 Invoice.correction_of_invoice_id.is_(None))  # its credit notes are not the invoice
         ).options(selectinload(Invoice.items))
         existing_res = await self.db.execute(existing_stmt)
         existing = existing_res.scalar_one_or_none()
@@ -307,16 +324,17 @@ class InvoicingService:
         res = await self.db.execute(stmt)
         return res.scalar_one()
 
-    async def get_invoice_by_id(self, tenant_id: str, invoice_id: str) -> Optional[Invoice]:
+    async def get_invoice_by_id(self, tenant_id: str, invoice_id: str,
+                                scope: AccessScope = TENANT_WIDE) -> Optional[Invoice]:
         stmt = select(Invoice).where(
-            and_(Invoice.id == invoice_id, Invoice.tenant_id == tenant_id)
+            and_(Invoice.id == invoice_id, Invoice.tenant_id == tenant_id, *scope.of_order(Invoice.order_id))
         ).options(selectinload(Invoice.items))
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
 
-    async def list_invoices(self, tenant_id: str) -> List[Invoice]:
+    async def list_invoices(self, tenant_id: str, scope: AccessScope = TENANT_WIDE) -> List[Invoice]:
         stmt = select(Invoice).where(
-            Invoice.tenant_id == tenant_id
+            Invoice.tenant_id == tenant_id, *scope.of_order(Invoice.order_id)
         ).options(selectinload(Invoice.items)).order_by(Invoice.created_at.desc())
         res = await self.db.execute(stmt)
         return list(res.scalars().all())

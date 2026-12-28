@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: selia-mlops-lab
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30890
+        hostPort: 8095
+        protocol: TCP
+      - containerPort: 30891
+        hostPort: 8096
+        protocol: TCP

@@ -1,0 +1,159 @@
+/* Selia — precision layer: 90 % solid working surfaces, 10 % glass on floating chrome (C16).
+   Opt-in: add class="px" to a page's <main> and load this file after design_system.css.
+   Rules:
+     1. Data (tables, forms, money, queues) sits on opaque white with 1px hairlines and tabular figures.
+     2. Glass is only for layers that float above content. One blur per stack: a surface inside glass is opaque.
+     3. Motion is transform/opacity only, 120-200 ms, and off under prefers-reduced-motion (js/motion.js).
+   Colours come from the existing tokens; this file adds none. */
+
+:root {
+  --px-r: 12px;                 /* cards, drawers, tables */
+  --px-r-sm: 8px;               /* buttons, inputs */
+  --px-line: var(--s-border);   /* hairline */
+  --px-row-y: 10px;             /* dense table row padding */
+  --px-fast: 120ms;
+  --px-base: 180ms;
+}
+
+/* ---------------------------------------------------------------- surfaces */
+.px { font-variant-numeric: tabular-nums; }
+.content-wrapper.px { gap: 0; }           /* sections carry their own margins */
+.px .page-header { margin-bottom: 18px; align-items: center; }
+.px .page-title-group h1 { font-size: 1.6rem; font-weight: 700; }
+.px .page-title-group p { font-size: 0.9rem; max-width: 68ch; }
+.px .card { border-radius: var(--px-r); border-color: var(--px-line); box-shadow: none; }
+.px .list-card { padding: 0; overflow: hidden; }
+.px .list-toolbar { padding: 12px 14px; margin: 0; border-bottom: 1px solid var(--px-line); }
+.px .pager { padding: 10px 14px; border-top: 1px solid var(--px-line); }
+.px .section-title { font-size: 1.02rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+.px .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+.px .section-head:first-child { margin-top: 0; }
+.px .section-head p { font-size: 0.84rem; color: var(--s-text-2); margin: 2px 0 0; }
+
+/* KPI strip: one solid block split by hairlines (no floating tiles, no icon boxes) */
+.px .kpi-grid { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin-bottom: 16px; min-height: 84px;
+  background: var(--s-surface); border: 1px solid var(--px-line); border-radius: var(--px-r); overflow: hidden; }
+.px .kpi-grid .kpi-card { border: 0; border-left: 1px solid var(--px-line); border-radius: 0; box-shadow: none; padding: 14px 18px; }
+.px .kpi-grid .kpi-card:first-child { border-left: 0; }
+.px .kpi-grid .kpi-icon { display: none; }
+.px .kpi-grid .kpi-label { font-size: 0.8rem; }
+.px .kpi-grid .kpi-number { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.px .kpi-grid .kpi-number small { color: var(--s-text-2); font-weight: 600; }
+.px .kpi-grid .kpi-delta { font-weight: 500; font-size: 0.78rem; }
+
+/* Secondary cards: a titled table, a list of dependencies, a definition list (Phase B) */
+.px .sub-card { margin-top: 16px; }
+.px .list-card > .card-header { padding: 12px 14px; margin: 0; border-bottom: 1px solid var(--px-line); }
+.px .kpi-grid > .data-state { align-self: center; width: 100%; }
+.px .kpi-grid > .data-state--error { align-self: stretch; border-radius: 0; margin: 0; }
+.px .dep { border-radius: var(--px-r-sm); padding: 12px 14px; }
+.px .bar-track { background: var(--s-surface-2); box-shadow: inset 0 0 0 1px var(--px-line); }
+.px .bar-fill { display: block; }  /* a span: without this its width is ignored and the bar looks empty */
+.px .segmented { border-radius: var(--px-r-sm); }
+.px .segmented button { border-radius: 6px; }
+
+/* ---------------------------------------------------------------- controls */
+.px .btn { border-radius: var(--px-r-sm); }
+.px .btn-primary, .px .btn-accent, .px .btn-outline { box-shadow: none; }
+.px .btn-outline { border-color: var(--s-border-strong); }
+.px .chip { height: 32px; border-radius: var(--px-r-sm); font-size: 0.82rem; }
+.px .chip .n { margin-left: 6px; font-weight: 500; opacity: 0.8; }
+.px .select-pill, .px .search-inline .form-control { height: 36px; border-radius: var(--px-r-sm); }
+.px .search-inline .form-control { padding-left: 12px; }
+@media (min-width: 761px) {
+  .px .toolbar-right { flex: none; flex-wrap: nowrap; }
+  .px .toolbar-right .search-inline { flex: 0 0 260px; }
+  .px .list-toolbar .search-inline .form-control { width: 260px; }
+}
+.px .form-control { border-color: var(--s-border-strong); border-radius: var(--px-r-sm); }
+.px .status-pill, .px .badge { border-radius: 6px; padding: 3px 8px; }
+.px .modal { border-radius: 16px; }
+
+/* Action the signed-in role (or this record) does not allow: visible, focusable, and explained. */
+[data-lock] { cursor: not-allowed !important; }
+.btn[data-lock], .btn[data-lock]:hover { background: var(--s-surface-2); color: var(--s-text-2); border-color: var(--s-border-strong); border-style: dashed; box-shadow: none; }
+
+/* ---------------------------------------------------------------- dense tables */
+.px .data-table { font-size: 0.86rem; }
+.px .data-table thead th { padding: 9px 14px; font-size: 0.75rem; background: var(--s-surface); color: var(--s-text-2); }
+.px .data-table thead th:first-child, .px .data-table thead th:last-child { border-radius: 0; }
+.px .data-table thead th.num { text-align: right; }
+.px .data-table tbody td { padding: var(--px-row-y) 14px; }
+.px .data-table tbody tr[data-open] { cursor: pointer; }
+.px .data-table tbody tr[data-open]:hover td { background: var(--s-surface-2); }
+.px .data-table code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--s-text); white-space: nowrap; word-break: normal; }
+.px .row-open { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: var(--s-text); cursor: pointer; text-align: left;
+  text-decoration: underline; text-decoration-color: var(--s-border-strong); text-underline-offset: 3px; }
+.px .row-open:hover { text-decoration-color: currentColor; }
+.px .num { font-variant-numeric: tabular-nums; }
+.px .data-state--restricted { margin: 0; border-style: dashed; border-radius: var(--px-r); background: var(--s-surface); }
+.px td .data-state--restricted { border: 0; }
+
+/* ---------------------------------------------------------------- drawer: the glass frame floats, its content is opaque */
+.px-scrim { position: fixed; inset: 0; z-index: 92; background: rgba(11, 11, 11, 0.36); display: flex; justify-content: flex-end; }
+.px-scrim[hidden] { display: none; }
+.px-drawer { width: min(480px, 100vw); height: 100%; display: flex; flex-direction: column; padding: 8px; border-radius: 20px 0 0 20px; }
+.px-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 8px 14px 14px; }
+.px-drawer-head h2 { font-size: 1.15rem; color: var(--s-text); overflow-wrap: anywhere; }
+.px-drawer-head .cell-sub { color: var(--s-text-2); }
+.px-drawer-close { width: 44px; height: 44px; flex: none; border: 0; border-radius: var(--px-r-sm); background: transparent; color: var(--s-text); font-size: 1.1rem; cursor: pointer; }
+.px-drawer-close:hover { background: rgba(11, 11, 11, 0.06); }
+.px-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--s-surface); border: 1px solid var(--s-border); border-radius: 14px; padding: 16px;
+  display: flex; flex-direction: column; gap: 18px; font-variant-numeric: tabular-nums; }
+.px-drawer-body h3 { font-size: 0.88rem; margin: 0 0 8px; }
+.px-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* figures: label left, tabular amount right */
+.px-lines { margin: 0; display: grid; }
+.px-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-top: 1px solid var(--s-border); font-size: 0.88rem; }
+.px-lines > div:first-child { border-top: 0; }
+.px-lines dt { color: var(--s-text-2); min-width: 0; overflow-wrap: anywhere; }
+.px-lines dt small { display: block; font-size: 0.76rem; }
+.px-lines dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.px-lines .is-total dt, .px-lines .is-total dd { color: var(--s-text); font-weight: 700; font-size: 1rem; }
+
+/* recorded events, oldest first */
+.px-timeline { list-style: none; margin: 0; padding: 0; }
+.px-timeline li { position: relative; padding: 0 0 16px 22px; font-size: 0.86rem; }
+.px-timeline li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--s-surface); border: 2px solid var(--selia-carbon); box-sizing: content-box; margin-left: -4px; }
+.px-timeline li::after { content: ""; position: absolute; left: 5px; top: 22px; bottom: -2px; width: 1px; background: var(--s-border-strong); }
+.px-timeline li:last-child { padding-bottom: 0; }
+.px-timeline li:last-child::after { content: none; }
+.px-timeline li:last-child::before { background: var(--selia-lime); }
+.px-timeline strong { display: block; font-weight: 650; color: var(--s-text); }
+.px-timeline .meta { color: var(--s-text-2); font-size: 0.79rem; }
+.px-timeline .why { margin: 4px 0 0; color: var(--s-text-2); overflow-wrap: anywhere; }
+.px-note { font-size: 0.82rem; color: var(--s-text-2); background: var(--s-surface-2); border-radius: var(--px-r-sm); padding: 10px 12px; margin: 0; }
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px) {
+  .px .kpi-grid { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0; }
+  .px .kpi-grid .kpi-card { padding: 12px 14px; border-left: 0; border-top: 1px solid var(--px-line); }
+  .px .kpi-grid .kpi-card:nth-child(-n+2) { border-top: 0; }
+  .px .kpi-grid .kpi-card:nth-child(even) { border-left: 1px solid var(--px-line); }
+  .px .kpi-grid .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .px .kpi-grid .kpi-number { font-size: 1.22rem; }
+  .px .btn, .px .chip, .px .select-pill, .px .search-inline .form-control, .px .pager button { min-height: 44px; }
+  .px .pager button { min-width: 44px; }
+  .px .chip-row { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding: 4px; margin: -4px; scrollbar-width: none; }
+  .px .chip { flex: none; }
+  .px .responsive-table tbody tr { border: 0; border-bottom: 1px solid var(--px-line); border-radius: 0; margin: 0; padding: 12px 14px; }
+  .px .responsive-table tbody tr:last-child { border-bottom: 0; }
+  .px .responsive-table tbody td { padding: 3px 0; }
+  .px .responsive-table tbody td::before { flex: none; }
+  .px .row-open { min-height: 44px; display: inline-flex; align-items: center; }
+  .px .form-control { min-height: 44px; }
+  .px .segmented button { min-height: 44px; }
+  .px-scrim { align-items: flex-end; }
+  .px-drawer { width: 100%; height: auto; max-height: 88dvh; border-radius: 20px 20px 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------------------------------------------------------------- opaque fallbacks */
+@supports not (backdrop-filter: blur(1px)) {
+  .px-drawer.mat-frost { background: var(--s-bg); }
+}
+@media (prefers-reduced-transparency: reduce) { .px-drawer.mat-frost { background: var(--s-bg); } }
+@media (forced-colors: active) {
+  .px .kpi-grid, .px .card, .px-drawer-body { border: 1px solid CanvasText; }
+  [data-lock] { color: GrayText; }
+}

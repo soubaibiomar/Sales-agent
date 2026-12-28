@@ -15,6 +15,8 @@ x-app-env: &app-env
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
   REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
   REDIS_URL: redis://:${REDIS_PASSWORD}@sales-ai-redis:6379/0
+  # F-29: authentication and call admission are refused (503 / busy) while Redis is down.
+  RATE_LIMIT_REDIS_FAILURE_POLICY: ${RATE_LIMIT_REDIS_FAILURE_POLICY:-fail_closed}
   S3_ENDPOINT_URL: http://sales-ai-minio:9000
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
@@ -23,6 +25,9 @@ x-app-env: &app-env
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
   MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?}
   VOICE_SESSION_SECRET: ${VOICE_SESSION_SECRET:?}
+  VOICE_WS_IDLE_TIMEOUT_SECONDS: ${VOICE_WS_IDLE_TIMEOUT_SECONDS:-180}
+  VOICE_WS_MAX_PER_USER: ${VOICE_WS_MAX_PER_USER:-5}
+  VOICE_WS_MAX_PER_TENANT: ${VOICE_WS_MAX_PER_TENANT:-50}
   QUOTE_LINK_SECRET: ${QUOTE_LINK_SECRET:?}
   INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY:?}
   WHATSAPP_WEBHOOK_SECRET: ${WHATSAPP_WEBHOOK_SECRET:?}
@@ -34,6 +39,24 @@ x-app-env: &app-env
   CARRIER_WEBHOOK_SECRET: ${CARRIER_WEBHOOK_SECRET:?}
   N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?}
   METRICS_TOKEN: ${METRICS_TOKEN:?}
+  # Control 21: disabled keeps every attachment quarantined. clamd needs `--profile clamav` as well.
+  ATTACHMENT_SCANNER_MODE: ${ATTACHMENT_SCANNER_MODE:-disabled}
+  CLAMD_HOST: ${CLAMD_HOST:-sales-ai-clamav}
+  CLAMD_PORT: ${CLAMD_PORT:-3310}
+  # C13 provider modes. The application default for payments is the development simulator, which production refuses
+  # at startup, so the stack passes every mode explicitly and falls back to disabled (nothing is sent). sandbox/live
+  # also need the matching *_OWNER_ACTIVATED=true and that provider's credentials, which are deliberately not wired
+  # here: without them startup fails closed and names the missing fields.
+  PAYMENT_PROVIDER_MODE: ${PAYMENT_PROVIDER_MODE:-disabled}
+  PAYMENT_OWNER_ACTIVATED: ${PAYMENT_OWNER_ACTIVATED:-false}
+  WHATSAPP_PROVIDER_MODE: ${WHATSAPP_PROVIDER_MODE:-disabled}
+  WHATSAPP_OWNER_ACTIVATED: ${WHATSAPP_OWNER_ACTIVATED:-false}
+  SMS_PROVIDER_MODE: ${SMS_PROVIDER_MODE:-disabled}
+  SMS_OWNER_ACTIVATED: ${SMS_OWNER_ACTIVATED:-false}
+  EMAIL_PROVIDER_MODE: ${EMAIL_PROVIDER_MODE:-disabled}
+  EMAIL_OWNER_ACTIVATED: ${EMAIL_OWNER_ACTIVATED:-false}
+  N8N_PROVIDER_MODE: ${N8N_PROVIDER_MODE:-disabled}
+  N8N_OWNER_ACTIVATED: ${N8N_OWNER_ACTIVATED:-false}
 
 x-hardening: &hardening
   read_only: true
@@ -73,7 +96,11 @@ services:
   sales-ai-worker:
     image: ${APP_IMAGE:-sales-ai-platform:local}
     command: ["python", "-m", "src.backend.worker"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # The worker handles one tenant after the other. API 10 + 10 and worker 2 + 3 = 25, the DatabaseConnectionsHigh limit.
+      DATABASE_POOL_SIZE: "2"
+      DATABASE_MAX_OVERFLOW: "3"
     healthcheck: { disable: true }
     depends_on:
       sales-ai-migrate: { condition: service_completed_successfully }

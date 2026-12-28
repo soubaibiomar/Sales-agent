@@ -1,1 +1,10 @@
-/* Selia — Clients (shared list styles live in design_system.css) */
+/* Selia — Clients. Composition lives in css/selia_flagship.css (.crm-tools, .crm-split, table.dense, .profile, .kanban). */
+.fx .crm-tools .select-fx { min-width: 180px; }
+.fx .profile .btn-sm { min-height: 36px; }
+.fx .profile section { display: grid; gap: 8px; }
+.fx .profile .list > li { padding: 9px 0; }
+.fx table.dense .status, .fx table.dense .temp { vertical-align: middle; }
+@media (max-width: 760px) {
+  .fx .crm-tools .select-fx { min-width: 0; flex: 1 1 100%; }
+  .fx table.dense td:nth-child(2) { justify-self: end; }
+}

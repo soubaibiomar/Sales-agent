@@ -37,9 +37,10 @@ from src.backend.domains.procurement.service import ProcurementService, OverRece
 from src.backend.domains.logistics.service import LogisticsService
 from src.backend.domains.support.service import SupportService
 from src.backend.domains.scheduling.service import SchedulingService
+from tests.pg_target import PG_TARGET
 
-PG_ASYNC_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_ASYNC_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 STEP06_TABLES = [
     "suppliers",
@@ -71,7 +72,7 @@ def real_pg06_tenants():
     t_beta = f"t_pg06_beta_{uuid.uuid4().hex[:8]}"
 
     # Insert test tenants as postgres admin
-    admin_conn_str = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
+    admin_conn_str = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
     with psycopg.connect(admin_conn_str) as conn:
         with conn.cursor() as cur:
             cur.execute("INSERT INTO tenants (id, name, slug) VALUES (%s, %s, %s)", (t_alpha, "PG06 Alpha", f"slug-{t_alpha}"))

@@ -1,0 +1,105 @@
+{
+ "mode": "rbac",
+ "base": "http://127.0.0.1:18791",
+ "startedAt": "2026-12-24T11:29:27.025Z",
+ "checks": [
+  {
+   "name": "rep: no company revenue card",
+   "ok": true,
+   "detail": "JEUDI 24 DÉCEMBRE · TABLEAU DE BORD COMMERCIAL\n\nBonjour Sara — 3 opportunités ouvertes, 3 devis en attente d’approbation.\n\nChiffres observés, scores heuristiques et sorties de modèle sont signalés sép"
+  },
+  {
+   "name": "rep: no restricted entry",
+   "ok": true,
+   "detail": [
+    "index.html",
+    "clients.html",
+    "pipeline.html",
+    "quotes.html",
+    "orders.html",
+    "schedule.html",
+    "inbox.html",
+    "index.html",
+    "clients.html",
+    "quotes.html",
+    "profile.html"
+   ]
+  },
+  {
+   "name": "rep: \"Devis\" replaces \"Analyses\" in the dock",
+   "ok": true,
+   "detail": [
+    "Accueil",
+    "Clients",
+    "Devis",
+    "Profil"
+   ]
+  },
+  {
+   "name": "rep: approvals say \"Accès restreint\", never 0",
+   "ok": true,
+   "detail": "Approbations\n\nChaque demande est validée par une autre personne que son auteur, avec un code de vérification.\n\nDevis à valider\nAccès restreint\nRemboursements à valider\nAccès restreint\nDevis à valider\nDEVIS\tMOTIF\tMARGE\tMONTANT TTC\tDEMANDÉ\tDÉCISION\n\nAccès restreint\nVotre rôle ne permet pas de consulte"
+  },
+  {
+   "name": "rep: stock changes are locked with a reason",
+   "ok": true
+  },
+  {
+   "name": "rep: pricing is locked and explained",
+   "ok": true
+  },
+  {
+   "name": "rep: only refusals (403) were reported",
+   "ok": true,
+   "detail": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18791/api/v1/payments/refunds?limit=200",
+     "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18791/api/v1/approvals/pending"
+    ],
+    "external": [],
+    "http": [
+     "403 GET /api/v1/payments/refunds",
+     "403 GET /api/v1/approvals/pending"
+    ]
+   }
+  },
+  {
+   "name": "reduced motion on index: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  },
+  {
+   "name": "reduced motion on orders: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  },
+  {
+   "name": "reduced motion on inbox: no movement",
+   "ok": true,
+   "detail": {
+    "reduced": true,
+    "moved": []
+   }
+  }
+ ],
+ "pages": [],
+ "expected403": {
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18791/api/v1/payments/refunds?limit=200",
+   "Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:18791/api/v1/approvals/pending"
+  ],
+  "external": [],
+  "http": [
+   "403 GET /api/v1/payments/refunds",
+   "403 GET /api/v1/approvals/pending"
+  ]
+ },
+ "failed": 0,
+ "passed": 10
+}

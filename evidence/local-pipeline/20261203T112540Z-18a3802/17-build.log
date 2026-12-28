@@ -1,0 +1,273 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\scripts\local\checks\build_image.py --tag selia/sales-ai-platform:18a3802 --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\evidence\local-pipeline\20261203T112540Z-18a3802\image.json
+# started 2026-12-03T11:41:00Z timeout=2400s
+base image python:3.14-slim-trixie: refreshed docker.io/library/python:3.14-slim-trixie
+$ git archive --format=tar 18a3802b9f7c0ba11989eb1a5ef08e592a994013 | docker build --pull=false -t selia/sales-ai-platform:18a3802 --label org.opencontainers.image.revision=18a3802b9f7c0ba11989eb1a5ef08e592a994013 --label org.opencontainers.image.created=2026-12-03T11:41:04Z --label org.opencontainers.image.vendor=Selia (local build) -
+source: commit 18a3802b9f7c0ba11989eb1a5ef08e592a994013, tree 3056bfe68c710d11e2df08ce64ed7585bfbdbf45
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 2.2s
+
+#1 [internal] load remote build context
+#1 DONE 2.2s
+
+#2 copy /context /
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim-trixie
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+#4 resolve docker.io/library/python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 0.1s done
+#4 DONE 0.1s
+
+#5 [build 2/4] RUN python -m venv /opt/venv
+#5 CACHED
+
+#6 [build 3/4] COPY requirements.txt /tmp/requirements.txt
+#6 DONE 1.2s
+
+#7 [build 4/4] RUN pip install --require-virtualenv -r /tmp/requirements.txt
+#7 1.301 Collecting fastapi==0.141.1 (from -r /tmp/requirements.txt (line 4))
+#7 1.484   Downloading fastapi-0.141.1-py3-none-any.whl.metadata (27 kB)
+#7 1.544 Collecting starlette==1.6.0 (from -r /tmp/requirements.txt (line 5))
+#7 1.583   Downloading starlette-1.6.0-py3-none-any.whl.metadata (6.4 kB)
+#7 1.625 Collecting uvicorn==0.53.0 (from -r /tmp/requirements.txt (line 6))
+#7 1.660   Downloading uvicorn-0.53.0-py3-none-any.whl.metadata (6.6 kB)
+#7 1.793 Collecting websockets==17.4 (from -r /tmp/requirements.txt (line 9))
+#7 1.823   Downloading websockets-17.4-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#7 1.931 Collecting pydantic==2.13.4 (from -r /tmp/requirements.txt (line 10))
+#7 1.960   Downloading pydantic-2.13.4-py3-none-any.whl.metadata (109 kB)
+#7 2.038 Collecting pydantic-settings==2.15.0 (from -r /tmp/requirements.txt (line 11))
+#7 2.073   Downloading pydantic_settings-2.15.0-py3-none-any.whl.metadata (3.9 kB)
+#7 2.106 Collecting email-validator==2.3.0 (from -r /tmp/requirements.txt (line 12))
+#7 2.149   Downloading email_validator-2.3.0-py3-none-any.whl.metadata (26 kB)
+#7 2.189 Collecting python-multipart==0.0.32 (from -r /tmp/requirements.txt (line 13))
+#7 2.223   Downloading python_multipart-0.0.32-py3-none-any.whl.metadata (2.1 kB)
+#7 2.552 Collecting SQLAlchemy==2.0.52 (from -r /tmp/requirements.txt (line 14))
+#7 2.583   Downloading sqlalchemy-2.0.52-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (9.6 kB)
+#7 2.714 Collecting greenlet==3.5.5 (from -r /tmp/requirements.txt (line 15))
+#7 2.845   Downloading greenlet-3.5.5-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (3.8 kB)
+#7 2.880 Collecting psycopg==3.3.6 (from -r /tmp/requirements.txt (line 16))
+#7 2.916   Downloading psycopg-3.3.6-py3-none-any.whl.metadata (4.4 kB)
+#7 3.055 Collecting psycopg-binary==3.3.6 (from -r /tmp/requirements.txt (line 17))
+#7 3.120   Downloading psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+#7 3.160 Collecting httpx==0.28.1 (from -r /tmp/requirements.txt (line 18))
+#7 3.217   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#7 3.268 Collecting redis==8.2.0 (from -r /tmp/requirements.txt (line 20))
+#7 3.308   Downloading redis-8.2.0-py3-none-any.whl.metadata (18 kB)
+#7 3.369 Collecting prometheus-client==0.26.0 (from -r /tmp/requirements.txt (line 21))
+#7 3.428   Downloading prometheus_client-0.26.0-py3-none-any.whl.metadata (2.1 kB)
+#7 3.465 Collecting PyJWT==2.15.0 (from -r /tmp/requirements.txt (line 22))
+#7 3.496   Downloading pyjwt-2.15.0-py3-none-any.whl.metadata (3.5 kB)
+#7 3.668 Collecting cryptography==50.0.1 (from -r /tmp/requirements.txt (line 23))
+#7 3.697   Downloading cryptography-50.0.1-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.3 kB)
+#7 3.736 Collecting filelock==4.2.1 (from -r /tmp/requirements.txt (line 24))
+#7 3.766   Downloading filelock-4.2.1-py3-none-any.whl.metadata (2.0 kB)
+#7 3.845 Collecting psutil==7.2.2 (from -r /tmp/requirements.txt (line 25))
+#7 3.872   Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+#7 3.914 Collecting faster-whisper==1.2.1 (from -r /tmp/requirements.txt (line 27))
+#7 3.947   Downloading faster_whisper-1.2.1-py3-none-any.whl.metadata (16 kB)
+#7 4.086 Collecting ctranslate2==4.9.1 (from -r /tmp/requirements.txt (line 28))
+#7 4.115   Downloading ctranslate2-4.9.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (11 kB)
+#7 4.166 Collecting piper-tts==1.8.0 (from -r /tmp/requirements.txt (line 29))
+#7 4.195   Downloading piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+#7 4.270 Collecting onnxruntime==1.31.0 (from -r /tmp/requirements.txt (line 30))
+#7 4.433   Downloading onnxruntime-1.31.0-cp314-cp314-manylinux_2_28_x86_64.whl.metadata (5.7 kB)
+#7 4.626 Collecting numpy==2.5.2 (from -r /tmp/requirements.txt (line 31))
+#7 4.657   Downloading numpy-2.5.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#7 4.698 Collecting typing-extensions>=4.8.0 (from fastapi==0.141.1->-r /tmp/requirements.txt (line 4))
+#7 4.726   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#7 4.758 Collecting typing-inspection>=0.4.2 (from fastapi==0.141.1->-r /tmp/requirements.txt (line 4))
+#7 4.786   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#7 4.819 Collecting annotated-doc>=0.0.2 (from fastapi==0.141.1->-r /tmp/requirements.txt (line 4))
+#7 4.846   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#7 4.888 Collecting anyio<5,>=3.6.2 (from starlette==1.6.0->-r /tmp/requirements.txt (line 5))
+#7 4.920   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#7 4.961 Collecting click>=7.0 (from uvicorn==0.53.0->-r /tmp/requirements.txt (line 6))
+#7 4.990   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#7 5.022 Collecting h11>=0.8 (from uvicorn==0.53.0->-r /tmp/requirements.txt (line 6))
+#7 5.050   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#7 5.082 Collecting annotated-types>=0.6.0 (from pydantic==2.13.4->-r /tmp/requirements.txt (line 10))
+#7 5.111   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#7 5.695 Collecting pydantic-core==2.46.4 (from pydantic==2.13.4->-r /tmp/requirements.txt (line 10))
+#7 5.723   Downloading pydantic_core-2.46.4-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.6 kB)
+#7 5.769 Collecting python-dotenv>=0.21.0 (from pydantic-settings==2.15.0->-r /tmp/requirements.txt (line 11))
+#7 5.800   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#7 5.852 Collecting dnspython>=2.0.0 (from email-validator==2.3.0->-r /tmp/requirements.txt (line 12))
+#7 5.881   Downloading dnspython-2.9.2-py3-none-any.whl.metadata (5.8 kB)
+#7 5.916 Collecting idna>=2.0.0 (from email-validator==2.3.0->-r /tmp/requirements.txt (line 12))
+#7 5.947   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#7 5.990 Collecting certifi (from httpx==0.28.1->-r /tmp/requirements.txt (line 18))
+#7 6.017   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#7 6.053 Collecting httpcore==1.* (from httpx==0.28.1->-r /tmp/requirements.txt (line 18))
+#7 6.097   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#7 6.210 Collecting cffi>=2.0.0 (from cryptography==50.0.1->-r /tmp/requirements.txt (line 23))
+#7 6.238   Downloading cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+#7 6.301 Collecting huggingface-hub>=0.21 (from faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 6.332   Downloading huggingface_hub-2.5.0-py3-none-any.whl.metadata (16 kB)
+#7 6.460 Collecting tokenizers<1,>=0.13 (from faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 6.580   Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (9.8 kB)
+#7 6.676 Collecting av>=11 (from faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 6.758   Downloading av-19.0.2-cp312-abi3-manylinux_2_28_x86_64.whl.metadata (5.0 kB)
+#7 6.921 Collecting tqdm (from faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 6.985   Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+#7 7.074 Collecting pyyaml<7,>=5.3 (from ctranslate2==4.9.1->-r /tmp/requirements.txt (line 28))
+#7 7.129   Downloading pyyaml-6.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#7 7.191 Collecting flatbuffers (from onnxruntime==1.31.0->-r /tmp/requirements.txt (line 30))
+#7 7.251   Downloading flatbuffers-25.12.19-py2.py3-none-any.whl.metadata (1.0 kB)
+#7 7.304 Collecting packaging (from onnxruntime==1.31.0->-r /tmp/requirements.txt (line 30))
+#7 7.358   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+#7 7.564 Collecting protobuf>=4.25.8 (from onnxruntime==1.31.0->-r /tmp/requirements.txt (line 30))
+#7 7.688   Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl.metadata (595 bytes)
+#7 7.766 Collecting pathvalidate<4,>=3 (from piper-tts==1.8.0->-r /tmp/requirements.txt (line 29))
+#7 7.805   Downloading pathvalidate-3.3.1-py3-none-any.whl.metadata (12 kB)
+#7 7.931 Collecting fsspec>=2023.5.0 (from huggingface-hub>=0.21->faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 7.993   Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+#7 8.176 Collecting hf-xet<2.0.0,>=1.6.0 (from huggingface-hub>=0.21->faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 8.224   Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+#7 8.329 Collecting httpx2<3,>=2.0.0 (from huggingface-hub>=0.21->faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 8.375   Downloading httpx2-2.17.0-py3-none-any.whl.metadata (12 kB)
+#7 8.477 Collecting httpcore2==2.17.0 (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 8.536   Downloading httpcore2-2.17.0-py3-none-any.whl.metadata (29 kB)
+#7 8.578 Collecting truststore>=0.10 (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1->-r /tmp/requirements.txt (line 27))
+#7 8.648   Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+#7 8.679 Collecting pycparser (from cffi>=2.0.0->cryptography==50.0.1->-r /tmp/requirements.txt (line 23))
+#7 8.705   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+#7 8.756 Downloading fastapi-0.141.1-py3-none-any.whl (131 kB)
+#7 8.826 Downloading starlette-1.6.0-py3-none-any.whl (75 kB)
+#7 8.858 Downloading uvicorn-0.53.0-py3-none-any.whl (87 kB)
+#7 8.946 Downloading websockets-17.4-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#7 9.001 Downloading pydantic-2.13.4-py3-none-any.whl (472 kB)
+#7 9.090 Downloading pydantic_settings-2.15.0-py3-none-any.whl (69 kB)
+#7 9.133 Downloading email_validator-2.3.0-py3-none-any.whl (35 kB)
+#7 9.201 Downloading python_multipart-0.0.32-py3-none-any.whl (30 kB)
+#7 9.311 Downloading sqlalchemy-2.0.52-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.3 MB)
+#7 9.624    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.3/3.3 MB 10.2 MB/s  0:00:00
+#7 9.654 Downloading greenlet-3.5.5-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (670 kB)
+#7 9.698    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 670.8/670.8 kB 16.7 MB/s  0:00:00
+#7 9.733 Downloading psycopg-3.3.6-py3-none-any.whl (215 kB)
+#7 9.803 Downloading psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.2 MB)
+#7 160.6    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸     4.7/5.2 MB 5.2 MB/s eta 0:00:01
+#7 160.6 WARNING: Connection interrupted while downloading.
+#7 160.6 WARNING: Attempting to resume incomplete download (4.7 MB/5.2 MB, attempt 1)
+#7 160.6 WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='files.pythonhosted.org', port=443): Failed to resolve 'files.pythonhosted.org' ([Errno -3] Temporary failure in name resolution)")': /packages/49/6d/7692d0d4e656b6cc9868d8acc2e3b42f17a0db4a625400a6d093cb0533a1/psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+#7 160.6 WARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='files.pythonhosted.org', port=443): Failed to resolve 'files.pythonhosted.org' ([Errno -3] Temporary failure in name resolution)")': /packages/49/6d/7692d0d4e656b6cc9868d8acc2e3b42f17a0db4a625400a6d093cb0533a1/psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+#7 160.6 WARNING: Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='files.pythonhosted.org', port=443): Failed to resolve 'files.pythonhosted.org' ([Errno -3] Temporary failure in name resolution)")': /packages/49/6d/7692d0d4e656b6cc9868d8acc2e3b42f17a0db4a625400a6d093cb0533a1/psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+#7 160.6 WARNING: Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='files.pythonhosted.org', port=443): Failed to resolve 'files.pythonhosted.org' ([Errno -3] Temporary failure in name resolution)")': /packages/49/6d/7692d0d4e656b6cc9868d8acc2e3b42f17a0db4a625400a6d093cb0533a1/psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+#7 160.6 WARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='files.pythonhosted.org', port=443): Failed to resolve 'files.pythonhosted.org' ([Errno -3] Temporary failure in name resolution)")': /packages/49/6d/7692d0d4e656b6cc9868d8acc2e3b42f17a0db4a625400a6d093cb0533a1/psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+#7 160.6 WARNING: Attempting to resume incomplete download (4.7 MB/5.2 MB, attempt 2)
+#7 161.3 Resuming download psycopg_binary-3.3.6-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.7 MB/5.2 MB)
+#7 161.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.2/5.2 MB 3.6 MB/s  0:00:00
+#7 161.5 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#7 161.5 Downloading redis-8.2.0-py3-none-any.whl (732 kB)
+#7 161.6    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 732.9/732.9 kB 10.7 MB/s  0:00:00
+#7 161.6 Downloading prometheus_client-0.26.0-py3-none-any.whl (64 kB)
+#7 161.6 Downloading pyjwt-2.15.0-py3-none-any.whl (33 kB)
+#7 161.7 Downloading cryptography-50.0.1-cp311-abi3-manylinux_2_34_x86_64.whl (4.7 MB)
+#7 162.1    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 11.7 MB/s  0:00:00
+#7 162.1 Downloading filelock-4.2.1-py3-none-any.whl (162 kB)
+#7 162.2 Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+#7 162.2 Downloading faster_whisper-1.2.1-py3-none-any.whl (1.1 MB)
+#7 162.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 13.6 MB/s  0:00:00
+#7 162.4 Downloading ctranslate2-4.9.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (28.3 MB)
+#7 163.7    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 28.3/28.3 MB 22.6 MB/s  0:00:01
+#7 163.8 Downloading onnxruntime-1.31.0-cp314-cp314-manylinux_2_28_x86_64.whl (23.8 MB)
+#7 165.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 23.8/23.8 MB 14.7 MB/s  0:00:01
+#7 165.5 Downloading piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl (34.1 MB)
+#7 168.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 34.1/34.1 MB 14.3 MB/s  0:00:02
+#7 168.0 Downloading numpy-2.5.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#7 168.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 18.4 MB/s  0:00:00
+#7 169.0 Downloading pydantic_core-2.46.4-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.1 MB)
+#7 169.1    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 17.6 MB/s  0:00:00
+#7 169.1 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#7 169.1 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#7 169.2 Downloading pathvalidate-3.3.1-py3-none-any.whl (24 kB)
+#7 169.2 Downloading pyyaml-6.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (819 kB)
+#7 169.2    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 819.5/819.5 kB 21.8 MB/s  0:00:00
+#7 169.3 Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.4 MB)
+#7 169.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 19.1 MB/s  0:00:00
+#7 169.5 Downloading huggingface_hub-2.5.0-py3-none-any.whl (863 kB)
+#7 169.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 863.6/863.6 kB 13.9 MB/s  0:00:00
+#7 169.5 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#7 169.6 Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.3 MB)
+#7 170.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.3/4.3 MB 10.7 MB/s  0:00:00
+#7 170.0 Downloading httpx2-2.17.0-py3-none-any.whl (100 kB)
+#7 170.0 Downloading httpcore2-2.17.0-py3-none-any.whl (86 kB)
+#7 170.1 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#7 170.1 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#7 170.1 Downloading av-19.0.2-cp312-abi3-manylinux_2_28_x86_64.whl (35.0 MB)
+#7 172.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.0/35.0 MB 12.6 MB/s  0:00:02
+#7 172.9 Downloading cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#7 173.0 Downloading dnspython-2.9.2-py3-none-any.whl (360 kB)
+#7 173.1 Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+#7 173.1 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#7 173.1 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#7 173.2 Downloading packaging-26.4-py3-none-any.whl (140 kB)
+#7 173.2 Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+#7 173.3 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#7 173.3 Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+#7 173.3 Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+#7 173.4 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#7 173.4 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#7 173.4 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#7 173.5 Downloading flatbuffers-25.12.19-py2.py3-none-any.whl (26 kB)
+#7 173.5 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#7 174.3 Installing collected packages: flatbuffers, websockets, typing-extensions, truststore, tqdm, redis, pyyaml, python-multipart, python-dotenv, PyJWT, pycparser, psycopg-binary, psycopg, psutil, protobuf, prometheus-client, pathvalidate, packaging, numpy, idna, hf-xet, h11, greenlet, fsspec, filelock, dnspython, click, certifi, av, annotated-types, annotated-doc, uvicorn, typing-inspection, SQLAlchemy, pydantic-core, onnxruntime, httpcore2, httpcore, email-validator, ctranslate2, cffi, anyio, starlette, pydantic, piper-tts, httpx2, httpx, cryptography, pydantic-settings, huggingface-hub, fastapi, tokenizers, faster-whisper
+#7 235.1 
+#7 235.1 Successfully installed PyJWT-2.15.0 SQLAlchemy-2.0.52 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 av-19.0.2 certifi-2026.11.20 cffi-2.1.1 click-8.5.1 cryptography-50.0.1 ctranslate2-4.9.1 dnspython-2.9.2 email-validator-2.3.0 fastapi-0.141.1 faster-whisper-1.2.1 filelock-4.2.1 flatbuffers-25.12.19 fsspec-2026.9.0 greenlet-3.5.5 h11-0.16.0 hf-xet-1.8.0 httpcore-1.0.9 httpcore2-2.17.0 httpx-0.28.1 httpx2-2.17.0 huggingface-hub-2.5.0 idna-3.20 numpy-2.5.2 onnxruntime-1.31.0 packaging-26.4 pathvalidate-3.3.1 piper-tts-1.8.0 prometheus-client-0.26.0 protobuf-7.36.2 psutil-7.2.2 psycopg-3.3.6 psycopg-binary-3.3.6 pycparser-3.12 pydantic-2.13.4 pydantic-core-2.46.4 pydantic-settings-2.15.0 python-dotenv-1.2.4 python-multipart-0.0.32 pyyaml-6.0.4 redis-8.2.0 starlette-1.6.0 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.53.0 websockets-17.4
+#7 DONE 240.4s
+
+#8 [runtime 2/6] RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources  && apt-get update  && apt-get -y --no-install-recommends upgrade  && apt-get clean && rm -rf /var/lib/apt/lists/*  && groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --home-dir /srv --shell /usr/sbin/nologin app  && mkdir -p /models /srv && chown app:app /models
+#8 CACHED
+
+#9 [runtime 3/6] COPY --from=build /opt/venv /opt/venv
+#9 DONE 70.1s
+
+#10 [runtime 4/6] RUN /opt/venv/bin/python -m pip uninstall -y pip  && /usr/local/bin/python -m pip uninstall -y pip setuptools wheel || true  && rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/bin/pip*
+#10 15.38 Found existing installation: pip 26.2.2
+#10 15.41 Uninstalling pip-26.2.2:
+#10 19.21   Successfully uninstalled pip-26.2.2
+#10 21.73 Found existing installation: pip 26.2.2
+#10 21.76 Uninstalling pip-26.2.2:
+#10 22.31   Successfully uninstalled pip-26.2.2
+#10 22.32 WARNING: Skipping setuptools as it is not installed.
+#10 22.32 WARNING: Skipping wheel as it is not installed.
+#10 22.32 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#10 DONE 23.7s
+
+#11 [runtime 5/6] WORKDIR /srv
+#11 DONE 0.9s
+
+#12 [runtime 6/6] COPY --chown=app:app src ./src
+#12 DONE 0.3s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 28.0s done
+#13 exporting manifest sha256:35749580d14be2ea3f42a789cca772535739262110694f7cfe9a3af597335f7e 0.0s done
+#13 exporting config sha256:e707e6c80abed9eea84793c3925d67819a64cd73deeae48f8a6938c0b1d01995 0.0s done
+#13 exporting attestation manifest sha256:b2211a80cc69ebc083adacd9746a00242e602798e0b460f5187afbf52130de9c 0.0s done
+#13 exporting manifest list sha256:2afd44713bb4ff331174932c3180c4258f080d48a68f996da88313e5397d5977 done
+#13 naming to docker.io/selia/sales-ai-platform:18a3802 done
+#13 unpacking to docker.io/selia/sales-ai-platform:18a3802
+#13 unpacking to docker.io/selia/sales-ai-platform:18a3802 24.6s done
+#13 DONE 52.9s
+{
+ "tag": "selia/sales-ai-platform:18a3802",
+ "id": "sha256:2afd44713bb4ff331174932c3180c4258f080d48a68f996da88313e5397d5977",
+ "revision": "18a3802b9f7c0ba11989eb1a5ef08e592a994013",
+ "source_tree": "3056bfe68c710d11e2df08ce64ed7585bfbdbf45",
+ "created": "2026-12-03T11:41:04Z",
+ "size_mb": 963.9,
+ "user": "10001:10001",
+ "labels": {
+  "org.opencontainers.image.created": "2026-12-03T11:41:04Z",
+  "org.opencontainers.image.revision": "18a3802b9f7c0ba11989eb1a5ef08e592a994013",
+  "org.opencontainers.image.source": "https://github.com/soubaibiomar/Sales-agent",
+  "org.opencontainers.image.title": "sales-ai-platform",
+  "org.opencontainers.image.vendor": "Selia (local build)"
+ }
+}
+
+# finished 2026-12-03T11:48:01Z exit=0 timed_out=False

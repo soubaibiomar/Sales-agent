@@ -2,6 +2,15 @@
 Email and Gmail Ingestion Channel Adapter.
 Implements SPF/DKIM authentication verification, XSS sanitization, and MIME normalization.
 (Baseline Controls 16, 19, 22)
+
+C13 hardening:
+* The ingestion relay is authenticated with a timestamped HMAC-SHA256 (X-Selia-Timestamp,
+  X-Selia-Signature: sha256=<hex> over "<ts>.<raw body>"), compared in constant time with a
+  bounded replay window - the same standard as payment and n8n webhooks. The old plain "=="
+  Bearer comparison is gone.
+* SPF and DKIM fail closed: a missing, unknown or non-"pass" result marks the message
+  unauthenticated (it used to default to "pass"); the webhook route rejects it.
+* Delivery events (delivered / bounced / complained / dropped) are parsed for the lifecycle.
 """
 import re
 import html
@@ -9,23 +18,53 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 
 from src.backend.integrations.base import BaseChannelAdapter, NormalizedInboundEvent
+from src.backend.integrations.providers.webhook_auth import verify_relay_signature
 
 EMAIL_REGEX = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+")
 
 class EmailAdapter(BaseChannelAdapter):
     """Adapter for inbound and outbound email / Gmail integration."""
 
-    def verify_webhook_signature(self, headers: Dict[str, str], raw_body: bytes, secret: str) -> bool:
+    def verify_webhook_signature(self, headers: Dict[str, str], raw_body: bytes, secret: str,
+                                 tolerance_seconds: int = 300) -> bool:
         """
-        Validates webhook authorization token or signature for email ingestion service.
+        Constant-time HMAC-SHA256 over "<timestamp>.<raw body>" with a replay window (C13).
+        Fails closed on a missing secret, signature or timestamp.
         """
-        auth_header = headers.get("Authorization") or headers.get("authorization")
-        if not auth_header:
-            return False
-        
-        # Check Bearer secret or shared token
-        token = auth_header.replace("Bearer ", "").strip()
-        return token == secret
+        ok, _ = verify_relay_signature(headers, raw_body, secret, tolerance_seconds)
+        return ok
+
+    @staticmethod
+    def sender_authentication(payload: Dict[str, Any]) -> Dict[str, Any]:
+        """SPF and DKIM must both be an explicit "pass"; anything else (absent, none, softfail...) fails."""
+        spf = str(payload.get("spf") or "").strip().lower()
+        dkim = str(payload.get("dkim") or "").strip().lower()
+        return {"spf": spf or "missing", "dkim": dkim or "missing",
+                "authenticated": spf == "pass" and dkim == "pass"}
+
+    @staticmethod
+    def parse_delivery_events(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """
+        Normalizes provider delivery events: {"events": [{"event": "bounced", "message_id": "<...>",
+        "recipient": "...", "reason": "...", "bounce_type": "hard"}]} (a single object is accepted too).
+        """
+        items = payload.get("events")
+        if items is None:
+            items = [payload]
+        out: List[Dict[str, Any]] = []
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            message_id = str(item.get("message_id") or item.get("Message-ID") or "").strip()
+            event = str(item.get("event") or "").strip().lower()
+            if not message_id or not event:
+                continue
+            out.append({"message_id": message_id, "event": event,
+                        "recipient": str(item.get("recipient") or "").strip().lower(),
+                        "reason": str(item.get("reason") or "")[:300],
+                        "bounce_type": str(item.get("bounce_type") or "").strip().lower(),
+                        "event_id": str(item.get("event_id") or "")})
+        return out
 
     def sanitize_content(self, raw_html_or_text: str) -> str:
         """
@@ -70,10 +109,9 @@ class EmailAdapter(BaseChannelAdapter):
         if subject:
             content = f"Subject: {subject}\n\n{content}"
 
-        # SPF / DKIM verification check
-        spf_status = str(payload.get("spf", "pass")).lower()
-        dkim_status = str(payload.get("dkim", "pass")).lower()
-        is_authenticated = (spf_status == "pass" and dkim_status == "pass")
+        # SPF / DKIM verification - fail closed (C13): missing results are NOT a pass.
+        auth = self.sender_authentication(payload)
+        is_authenticated = auth["authenticated"]
 
         attachments = []
         raw_attachments = payload.get("attachments", [])
@@ -83,7 +121,7 @@ class EmailAdapter(BaseChannelAdapter):
                 "mime_type": att.get("content_type", "application/octet-stream"),
                 "file_size": att.get("size", 0),
                 "url": att.get("url"),
-                "is_safe": True
+                "is_safe": False  # the relay only declares the file; core/attachment_scanner.py decides (control 21)
             })
 
         event = NormalizedInboundEvent(

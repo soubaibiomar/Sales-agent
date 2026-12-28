@@ -1,0 +1,96 @@
+PASS login with password + TOTP
+PASS home@desktop no console errors
+PASS home@desktop no CSP violations
+PASS home@desktop no horizontal overflow — overflow=0
+PASS voice-agent@desktop no console errors
+PASS voice-agent@desktop no CSP violations
+PASS voice-agent@desktop no horizontal overflow — overflow=0
+PASS voice-copilot@desktop no console errors
+PASS voice-copilot@desktop no CSP violations
+PASS voice-copilot@desktop no horizontal overflow — overflow=0
+PASS clients@desktop no console errors
+PASS clients@desktop no CSP violations
+PASS clients@desktop no horizontal overflow — overflow=0
+FAIL analytics@desktop no console errors — Failed to load resource: the server responded with a status of 503 (Service Unavailable) [http: 503 /api/v1/mlops/overview]
+PASS analytics@desktop no CSP violations
+PASS analytics@desktop no horizontal overflow — overflow=0
+PASS home@tablet no console errors
+PASS home@tablet no CSP violations
+PASS home@tablet no horizontal overflow — overflow=0
+PASS voice-agent@tablet no console errors
+PASS voice-agent@tablet no CSP violations
+PASS voice-agent@tablet no horizontal overflow — overflow=0
+PASS voice-copilot@tablet no console errors
+PASS voice-copilot@tablet no CSP violations
+PASS voice-copilot@tablet no horizontal overflow — overflow=0
+PASS clients@tablet no console errors
+PASS clients@tablet no CSP violations
+PASS clients@tablet no horizontal overflow — overflow=0
+FAIL analytics@tablet no console errors — Failed to load resource: the server responded with a status of 503 (Service Unavailable) [http: 503 /api/v1/mlops/overview]
+PASS analytics@tablet no CSP violations
+PASS analytics@tablet no horizontal overflow — overflow=0
+PASS home@mobile no console errors
+PASS home@mobile no CSP violations
+PASS home@mobile no horizontal overflow — overflow=0
+PASS voice-agent@mobile no console errors
+PASS voice-agent@mobile no CSP violations
+PASS voice-agent@mobile no horizontal overflow — overflow=0
+PASS voice-copilot@mobile no console errors
+PASS voice-copilot@mobile no CSP violations
+PASS voice-copilot@mobile no horizontal overflow — overflow=0
+PASS clients@mobile no console errors
+PASS clients@mobile no CSP violations
+PASS clients@mobile no horizontal overflow — overflow=0
+FAIL analytics@mobile no console errors — Failed to load resource: the server responded with a status of 503 (Service Unavailable) [http: 503 /api/v1/mlops/overview]
+PASS analytics@mobile no CSP violations
+PASS analytics@mobile no horizontal overflow — overflow=0
+PASS shell shows real user identity — Bonjour Nadia
+PASS notifications fetched live — http://127.0.0.1:8765/api/v1/notifications/history?limit=8 200
+PASS palette offers client search
+PASS palette routes to clients.html?q= — http://127.0.0.1:8765/app/clients.html?q=Atlas
+PASS palette->clients no console errors
+PASS palette->clients no CSP violations
+PASS palette->clients no horizontal overflow — overflow=0
+PASS mobile dock sheet opens
+PASS sheet closes on Escape
+PASS tablet 834 shows no dock
+PASS clients@desktop prospects temperature badges have text — CHAUD,CHAUD,TIÈDE,FROID,DISQUALIFIÉ,NON ÉVALUÉ
+PASS clients@desktop empty search state
+PASS clients-flows@desktop no console errors
+PASS clients-flows@desktop no CSP violations
+PASS clients-flows@desktop no horizontal overflow — overflow=0
+PASS clients@mobile prospects temperature badges have text — CHAUD,CHAUD,TIÈDE,FROID,DISQUALIFIÉ,NON ÉVALUÉ
+PASS clients@mobile empty search state
+PASS clients-flows@mobile no console errors
+PASS clients-flows@mobile no CSP violations
+PASS clients-flows@mobile no horizontal overflow — overflow=0
+PASS voice: renderer selected — webgl2
+PASS voice: initial offline — offline
+PASS voice: mic blocked label truthful — Micro indisponible : saisie texte
+PASS voice: idle after session init (not listening) — idle
+PASS voice: turn latency (s) — 27.5 s, feed 3 -> 5
+PASS voice: agent reply rendered — Appel chiffré et conforme à la loi 09-08. La divulgation lég || Cet appel est enregistré à des fins de qualité et utilise un || Micro non autorisé : la session continue en saisie texte. || ClientBonjour, quels sont vos horaires d'ouverture ? || Selia (IA)Bonjour ! Nous sommes ouverts du lundi au vendredi
+PASS voice: thinking observed during turn — connecting>idle>thinking>idle
+PASS voice: real WS frames — SESSION_INITIALIZED,TURN_COMPLETED
+PASS voice: offline after end — connecting>idle>thinking>idle>offline
+PASS voice: WebGL contexts released on pagehide — {"n":1,"lost":[true]}
+PASS voice-agent-flow no console errors
+PASS voice-agent-flow no CSP violations
+PASS voice-agent-flow no horizontal overflow — overflow=0
+PASS voice: state sequence — connecting > idle > thinking > idle > offline
+PASS copilot: response rendered — Les réponses s'appuient sur les données de votre organisation. Aucune action sen || VousQuel est le chiffre d'affaires de ce mois ? || Copilote SeliaSur la période courante, nous comptabilisons 0 commandes payées po
+PASS copilot: thinking then idle — thinking>idle
+PASS copilot-flow no console errors
+PASS copilot-flow no CSP violations
+PASS copilot-flow no horizontal overflow — overflow=0
+PASS home reduced-transparency removes topbar blur — none
+PASS home-reduced no console errors
+PASS home-reduced no CSP violations
+PASS home-reduced no horizontal overflow — overflow=0
+PASS voice-agent reduced-transparency removes topbar blur — none
+PASS voice-agent-reduced no console errors
+PASS voice-agent-reduced no CSP violations
+PASS voice-agent-reduced no horizontal overflow — overflow=0
+PASS keyboard: skip link first + visible focus ring — Aller au contenu
+
+91/94 checks passed

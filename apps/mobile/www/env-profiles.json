@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "local-windows": {
+      "label": "Local Windows Development (Loopback Only)",
+      "origin": "http://127.0.0.1:8000",
+      "allowLoopbackDev": true,
+      "productionAllowed": false
+    },
+    "android-emulator": {
+      "label": "Android Emulator Development (Host Loopback 10.0.2.2)",
+      "origin": "http://10.0.2.2:8000",
+      "allowLoopbackDev": true,
+      "productionAllowed": false
+    },
+    "physical-device-lan": {
+      "label": "Authorized Physical Device (Local HTTPS Reverse Proxy Required)",
+      "origin": "",
+      "allowLoopbackDev": false,
+      "productionAllowed": false
+    },
+    "commercial-production": {
+      "label": "Commercial Production (Owner-Authorized HTTPS Domain Required)",
+      "origin": "",
+      "allowLoopbackDev": false,
+      "productionAllowed": true
+    }
+  }
+}

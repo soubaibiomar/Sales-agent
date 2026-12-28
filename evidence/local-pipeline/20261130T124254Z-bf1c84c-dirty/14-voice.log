@@ -1,0 +1,55 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\voice_probe.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261130T124254Z-bf1c84c-dirty\regression-junit.xml --report C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261130T124254Z-bf1c84c-dirty\voice_probe.json
+# started 2026-11-30T12:50:13Z timeout=900s
+voice tests from the regression run: 47 selected tests, 47 passed, 0 not passed
+  passed  tests/security/test_group_a_p0_regressions.py::test_f13_telephony_requires_signature_and_derives_tenant
+  passed  tests/security/test_group_a_p0_regressions.py::test_f13_websocket_requires_session_token
+  passed  tests/security/test_group_c_regressions.py::test_f13_worker_applies_retention
+  passed  tests/security/test_group_d_regressions.py::test_f17_model_proposed_tool_call_is_executed_and_grounds_the_answer
+  passed  tests/security/test_group_d_regressions.py::test_f17_disallowed_or_invented_tool_calls_give_no_evidence
+  passed  tests/security/test_group_d_regressions.py::test_f17_no_hardcoded_tool_identifiers_left
+  passed  tests/security/test_group_d_regressions.py::test_f18_embedding_model_recorded_and_spaces_never_mixed
+  passed  tests/security/test_group_d_regressions.py::test_f18_no_silent_fallback_when_embedding_model_is_down
+  passed  tests/security/test_group_d_regressions.py::test_f18_api_ignores_client_supplied_roles
+  passed  tests/security/test_group_d_regressions.py::test_f27_eviction_uses_live_ollama_residency
+  passed  tests/security/test_group_d_regressions.py::test_f27_embedding_model_is_not_evicted
+  passed  tests/security/test_group_d_regressions.py::test_f15_missing_voice_fails_closed_without_fake_audio
+  passed  tests/security/test_group_d_regressions.py::test_f15_real_tts_produces_speech_not_a_tone
+  passed  tests/voice/test_audio_pipeline_and_vad.py::test_audio_chunk_wav_conversion_and_rms
+  passed  tests/voice/test_audio_pipeline_and_vad.py::test_silence_chunk_properties
+  passed  tests/voice/test_audio_pipeline_and_vad.py::test_vad_speech_detection_and_turn_completion
+  passed  tests/voice/test_audio_pipeline_and_vad.py::test_barge_in_interruption_triggers_cancellation
+  passed  tests/voice/test_audio_pipeline_and_vad.py::test_barge_in_manual_abort
+  passed  tests/voice/test_customer_voice_security.py::test_pii_redaction_credit_card_cin_and_pins
+  passed  tests/voice/test_customer_voice_security.py::test_prompt_injection_detection_in_transcripts
+  passed  tests/voice/test_customer_voice_security.py::test_customer_voice_caller_id_anti_spoofing_gate
+  passed  tests/voice/test_customer_voice_security.py::test_customer_voice_human_escalation_handoff
+  passed  tests/voice/test_customer_voice_security.py::test_customer_voice_prompt_injection_rejection
+  passed  tests/voice/test_manager_copilot_and_mfa.py::test_manager_copilot_safe_sales_and_approval_insights
+  passed  tests/voice/test_manager_copilot_and_mfa.py::test_manager_copilot_high_risk_spoken_rejection_and_action_preview
+  passed  tests/voice/test_manager_copilot_expanded_queries.py::test_manager_pipeline_and_shipments_telemetry
+  passed  tests/voice/test_manager_copilot_expanded_queries.py::test_manager_agent_health_and_po_telemetry
+  passed  tests/voice/test_manager_copilot_expanded_queries.py::test_manager_high_risk_order_cancellation_and_bulk_mutation_guard
+  passed  tests/voice/test_multilingual_voice_end_to_end.py::test_multilingual_voice_matrix_evaluation_benchmark
+  passed  tests/voice/test_multilingual_voice_matrix.py::test_multilingual_matrix_classification
+  passed  tests/voice/test_multilingual_voice_matrix.py::test_code_switching_detection_darija_french
+  passed  tests/voice/test_multilingual_voice_matrix.py::test_speech_synthesis_profiles_and_durations
+  passed  tests/voice/test_multilingual_voice_matrix.py::test_transcribe_audio_chunk_empty_vs_valid
+  passed  tests/voice/test_telephony_adapter_and_security.py::test_g711_mulaw_codec_and_resampling
+  passed  tests/voice/test_telephony_adapter_and_security.py::test_telephony_signature_and_replay_protection
+  passed  tests/voice/test_telephony_adapter_and_security.py::test_voice_call_flood_rate_limiter
+  passed  tests/voice/test_telephony_adapter_and_security.py::test_voice_callback_queue
+  passed  tests/voice/test_telephony_adapter_and_security.py::test_telephony_inbound_api_and_callbacks
+  passed  tests/voice/test_voice_agent_ecosystem_integration.py::test_customer_voice_human_takeover_silencing
+  passed  tests/voice/test_voice_agent_ecosystem_integration.py::test_customer_voice_supervisor_turn_fencing_and_routing
+  passed  tests/voice/test_voice_agent_ecosystem_integration.py::test_verified_customer_order_lookup_provenance
+  passed  tests/voice/test_voice_api_contract.py::test_full_customer_voice_api_lifecycle
+  passed  tests/voice/test_voice_api_contract.py::test_manager_copilot_api_and_step_up_mfa_flow
+  passed  tests/voice/test_voice_real_postgres.py::test_real_postgres_voice_tables_rls_isolation
+  passed  tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_full_lifecycle
+  passed  tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_binary_audio_pcm_streaming
+  passed  tests/voice/test_voice_websocket_streaming.py::test_voice_websocket_reports_server_failure_instead_of_hanging
+  fr-FR voice=fr_FR-siwis-medium audio=3.4s tts=1874ms stt=3767ms recall=0.67 transcript='Bonjour, je voudrais suivre ma commande n°42.'
+  en-US voice=en_US-lessac-medium audio=3.08s tts=2341ms stt=1149ms recall=0.82 transcript='Hello, I would like to track my order number 42.'
+  ar-MA voice=ar_JO-kareem-medium audio=3.83s tts=2473ms stt=1571ms recall=0.83 transcript='مرحبا أريد تتبع طلبي من فضلكة'
+
+# finished 2026-11-30T12:50:27Z exit=0 timed_out=False

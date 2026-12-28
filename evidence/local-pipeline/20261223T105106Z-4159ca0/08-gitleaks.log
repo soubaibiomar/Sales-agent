@@ -1,0 +1,12 @@
+$ C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4159ca0cfbf4-13012\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4159ca0cfbf4-13012\scripts\local\checks\gitleaks_scan.py --out C:\Users\omar\AppData\Local\selia-pipeline\snapshots\4159ca0cfbf4-13012\evidence\local-pipeline\20261223T105106Z-4159ca0\gitleaks.json
+# started 2026-12-23T10:52:03Z timeout=900s
+Scanning 148 commits reachable from all refs
+[90m10:52AM[0m [31mERR[0m [1m[git] fatal: not a git repository: /repo/C:/Users/omar/Documents/Sales agent/.git/worktrees/4159ca0cfbf4-13012[0m
+[90m10:52AM[0m [31mERR[0m [1mskipping finding links: unable to parse remote URL[0m [36merror=[0m[31m[1m"command failed (128): exit status 128, stderr: fatal: not a git repository: /repo/C:/Users/omar/Documents/Sales agent/.git/worktrees/4159ca0cfbf4-13012"[0m[0m
+[90m10:52AM[0m [31mERR[0m [36merror=[0m[31m[1m"stderr is not empty"[0m[0m
+[90m10:52AM[0m [32mINF[0m [1m0 commits scanned.[0m
+[90m10:52AM[0m [32mINF[0m [1mscanned ~0 bytes (0) in 81.6ms[0m
+[90m10:52AM[0m [32mINF[0m [1mno leaks found[0m
+Gitleaks PASS: no secrets in the reachable history
+
+# finished 2026-12-23T10:52:04Z exit=0 timed_out=False

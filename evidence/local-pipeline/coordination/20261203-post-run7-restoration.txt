@@ -1,0 +1,25 @@
+Restoration after run 20261203T142214Z-2361a9a (2026-12-03T14:37:09Z)
+MAINTiDOC cycle06: started the 16 containers listed in 20261203-stopped-containers.txt (they had exited 255 in the 14:16:57Z Docker engine restart). No volume, image, network or config changes.
+maintidoc-cycle06-dev-20261201-agent-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-document-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-gateway-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-ingestion-dispatcher-1	Up 2 minutes
+maintidoc-cycle06-dev-20261201-ingestion-parser-1	Up 2 minutes
+maintidoc-cycle06-dev-20261201-ingestion-worker-1	Up 2 minutes
+maintidoc-cycle06-dev-20261201-maintenance-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-minio-1	Up 2 minutes
+maintidoc-cycle06-dev-20261201-ollama-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-postgres-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-qdrant-1	Up 2 minutes
+maintidoc-cycle06-dev-20261201-rag-1	Up 2 minutes (healthy)
+maintidoc-cycle06-dev-20261201-redis-1	Up About a minute
+maintidoc-cycle06-dev-20261201-session-1	Up About a minute (healthy)
+maintidoc-cycle06-dev-20261201-voice-1	Up About a minute (healthy)
+maintidoc-cycle06-dev-20261201-web-1	Up About a minute (healthy)
+Readiness: web http://127.0.0.1:5517/ -> 200, /ready -> 200, /healthz -> 200
+postgres: /var/run/postgresql:5432 - accepting connections
+VESTRA (untouched):
+vestra-vestra-web-1	Up 7 minutes (healthy)
+vestra-vestra-ai-1	Up 14 minutes (healthy)
+vestra-vestra-firebase-1	Up 20 minutes (healthy)
+Shared ollama-docker (untouched): Up 20 minutes

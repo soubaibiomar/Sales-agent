@@ -1,0 +1,17 @@
+{
+  "ami_originate_accepted": true,
+  "recipient_1002_uas": {
+    "register_status": 200,
+    "answered_200_ok": true,
+    "received_ack": true,
+    "rx_packets": 464,
+    "rx_audio_seconds": 9.28
+  },
+  "audiosocket_sessions": {
+    "134d15e2-92fa-46bd-b246-efbc2dd1d429": {
+      "frames_in": 278,
+      "frames_out": 464,
+      "active": false
+    }
+  }
+}

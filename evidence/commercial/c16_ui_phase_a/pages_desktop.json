@@ -1,0 +1,853 @@
+{
+ "mode": "pages_desktop",
+ "base": "http://127.0.0.1:18791",
+ "startedAt": "2026-12-24T11:34:35.247Z",
+ "checks": [
+  {
+   "name": "index@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "index@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "index@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "index@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 20,
+    "worst": 5.99,
+    "low": []
+   }
+  },
+  {
+   "name": "index@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "index@desktop: WebGL2 sphere renders",
+   "ok": true,
+   "detail": {
+    "size": [
+     76,
+     76
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "name": "voice_agent@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_agent@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_agent@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "voice_agent@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 5,
+    "worst": 10.22,
+    "low": []
+   }
+  },
+  {
+   "name": "voice_agent@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_agent@desktop: WebGL2 sphere renders",
+   "ok": true,
+   "detail": {
+    "size": [
+     340,
+     340
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "name": "voice_copilot@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_copilot@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_copilot@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "voice_copilot@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 4,
+    "worst": 10.22,
+    "low": []
+   }
+  },
+  {
+   "name": "voice_copilot@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_copilot@desktop: WebGL2 sphere renders",
+   "ok": true,
+   "detail": {
+    "size": [
+     340,
+     340
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "name": "clients@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "clients@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "clients@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "clients@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 48,
+    "worst": 5.99,
+    "low": []
+   }
+  },
+  {
+   "name": "clients@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "analytics_dashboard@desktop: no console error",
+   "ok": true,
+   "detail": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18791/api/v1/mlops/overview"
+   ]
+  },
+  {
+   "name": "analytics_dashboard@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "analytics_dashboard@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "analytics_dashboard@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 33,
+    "worst": 5.99,
+    "low": []
+   }
+  },
+  {
+   "name": "analytics_dashboard@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quotes@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quotes@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quotes@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "quotes@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 47,
+    "worst": 7.53,
+    "low": []
+   }
+  },
+  {
+   "name": "quotes@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quotes@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_builder@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_builder@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_builder@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "quote_builder@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 68,
+    "worst": 8.6,
+    "low": []
+   }
+  },
+  {
+   "name": "quote_builder@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_builder@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "approvals@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "approvals@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "approvals@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "approvals@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 68,
+    "worst": 7.89,
+    "low": []
+   }
+  },
+  {
+   "name": "approvals@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "approvals@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "orders@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "orders@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "orders@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "orders@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 53,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "orders@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "orders@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "checkout@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "checkout@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "checkout@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "checkout@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 42,
+    "worst": 8.21,
+    "low": []
+   }
+  },
+  {
+   "name": "checkout@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "checkout@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inbox@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inbox@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inbox@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "inbox@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 15,
+    "worst": 8.6,
+    "low": []
+   }
+  },
+  {
+   "name": "inbox@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inbox@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "catalog@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "catalog@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "catalog@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "catalog@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 57,
+    "worst": 8.21,
+    "low": []
+   }
+  },
+  {
+   "name": "catalog@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "catalog@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inventory@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inventory@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inventory@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "inventory@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 58,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "inventory@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "inventory@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "pages": [
+  {
+   "page": "index",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 20,
+    "worst": 5.99,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": {
+    "size": [
+     76,
+     76
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "page": "voice_agent",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 5,
+    "worst": 10.22,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick",
+     "section.ctx-panel.mat-smoke.is-thick",
+     "p#sphereLabel.state-chip.mat-smoke",
+     "div.control-dock.mat-liquid.is-dark",
+     "section.ctx-panel.mat-smoke.is-thick"
+    ],
+    "nested": [],
+    "inMain": [
+     "section.ctx-panel.mat-smoke.is-thick",
+     "p#sphereLabel.state-chip.mat-smoke",
+     "div.control-dock.mat-liquid.is-dark",
+     "section.ctx-panel.mat-smoke.is-thick"
+    ]
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": {
+    "size": [
+     340,
+     340
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "page": "voice_copilot",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 4,
+    "worst": 10.22,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick",
+     "section.ctx-panel.mat-smoke.is-thick",
+     "p#sphereLabel.state-chip.mat-smoke",
+     "section.ctx-panel.mat-smoke.is-thick"
+    ],
+    "nested": [],
+    "inMain": [
+     "section.ctx-panel.mat-smoke.is-thick",
+     "p#sphereLabel.state-chip.mat-smoke",
+     "section.ctx-panel.mat-smoke.is-thick"
+    ]
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": {
+    "size": [
+     340,
+     340
+    ],
+    "glError": 0,
+    "lost": false
+   }
+  },
+  {
+   "page": "clients",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 48,
+    "worst": 5.99,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "analytics_dashboard",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 33,
+    "worst": 5.99,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18791/api/v1/mlops/overview"
+   ],
+   "external": [],
+   "http": [
+    "503 GET /api/v1/mlops/overview"
+   ],
+   "sphere": null
+  },
+  {
+   "page": "quotes",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 47,
+    "worst": 7.53,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "quote_builder",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 68,
+    "worst": 8.6,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "approvals",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 68,
+    "worst": 7.89,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "orders",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 53,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "checkout",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 42,
+    "worst": 8.21,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "inbox",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 15,
+    "worst": 8.6,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "catalog",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 57,
+    "worst": 8.21,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "inventory",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 58,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  }
+ ],
+ "mlopsBridgeAbsent": [
+  {
+   "at": "analytics_dashboard@desktop",
+   "notices": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18791/api/v1/mlops/overview"
+   ]
+  }
+ ],
+ "failed": 0,
+ "passed": 76
+}

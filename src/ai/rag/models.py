@@ -4,7 +4,7 @@ Step 08: Model Gateway, RAG, Router, Protected Tools and Output Verification
 """
 from datetime import datetime
 from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class DocumentIngestRequest(BaseModel):
@@ -27,6 +27,12 @@ class DocumentResponse(BaseModel):
     chunk_count: int = 0
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("poison_reason")
+    @classmethod
+    def _without_the_rule(cls, value: Optional[str]) -> Optional[str]:
+        """Rows stored before 2026-12-26 also quote the filter rule, after a colon."""
+        return value.split(":", 1)[0] if value else value
 
 
 class RAGQueryRequest(BaseModel):

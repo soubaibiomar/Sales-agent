@@ -11,7 +11,9 @@
 
   async function load() {
     const [s, q] = await Promise.all([V.getJson('/api/v1/saas/subscription'), V.getJson('/api/v1/saas/quotas')]);
-    if (!s.ok) { $('kpis').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(s)) + '</p>'; }
+    const refused = s.status === 403 && q.status === 403;
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
+    if (!s.ok) $('kpis').innerHTML = V.failHtml(s);
     else {
       sub = s.data;
       const days = Math.max(0, Math.ceil((new Date(sub.current_period_end) - Date.now()) / 86400000));
@@ -20,7 +22,7 @@
         L.kpi('calendar', 'sand', 'Fin de période', V.esc(V.date(sub.current_period_end)), days + ' jour(s) restant(s)') +
         L.kpi('users', 'terra', 'Sièges', V.esc((sub.limits || {}).max_seats ?? '—'));
     }
-    if (!q.ok) { $('quotas').innerHTML = '<li class="data-state data-state--error" role="alert">' + V.esc(V.errorText(q)) + '</li>'; return; }
+    if (!q.ok) { $('quotas').innerHTML = '<li class="quota-state">' + V.failHtml(q) + '</li>'; return; }
     $('periodLabel').textContent = q.data.period_month ? 'Mois ' + q.data.period_month : '';
     const quotas = q.data.quotas || {};
     $('quotas').innerHTML = Object.keys(quotas).map(k => {
@@ -32,6 +34,7 @@
   }
 
   function init() {
+    window.SeliaPrecision.gate($('btnAdjust'), 'saas:manage');
     $('btnAdjust').addEventListener('click', () => {
       const l = (sub && sub.limits) || {};
       $('qTokens').value = l.monthly_token_limit || ''; $('qVoice').value = l.monthly_voice_minutes_limit || '';

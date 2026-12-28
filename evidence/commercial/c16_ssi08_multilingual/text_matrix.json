@@ -1,0 +1,232 @@
+{
+ "generated_at": "2026-12-24T11:17:41.861298+00:00",
+ "base_commit": "418d675",
+ "what": "Deterministic TEXT matcher only. This is NOT spoken accuracy.",
+ "phrase_origin": "Written by the author of the rules. No native speaker or real manager phrase.",
+ "ssi08_11_intents": {
+  "en-US": {
+   "total": 11,
+   "before": 11,
+   "after": 11,
+   "after_misses": []
+  },
+  "fr-FR": {
+   "total": 11,
+   "before": 11,
+   "after": 11,
+   "after_misses": []
+  },
+  "ar-MA": {
+   "total": 11,
+   "before": 0,
+   "after": 11,
+   "after_misses": []
+  },
+  "ary-Arab": {
+   "total": 11,
+   "before": 0,
+   "after": 11,
+   "after_misses": []
+  },
+  "ary-Latn": {
+   "total": 11,
+   "before": 6,
+   "after": 11,
+   "after_misses": []
+  }
+ },
+ "c14_whisper_transcripts_replayed": {
+  "note": "Transcripts recorded in C14 re-scored by the new matcher; the rules were tuned on these. No new audio. ary-Latn was read by a French voice and is not a valid Darija sample.",
+  "en-US": {
+   "total": 11,
+   "before": 11,
+   "after": 11,
+   "after_misses": []
+  },
+  "fr-FR": {
+   "total": 11,
+   "before": 9,
+   "after": 11,
+   "after_misses": []
+  },
+  "ar-MA": {
+   "total": 11,
+   "before": 0,
+   "after": 11,
+   "after_misses": []
+  },
+  "ary-Arab": {
+   "total": 11,
+   "before": 0,
+   "after": 11,
+   "after_misses": []
+  },
+  "ary-Latn": {
+   "total": 11,
+   "before": 4,
+   "after": 4,
+   "after_misses": [
+    {
+     "expected": "NEXT_ACTION",
+     "got": null,
+     "text": "Que nous y a-t-il à toi, j'ai y'a-t-il à ce Nindirem 3 à de clients?"
+    },
+    {
+     "expected": "COACHING",
+     "got": null,
+     "text": "Kifaki neuf d'air l'agent, y s'est assaine, okno, omano neuf, adatrof, dialo."
+    },
+    {
+     "expected": "WHY_HOT",
+     "got": null,
+     "text": "3. La 4 clients MSNF SCoone"
+    },
+    {
+     "expected": "TOP_QUALIFIED",
+     "got": null,
+     "text": "Je connois les clients limos deux à l'un que tard."
+    },
+    {
+     "expected": "QUOTES_AWAITING",
+     "got": null,
+     "text": "Que nous, Hommale et de Villiciano, décision diale client ?"
+    },
+    {
+     "expected": "FOLLOW_UPS",
+     "got": null,
+     "text": "Je connais mal les clients, les Casnain et l'Anne sur Homme-Lioum."
+    },
+    {
+     "expected": "LOST_REASONS",
+     "got": null,
+     "text": "Trois laxernales à feradcher ?"
+    }
+   ]
+  }
+ },
+ "development_phrases": {
+  "en-US": {
+   "total": 22,
+   "before": 21,
+   "after": 22,
+   "after_misses": []
+  },
+  "fr-FR": {
+   "total": 33,
+   "before": 23,
+   "after": 33,
+   "after_misses": []
+  },
+  "ar-MA": {
+   "total": 44,
+   "before": 0,
+   "after": 44,
+   "after_misses": []
+  },
+  "ary-Arab": {
+   "total": 44,
+   "before": 0,
+   "after": 44,
+   "after_misses": []
+  },
+  "ary-Latn": {
+   "total": 44,
+   "before": 6,
+   "after": 44,
+   "after_misses": []
+  }
+ },
+ "code_switched": {
+  "total": 20,
+  "before": 7,
+  "after": 20,
+  "after_misses": []
+ },
+ "collisions": {
+  "total": 14,
+  "before": 3,
+  "after": 14,
+  "after_misses": []
+ },
+ "negatives": {
+  "total": 142,
+  "refused_before": 141,
+  "refused_after": 142,
+  "captured_after": []
+ },
+ "fresh_probes_first_pass": {
+  "1": {
+   "note": "Written after the rules were frozen, by the same author. Not blind to the vocabulary, not from native speakers or real managers.",
+   "matched": 37,
+   "total": 99,
+   "wrong_intent": 1,
+   "by_language": {
+    "ar-MA": {
+     "matched": 10,
+     "total": 33
+    },
+    "ary-Arab": {
+     "matched": 14,
+     "total": 33
+    },
+    "ary-Latn": {
+     "matched": 13,
+     "total": 33
+    }
+   },
+   "negatives_refused": 30,
+   "negatives_total": 30
+  },
+  "2": {
+   "note": "Written after the second freeze, by the same author. First pass recorded before any fix; its misses were then used for the last widening. Not from native speakers or real managers.",
+   "matched": 34,
+   "total": 66,
+   "wrong_intent": 1,
+   "by_language": {
+    "ar-MA": {
+     "matched": 10,
+     "total": 22
+    },
+    "ary-Arab": {
+     "matched": 14,
+     "total": 22
+    },
+    "ary-Latn": {
+     "matched": 10,
+     "total": 22
+    }
+   },
+   "negatives_refused": 30,
+   "negatives_total": 30
+  },
+  "3": {
+   "note": "Written after the final freeze, by the same author, and never tuned against: its misses are left as they are. Not from native speakers or real managers.",
+   "matched": 40,
+   "total": 66,
+   "wrong_intent": 0,
+   "by_language": {
+    "ar-MA": {
+     "matched": 10,
+     "total": 22
+    },
+    "ary-Arab": {
+     "matched": 12,
+     "total": 22
+    },
+    "ary-Latn": {
+     "matched": 18,
+     "total": 22
+    }
+   },
+   "negatives_refused": 20,
+   "negatives_total": 20
+  }
+ },
+ "latency_us": {
+  "samples": 11520,
+  "p50": 50,
+  "p95": 112,
+  "p99": 159,
+  "max": 1168
+ }
+}

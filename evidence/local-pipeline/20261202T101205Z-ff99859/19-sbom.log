@@ -1,0 +1,5 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\trivy_scan.py sbom --image selia/sales-ai-platform:ff99859 --out C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T101205Z-ff99859
+# started 2026-12-02T10:23:14Z timeout=900s
+SBOM PASS: 140 packages, SPDX SPDX-2.3 -> sbom.spdx.json
+
+# finished 2026-12-02T10:23:16Z exit=0 timed_out=False

@@ -5,14 +5,16 @@
   'use strict';
   const V = window.SalesViews, UI = window.SalesAI;
   const $ = (id) => document.getElementById(id);
-  const DEP = { database: 'Base de données (PostgreSQL)', ollama: 'Modèles IA (Ollama)' };
+  const DEP = { database: 'Base de données (PostgreSQL)', redis: 'Limites et cache (Redis)', ollama: 'Modèles IA (Ollama)' };
   const kpi = (icon, tone, label, value, extra) => '<article class="kpi-card"><span class="kpi-icon' + (tone ? ' kpi-icon--' + tone : '') + '">' + UI.icon(icon, 22) +
     '</span><div class="kpi-body"><span class="kpi-label">' + V.esc(label) + '</span><span class="kpi-number">' + value + '</span>' + (extra ? '<span class="kpi-delta">' + V.esc(extra) + '</span>' : '') + '</div></article>';
   const mb = (v) => (v == null ? '—' : Math.round(Number(v)).toLocaleString('fr-FR') + ' Mo');
 
   async function load() {
     const h = await V.getJson('/api/v1/observability/health');
-    if (!h.ok) { $('kpis').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(h)) + '</p>'; $('deps').innerHTML = ''; $('hardware').innerHTML = ''; return; }
+    // One source for the whole page: without it the two cards would stay empty, so they are hidden.
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = !h.ok; });
+    if (!h.ok) { $('kpis').innerHTML = V.failHtml(h); return; }
     const d = h.data, deps = d.dependencies || {}, hw = d.hardware || {}, ram = hw.ram_mb || {}, vram = hw.vram_mb || {};
     const ready = d.status === 'READY';
     $('kpis').innerHTML = kpi('target', ready ? '' : 'terra', 'Service', V.pill(ready ? 'Prêt' : 'Non prêt', ready ? 'ok' : 'danger')) +

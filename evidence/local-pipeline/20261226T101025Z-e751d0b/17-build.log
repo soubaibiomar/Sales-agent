@@ -1,0 +1,222 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\e751d0b2d4ed-9952\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\e751d0b2d4ed-9952\scripts\local\checks\build_image.py --tag selia/sales-ai-platform:e751d0b --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\e751d0b2d4ed-9952\evidence\local-pipeline\20261226T101025Z-e751d0b\image.json
+# started 2026-12-26T10:18:49Z timeout=2400s
+base image python:3.14-slim-trixie: refreshed docker.io/library/python:3.14-slim-trixie
+$ git archive --format=tar e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61 | docker build --pull=false -t selia/sales-ai-platform:e751d0b --label org.opencontainers.image.revision=e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61 --label org.opencontainers.image.created=2026-12-26T10:18:51Z --label org.opencontainers.image.vendor=Selia (local build) -
+source: commit e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61, tree 7fd90d1e302dc56c11f45087d5d88524a6b13332
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 0.9s
+
+#1 [internal] load remote build context
+#1 DONE 0.9s
+
+#2 copy /context /
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim-trixie
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+#4 resolve docker.io/library/python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 0.0s done
+#4 CACHED
+
+#5 [build 2/4] RUN python -m venv /opt/venv
+#5 CACHED
+
+#6 [build 3/4] COPY requirements.txt /tmp/requirements.txt
+#6 CACHED
+
+#7 [build 4/4] RUN pip install --require-virtualenv -r /tmp/requirements.txt
+#7 CACHED
+
+#8 [rootfs 2/5] RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources  && apt-get update  && apt-get -y --no-install-recommends upgrade  && apt-get clean && rm -rf /var/lib/apt/lists/*  && groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --home-dir /srv --shell /usr/sbin/nologin app  && mkdir -p /models /srv && chown app:app /models
+#8 0.555 Hit:1 https://deb.debian.org/debian trixie InRelease
+#8 0.595 Get:2 https://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+#8 0.699 Get:3 https://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+#8 0.764 Get:4 https://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+#8 1.708 Get:5 https://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+#8 1.760 Get:6 https://deb.debian.org/debian-security trixie-security/main amd64 Packages [322 kB]
+#8 2.236 Fetched 10.1 MB in 2s (5154 kB/s)
+#8 2.236 Reading package lists...
+#8 2.636 Reading package lists...
+#8 3.056 Building dependency tree...
+#8 3.165 Reading state information...
+#8 3.214 Calculating upgrade...
+#8 3.377 0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+#8 5.055 useradd warning: app's uid 10001 is greater than SYS_UID_MAX 999
+#8 DONE 5.1s
+
+#9 [rootfs 3/5] COPY --from=build /opt/venv /opt/venv
+#9 DONE 11.5s
+
+#10 [rootfs 4/5] RUN /opt/venv/bin/python -m pip uninstall -y pip  && /usr/local/bin/python -m pip uninstall -y pip setuptools wheel || true  && rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/bin/pip*
+#10 0.914 Found existing installation: pip 26.3
+#10 0.934 Uninstalling pip-26.3:
+#10 1.038   Successfully uninstalled pip-26.3
+#10 1.630 Found existing installation: pip 26.3
+#10 1.657 Uninstalling pip-26.3:
+#10 1.800   Successfully uninstalled pip-26.3
+#10 1.809 WARNING: Skipping setuptools as it is not installed.
+#10 1.810 WARNING: Skipping wheel as it is not installed.
+#10 1.811 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#10 DONE 2.0s
+
+#11 [rootfs 5/5] RUN rm -f /usr/local/lib/python3.*/lib-dynload/_sqlite3.* /usr/local/lib/python3.*/lib-dynload/_curses*           /usr/local/lib/python3.*/lib-dynload/readline.* /usr/local/lib/python3.*/lib-dynload/_uuid.*  && export DEBIAN_FRONTEND=noninteractive  && remove() { dpkg --purge --force-depends --force-remove-essential --force-remove-protected "$@"; }  && remove apt adduser libapt-pkg7.0 sqv debian-archive-keyring       login passwd mount util-linux bsdutils init-system-helpers sysvinit-utils       libpam-runtime libpam-modules libpam-modules-bin libpam0g libsemanage2 libsemanage-common       liblastlog2-2 libmount1 libblkid1 libsmartcols1 libuuid1 libsystemd0 libudev1       libsqlite3-0 libreadline8t64 readline-common ncurses-bin ncurses-base libncursesw6 bash libtinfo6  && remove debconf  && remove perl-base  && remove dpkg  && rm -rf /var/cache/* /var/log/* /tmp/*
+#11 0.208 (Reading database ... 5657 files and directories currently installed.)
+#11 0.208 Removing apt (3.0.4) ...
+#11 0.262 Purging configuration files for apt (3.0.4) ...
+#11 0.325 dpkg: warning: while removing apt, directory '/var/log/apt' not empty so not removed
+#11 0.325 dpkg: warning: while removing apt, directory '/etc/apt/sources.list.d' not empty so not removed
+#11 0.354 Removing adduser (3.152) ...
+#11 0.383 Purging configuration files for adduser (3.152) ...
+#11 0.422 Removing libapt-pkg7.0:amd64 (3.0.4) ...
+#11 0.464 Removing sqv (1.3.0-3+b2) ...
+#11 0.502 Removing debian-archive-keyring (2025.1) ...
+#11 0.563 Purging configuration files for debian-archive-keyring (2025.1) ...
+#11 0.613 dpkg: warning: overriding problem because --force enabled:
+#11 0.613 dpkg: warning: this is a protected package; it should not be removed
+#11 0.613 Removing login (1:4.16.0-2+really2.41.5-0+deb13u1) ...
+#11 0.636 Purging configuration files for login (1:4.16.0-2+really2.41.5-0+deb13u1) ...
+#11 0.660 Removing passwd (1:4.17.5-0+deb13u1) ...
+#11 0.691 Purging configuration files for passwd (1:4.17.5-0+deb13u1) ...
+#11 0.716 Removing mount (2.41.5-0+deb13u1) ...
+#11 0.743 dpkg: warning: overriding problem because --force enabled:
+#11 0.743 dpkg: warning: this is an essential package; it should not be removed
+#11 0.743 Removing util-linux (2.41.5-0+deb13u1) ...
+#11 0.765 Purging configuration files for util-linux (2.41.5-0+deb13u1) ...
+#11 0.808 dpkg: warning: overriding problem because --force enabled:
+#11 0.808 dpkg: warning: this is an essential package; it should not be removed
+#11 0.809 Removing bsdutils (1:2.41.5-0+deb13u1) ...
+#11 0.827 dpkg: warning: overriding problem because --force enabled:
+#11 0.827 dpkg: warning: this is an essential package; it should not be removed
+#11 0.828 Removing init-system-helpers (1.69~deb13u1) ...
+#11 0.847 dpkg: warning: while removing init-system-helpers, directory '/var/lib/systemd' not empty so not removed
+#11 0.847 dpkg: warning: while removing init-system-helpers, directory '/etc/systemd/system' not empty so not removed
+#11 0.854 dpkg: warning: overriding problem because --force enabled:
+#11 0.854 dpkg: warning: this is an essential package; it should not be removed
+#11 0.855 Removing sysvinit-utils (3.14-4) ...
+#11 0.881 Removing libpam-runtime (1.7.0-5) ...
+#11 0.894 Purging configuration files for libpam-runtime (1.7.0-5) ...
+#11 0.959 rmdir: failed to remove '/var/lib/pam': No such file or directory
+#11 0.982 Removing libpam-modules:amd64 (1.7.0-5) ...
+#11 0.996 Purging configuration files for libpam-modules:amd64 (1.7.0-5) ...
+#11 1.036 dpkg: warning: while removing libpam-modules:amd64, directory '/etc/security' not empty so not removed
+#11 1.045 Removing libpam-modules-bin (1.7.0-5) ...
+#11 1.058 Purging configuration files for libpam-modules-bin (1.7.0-5) ...
+#11 1.077 Removing libpam0g:amd64 (1.7.0-5) ...
+#11 1.087 Purging configuration files for libpam0g:amd64 (1.7.0-5) ...
+#11 1.148 Removing libsemanage2:amd64 (3.8.1-1) ...
+#11 1.169 Removing libsemanage-common (3.8.1-1) ...
+#11 1.178 Purging configuration files for libsemanage-common (3.8.1-1) ...
+#11 1.196 Removing liblastlog2-2:amd64 (2.41.5-0+deb13u1) ...
+#11 1.223 Removing libmount1:amd64 (2.41.5-0+deb13u1) ...
+#11 1.240 Removing libblkid1:amd64 (2.41.5-0+deb13u1) ...
+#11 1.261 Removing libsmartcols1:amd64 (2.41.5-0+deb13u1) ...
+#11 1.279 Removing libuuid1:amd64 (2.41.5-0+deb13u1) ...
+#11 1.301 Removing libudev1:amd64 (257.13-1~deb13u1) ...
+#11 1.320 Removing libsqlite3-0:amd64 (3.46.1-7+deb13u2) ...
+#11 1.337 Removing libreadline8t64:amd64 (8.2-6) ...
+#11 1.347 Removing 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+#11 1.354 Removing 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+#11 1.358 Removing 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+#11 1.362 Removing 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+#11 1.368 Purging configuration files for libreadline8t64:amd64 (8.2-6) ...
+#11 1.385 Removing readline-common (8.2-6) ...
+#11 1.395 Purging configuration files for readline-common (8.2-6) ...
+#11 1.412 dpkg: warning: overriding problem because --force enabled:
+#11 1.412 dpkg: warning: this is an essential package; it should not be removed
+#11 1.413 Removing ncurses-bin (6.5+20250216-2) ...
+#11 1.430 dpkg: warning: overriding problem because --force enabled:
+#11 1.430 dpkg: warning: this is an essential package; it should not be removed
+#11 1.431 Removing ncurses-base (6.5+20250216-2) ...
+#11 1.447 Purging configuration files for ncurses-base (6.5+20250216-2) ...
+#11 1.466 Removing libncursesw6:amd64 (6.5+20250216-2) ...
+#11 1.518 dpkg: warning: overriding problem because --force enabled:
+#11 1.518 dpkg: warning: this is an essential package; it should not be removed
+#11 1.518 Removing bash (5.2.37-2+b10) ...
+#11 1.537 Purging configuration files for bash (5.2.37-2+b10) ...
+#11 1.575 Removing libtinfo6:amd64 (6.5+20250216-2) ...
+#11 1.703 dpkg: libsystemd0:amd64: dependency problems, but removing anyway as you requested:
+#11 1.703  coreutils depends on libsystemd0 (>= 254).
+#11 1.703 
+#11 1.703 Removing libsystemd0:amd64 (257.13-1~deb13u1) ...
+#11 1.748 Processing triggers for libc-bin (2.41-12+deb13u6) ...
+#11 1.775 Processing triggers for debianutils (5.23.2) ...
+#11 1.856 dpkg: debconf: dependency problems, but removing anyway as you requested:
+#11 1.856  tzdata depends on debconf (>= 0.5) | debconf-2.0; however:
+#11 1.856   Package debconf is to be removed.
+#11 1.856   Package debconf-2.0 is not installed.
+#11 1.856   Package debconf which provides debconf-2.0 is to be removed.
+#11 1.856  ca-certificates depends on debconf (>= 0.5) | debconf-2.0; however:
+#11 1.856   Package debconf is to be removed.
+#11 1.856   Package debconf-2.0 is not installed.
+#11 1.856   Package debconf which provides debconf-2.0 is to be removed.
+#11 1.856  tzdata depends on debconf (>= 0.5) | debconf-2.0; however:
+#11 1.856   Package debconf is to be removed.
+#11 1.856   Package debconf-2.0 is not installed.
+#11 1.856   Package debconf which provides debconf-2.0 is to be removed.
+#11 1.856  ca-certificates depends on debconf (>= 0.5) | debconf-2.0; however:
+#11 1.856   Package debconf is to be removed.
+#11 1.856   Package debconf-2.0 is not installed.
+#11 1.856   Package debconf which provides debconf-2.0 is to be removed.
+#11 1.856 
+#11 1.858 (Reading database ... 3813 files and directories currently installed.)
+#11 1.858 Removing debconf (1.5.91) ...
+#11 1.878 Purging configuration files for debconf (1.5.91) ...
+#11 1.892 dpkg: warning: while removing debconf, directory '/var/cache/debconf' not empty so not removed
+#11 1.892 dpkg: warning: while removing debconf, directory '/etc/apt/apt.conf.d' not empty so not removed
+#11 1.906 dpkg: warning: overriding problem because --force enabled:
+#11 1.906 dpkg: warning: this is an essential package; it should not be removed
+#11 1.908 (Reading database ... 3654 files and directories currently installed.)
+#11 1.908 Removing perl-base (5.40.1-6+deb13u1) ...
+#11 1.974 dpkg: warning: overriding problem because --force enabled:
+#11 1.974 dpkg: warning: this is an essential package; it should not be removed
+#11 1.976 (Reading database ... 2922 files and directories currently installed.)
+#11 1.977 Removing dpkg (1.22.22) ...
+#11 1.992 Purging configuration files for dpkg (1.22.22) ...
+#11 2.004 dpkg: warning: while removing dpkg, directory '/var/lib/dpkg/updates' not empty so not removed
+#11 2.004 dpkg: warning: while removing dpkg, directory '/var/lib/dpkg/info' not empty so not removed
+#11 2.004 dpkg: warning: while removing dpkg, directory '/var/lib/dpkg/alternatives' not empty so not removed
+#11 2.005 dpkg: warning: while removing dpkg, directory '/etc/dpkg/dpkg.cfg.d' not empty so not removed
+#11 2.005 dpkg: warning: while removing dpkg, directory '/etc/alternatives' not empty so not removed
+#11 DONE 2.0s
+
+#12 [runtime 1/3] COPY --from=rootfs / /
+#12 DONE 9.5s
+
+#13 [runtime 2/3] WORKDIR /srv
+#13 DONE 3.9s
+
+#14 [runtime 3/3] COPY --chown=app:app src ./src
+#14 DONE 0.2s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 15.0s done
+#15 exporting manifest sha256:75c0e5c9a7da6ac652fae6cc116f21da99652dd04d658aca01ddc50b7c0ed358 done
+#15 exporting config sha256:d62899bc72635bcbb0f2a70ca9a00e92a897ffbbf229cef42022590bc83beb72 0.0s done
+#15 exporting attestation manifest sha256:b5d8b7dcbd33085ce28830d286b601cf0348a13d324d40776142e79ba1e84b4f 0.0s done
+#15 exporting manifest list sha256:16349e2255b13553b24d968473d80c696d03b68d576933f37987d664f13821e1 done
+#15 naming to docker.io/selia/sales-ai-platform:e751d0b done
+#15 unpacking to docker.io/selia/sales-ai-platform:e751d0b
+#15 unpacking to docker.io/selia/sales-ai-platform:e751d0b 11.2s done
+#15 DONE 26.3s
+{
+ "tag": "selia/sales-ai-platform:e751d0b",
+ "id": "sha256:16349e2255b13553b24d968473d80c696d03b68d576933f37987d664f13821e1",
+ "revision": "e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61",
+ "source_tree": "7fd90d1e302dc56c11f45087d5d88524a6b13332",
+ "created": "2026-12-26T10:18:51Z",
+ "size_mb": 908.3,
+ "user": "10001:10001",
+ "labels": {
+  "org.opencontainers.image.created": "2026-12-26T10:18:51Z",
+  "org.opencontainers.image.revision": "e751d0b2d4ed3551a38cf0dd65a7c190e8f67e61",
+  "org.opencontainers.image.source": "https://github.com/soubaibiomar/Sales-agent",
+  "org.opencontainers.image.title": "sales-ai-platform",
+  "org.opencontainers.image.vendor": "Selia (local build)"
+ }
+}
+
+# finished 2026-12-26T10:19:55Z exit=0 timed_out=False

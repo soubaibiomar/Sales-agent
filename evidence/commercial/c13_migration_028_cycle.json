@@ -1,0 +1,106 @@
+{
+  "target": "127.0.0.1:5432/sales_ai_db",
+  "cycle_ok": true,
+  "steps": [
+    {
+      "step": "before",
+      "opt_outs_table": true,
+      "rls": true,
+      "forced": true,
+      "policies": [
+        "tenant_isolation_notification_opt_outs"
+      ],
+      "app_privileges": [
+        "INSERT",
+        "SELECT"
+      ],
+      "notification_log_columns": [
+        "delivered_at",
+        "failed_at",
+        "outbox_event_id",
+        "provider_message_id",
+        "provider_name",
+        "provider_status",
+        "read_at"
+      ],
+      "outbox_columns": [
+        "provider_message_id",
+        "provider_name"
+      ],
+      "status_default": "'QUEUED'::character varying",
+      "status_check_allows_lifecycle": false
+    },
+    {
+      "step": "reset_to_pre_028",
+      "opt_outs_table": false,
+      "notification_log_columns": [],
+      "outbox_columns": [],
+      "status_default": "'PENDING'::character varying",
+      "status_check_allows_lifecycle": false
+    },
+    {
+      "step": "up",
+      "opt_outs_table": true,
+      "rls": true,
+      "forced": true,
+      "policies": [
+        "tenant_isolation_notification_opt_outs"
+      ],
+      "app_privileges": [
+        "INSERT",
+        "SELECT"
+      ],
+      "notification_log_columns": [
+        "delivered_at",
+        "failed_at",
+        "outbox_event_id",
+        "provider_message_id",
+        "provider_name",
+        "provider_status",
+        "read_at"
+      ],
+      "outbox_columns": [
+        "provider_message_id",
+        "provider_name"
+      ],
+      "status_default": "'QUEUED'::character varying",
+      "status_check_allows_lifecycle": true
+    },
+    {
+      "step": "down",
+      "opt_outs_table": false,
+      "notification_log_columns": [],
+      "outbox_columns": [],
+      "status_default": "'PENDING'::character varying",
+      "status_check_allows_lifecycle": false
+    },
+    {
+      "step": "up_again",
+      "opt_outs_table": true,
+      "rls": true,
+      "forced": true,
+      "policies": [
+        "tenant_isolation_notification_opt_outs"
+      ],
+      "app_privileges": [
+        "INSERT",
+        "SELECT"
+      ],
+      "notification_log_columns": [
+        "delivered_at",
+        "failed_at",
+        "outbox_event_id",
+        "provider_message_id",
+        "provider_name",
+        "provider_status",
+        "read_at"
+      ],
+      "outbox_columns": [
+        "provider_message_id",
+        "provider_name"
+      ],
+      "status_default": "'QUEUED'::character varying",
+      "status_check_allows_lifecycle": true
+    }
+  ]
+}

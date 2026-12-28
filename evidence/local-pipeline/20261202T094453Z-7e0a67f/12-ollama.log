@@ -1,0 +1,91 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py --junit C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T094453Z-7e0a67f\regression-junit.xml --report C:\Users\omar\Documents\Sales agent\evidence\local-pipeline\20261202T094453Z-7e0a67f\ollama_probe.json
+# started 2026-12-02T09:55:22Z timeout=900s
+model tests from the regression run: 40 selected tests, 40 passed, 0 not passed
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_grounded_price
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_ungrounded_price_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_unauthorized_discount_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_claim_verifier_unverified_stock_rejection
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_output_guard_pii_redaction_and_ai_disclosure
+  passed  tests/ai/test_claim_verifier_and_guard.py::test_output_guard_ungrounded_fallback
+  passed  tests/ai/test_model_gateway.py::test_pii_redaction_moroccan_cin_and_cc
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_happy_path
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_fallback_simulation
+  passed  tests/ai/test_model_gateway.py::test_model_gateway_health_telemetry
+  passed  tests/ai/test_rag_pipeline.py::test_rag_ingest_and_clean_chunking
+  passed  tests/ai/test_rag_pipeline.py::test_rag_poisoning_detection_and_quarantine
+  passed  tests/ai/test_rag_pipeline.py::test_rag_tenant_isolation_boundary
+  passed  tests/ai/test_rag_pipeline.py::test_rag_acl_role_filtering
+  passed  tests/ai/test_rag_pipeline.py::test_rag_document_tombstoning
+  passed  tests/ai/test_router_and_supervisor.py::test_language_identification_matrix
+  passed  tests/ai/test_router_and_supervisor.py::test_intent_and_three_execution_classes
+  passed  tests/ai/test_router_and_supervisor.py::test_adversarial_injection_risk_gate
+  passed  tests/ai/test_router_and_supervisor.py::test_supervisor_human_takeover_silencing
+  passed  tests/ai/test_router_and_supervisor.py::test_supervisor_stale_turn_fencing
+  passed  tests/ai/test_tool_gateway.py::test_tool_role_allowlist_enforcement
+  passed  tests/ai/test_tool_gateway.py::test_server_issued_security_context_tenant_injection_defense
+  passed  tests/ai/test_tool_gateway.py::test_tool_schema_validation_failure
+  passed  tests/ai/test_tool_gateway.py::test_tool_deadline_timeout_enforcement
+  passed  tests/ai/test_tool_gateway.py::test_deterministic_pricing_tool
+  passed  tests/security/test_ai_model_governance.py::test_cross_process_file_lock_synchronization
+  passed  tests/security/test_ai_model_governance.py::test_prevent_synchronous_9b_during_voice_calls
+  passed  tests/security/test_ai_model_governance.py::test_enforce_4096_context_limit_for_9b
+  passed  tests/security/test_ai_model_governance.py::test_voice_channel_guard_in_provider
+  passed  tests/security/test_ai_model_governance.py::test_mutual_exclusion_cycle_preservation
+  passed  tests/security/test_ai_model_governance.py::test_active_generation_lease_blocks_eviction
+  passed  tests/security/test_ai_model_governance.py::test_active_generation_lease_blocks_model_switching
+  passed  tests/security/test_ai_model_governance.py::test_streaming_holds_active_generation_lease
+  passed  tests/unit/test_local_ai_constraints.py::test_model_architecture_configuration
+  passed  tests/unit/test_local_ai_constraints.py::test_device_allocations_keep_auxiliaries_on_cpu
+  passed  tests/unit/test_local_ai_constraints.py::test_vram_mutual_exclusion_invariant
+  passed  tests/unit/test_local_ai_constraints.py::test_unjustified_9b_request_downgraded_to_4b
+  passed  tests/unit/test_local_ai_constraints.py::test_on_demand_darija_tools_lifecycle
+  passed  tests/unit/test_local_ai_constraints.py::test_hardware_telemetry_reads_ram_and_vram
+  passed  tests/unit/test_local_ai_constraints.py::test_inference_tracker_throughput_and_ttft
+  baseline (nothing resident): loaded=[] vram_used=3749 MiB
+  4B: {'model': 'qwen3.5:4b', 'ttft_ms': 17524, 'total_ms': 17696, 'load_ms': 16907, 'eval_tokens': 9, 'tok_per_s': 47.7, 'text_chars': 31}
+  after 4B generation: loaded=['qwen3.5:4b'] vram_used=7878 MiB
+  4B evicted: loaded=[] vram_used=2149 MiB
+Traceback (most recent call last):
+  File "C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py", line 122, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py", line 98, in main
+    r9 = generate(M9, "In one sentence: why must a refund be approved by a second person?", keep_alive=0)
+  File "C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py", line 52, in generate
+    with post("/api/generate", {"model": model, "prompt": prompt, "stream": True, "think": False, "keep_alive": keep_alive,
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                "options": {"num_predict": 48, "temperature": 0}}) as r:
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\omar\Documents\Sales agent\scripts\local\checks\ollama_probe.py", line 23, in post
+    return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 - local Ollama (caller closes)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 487, in open
+    response = self._open(req, data)
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 464, in _call_chain
+    result = func(*args)
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 1350, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 1325, in do_open
+    r = h.getresponse()
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1459, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 297, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\omar\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+TimeoutError: timed out
+
+# finished 2026-12-02T09:59:45Z exit=1 timed_out=False

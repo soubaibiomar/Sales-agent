@@ -60,6 +60,10 @@ async def get_api_test_env():
             is_active=True
         )
         session.add(integ)
+        session.add(TenantChannelIntegration(
+            id="tci_api_02", tenant_id="t_api_01", channel_type="WEB_CHAT", provider_asset_id="wgt_api_01",
+            config_json=json.dumps({"allowed_origins": ["https://shop.example"]}), is_active=True
+        ))
 
         # Seed an existing conversation in Tenant Alpha
         contact = Contact(id="c_api_01", tenant_id="t_api_01", display_name="Client Alpha", primary_phone="+212611223344")
@@ -210,14 +214,13 @@ async def test_whatsapp_webhook_signature_verification_and_ingestion():
 async def test_webchat_send_endpoint():
     async with get_api_test_env() as env:
         client = env["client"]
+        origin = {"Origin": "https://shop.example"}
+        opened = await client.post("/api/v1/channels/webchat/session", json={"widget_id": "wgt_api_01"}, headers=origin)
+        assert opened.status_code == 200
         resp = await client.post(
             "/api/v1/channels/webchat/send",
-            json={
-                "tenant_id": "t_api_01",
-                "session_id": "visitor_sess_88",
-                "customer_name": "Web Prospect",
-                "message": "Do you deliver to Tangier?"
-            }
+            json={"customer_name": "Web Prospect", "message": "Do you deliver to Tangier?"},
+            headers={**origin, "X-WebChat-Session-Token": opened.json()["session_token"]}
         )
         assert resp.status_code == 200
         data = resp.json()

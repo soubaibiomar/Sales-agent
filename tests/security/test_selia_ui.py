@@ -39,7 +39,9 @@ def test_shell_navigation_matches_design():
 
 def test_design_tokens_present():
     css = read(FRONTEND / "css" / "design_system.css")
-    for token in ("--s-olive: #5D7A2D", "--s-terra: #CF6639", "--s-bg: #F8F1E9"):
+    # Dec 16 owner palette (supersedes the Nov 25 olive/terracotta tokens; see test_dec16_tokens.py).
+    for token in ("--selia-carbon: #0B0B0B", "--selia-lime: #C5F536", "--selia-offwhite: #F5F6F2",
+                  "--s-bg: var(--selia-offwhite)"):
         assert token in css
     assert not re.search(r"minmax\([^()]*minmax\(", css)
 

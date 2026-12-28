@@ -104,7 +104,7 @@ async def export_data(session) -> dict:
             "id": u.id, "tenant_id": u.tenant_id, "email": u.email,
             "hashed_password": u.hashed_password, "full_name": u.full_name,
             "is_active": u.is_active, "is_verified": u.is_verified, "mfa_enabled": u.mfa_enabled,
-            "mfa_secret": u.mfa_secret, "failed_login_attempts": u.failed_login_attempts,
+            "mfa_secret": u.mfa_secret, "site_id": u.site_id, "failed_login_attempts": u.failed_login_attempts,
             "locked_until": u.locked_until.isoformat() if u.locked_until else None,
             "created_at": u.created_at.isoformat() if u.created_at else None
         })

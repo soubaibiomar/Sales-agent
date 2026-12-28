@@ -91,18 +91,20 @@ Sales agent/
 
 ## 4. DESIGN TOKENS & UI SPECIFICATION
 
-The frontend UI follows an accessible enterprise standard:
-- **Primary / Brand**: Deep Forest Green (`#0A3A2A`, hover `#064E3B`, light tint `#E6F4EA`)
-- **Accent / Emerald**: Emerald Green (`#10B981`)
-- **Neutral Background**: Crisp Neutral White (`#FFFFFF`), Soft Page Background (`#F8FAFC`)
-- **Neutral Borders / Dividers**: Slate Muted (`#E2E8F0` / `#CBD5E1`)
-- **Typography**: Inter / system sans-serif; high contrast ratio exceeding WCAG AAA (minimum 7:1 for normal text).
-- **Surface Elevation**: Subtle borders and clean shadows (`box-shadow: 0 1px 3px rgba(0,0,0,0.05)`).
-- **Status Indicators**:
-  - Success / Approved: Forest Green (`#16A34A`)
-  - Warning / Under Review: Amber (`#D97706`)
-  - Critical / Failed: Crimson Red (`#DC2626`)
-  - Informational: Slate Blue (`#2563EB`)
+The frontend follows the owner-approved Dec 16 Selia system (full spec: `docs/ui-ux/DESIGN_SYSTEM.md`; tokens in
+`src/frontend/css/design_system.css`; guarded by `tests/security/test_dec16_tokens.py`):
+- **Palette**: Carbon `#0B0B0B`, Graphite `#292929`, Lime `#C5F536`, Soft Lime `#DFFF9A`, Off-white `#F5F6F2`.
+- **Lime rule**: Lime/Soft Lime are fills (with Carbon text) or ink on dark surfaces only; never text, icons or thin
+  lines on light surfaces (1.17:1). Lime-family text on light uses `#3D5300`.
+- **Typography**: Inter / system sans-serif; normal text ≥ 7:1 (WCAG AAA).
+- **Surfaces**: opaque white cards on Off-white canvas; glass only on chrome (topbar, mobile dock, sheets, popovers)
+  and voice/AI transcript panels, with opaque fallbacks.
+- **Status Indicators** (ink / tint, all ≥ 7:1, always with a text label):
+  - Success: `#18501C` / `#E4F2E1`
+  - Warning: `#6B3C00` / `#FBEBD2`
+  - Critical: `#8E1C15` / `#F9E0DD`
+  - Informational: `#1D4787` / `#E2EAF6`
+- **AI sphere** reflects real voice/copilot state only; **motion** via vendored GSAP gated by reduced-motion.
 
 ---
 

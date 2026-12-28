@@ -16,6 +16,7 @@ from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.backend.core.database import release_connection
 from src.backend.models.entities import VoiceSession, VoiceTranscript, VoiceRecording, AuditEvent
 from src.backend.voice.audio_pipeline import AudioChunk, VoiceActivityDetector, BargeInManager
 from src.backend.voice.multilingual_voice import MultilingualVoiceEngine
@@ -190,6 +191,7 @@ class VoiceSessionService:
         elif audio_chunk:
             # F-15: real CPU speech recognition, off the event loop.
             from src.backend.voice.speech_engines import SpeechEngineUnavailableError
+            await release_connection(self.db)
             try:
                 asr_res = await asyncio.to_thread(
                     MultilingualVoiceEngine.transcribe_audio_chunk, audio_chunk, session.language
@@ -232,21 +234,7 @@ class VoiceSessionService:
             if handoff_triggered:
                 session.status = "TRANSFERRED"
 
-        # 4. Synthesize speech (TTS)
-        # F-15: real speech synthesis, off the event loop. If TTS is unavailable the
-        # turn still returns its text (audio_base64 = None) instead of fake audio.
-        from src.backend.voice.speech_engines import SpeechEngineUnavailableError
-        try:
-            tts_audio, tts_meta = await asyncio.to_thread(
-                MultilingualVoiceEngine.synthesize_speech, agent_response_text, detected_lang
-            )
-        except SpeechEngineUnavailableError as exc:
-            logger.error(f"TTS unavailable for session {session_id}: {exc}")
-            tts_audio, tts_meta = None, {"tts_engine": "UNAVAILABLE", "duration_ms": 0}
-
-        latency_ms = int((time.time() - start_time) * 1000)
-
-        # 5. Record transcripts to DB with RLS and redaction
+        # 4. Record transcripts to DB with RLS and redaction, together with what the turn changed
         turn_idx = session.turns_count + 1
         transcript = VoiceTranscript(
             id=str(uuid.uuid4()),
@@ -257,13 +245,32 @@ class VoiceSessionService:
             raw_text=user_utterance,
             redacted_text=redacted_transcript,
             language=detected_lang,
-            latency_ms=latency_ms,
+            latency_ms=int((time.time() - start_time) * 1000),
             is_barge_in=is_barge_in
         )
         self.db.add(transcript)
-
-        # Update session turns
         session.turns_count = turn_idx
+        profile = "manager_copilot" if session.voice_mode == "MANAGER" else "customer_sales_agent"
+        await self.db.flush()
+        await release_connection(self.db)
+
+        # 5. Synthesize speech (TTS)
+        # F-15: real speech synthesis, off the event loop. If TTS is unavailable the
+        # turn still returns its text (audio_base64 = None) instead of fake audio.
+        from src.backend.voice.speech_engines import SpeechEngineUnavailableError
+        try:
+            tts_audio, tts_meta = await asyncio.to_thread(
+                MultilingualVoiceEngine.synthesize_speech, agent_response_text, detected_lang, 16000,
+                tenant_id=tenant_id,
+                profile=profile,
+            )
+        except SpeechEngineUnavailableError as exc:
+            logger.error(f"TTS unavailable for session {session_id}: {exc}")
+            tts_audio, tts_meta = None, {"tts_engine": "UNAVAILABLE", "duration_ms": 0}
+
+        latency_ms = int((time.time() - start_time) * 1000)
+
+        transcript.latency_ms = latency_ms  # with the speech synthesis
         await self.db.flush()
 
         return {

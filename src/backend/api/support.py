@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.core.database import get_db_session
+from src.backend.core.access_scope import hidden_or_missing, require_order_access
 from src.backend.core.auth_middleware import get_security_context, SecurityContext, require_permission
 from src.backend.domains.support.service import (
     SupportService, SupportError, TicketNotFoundError,
@@ -172,6 +173,7 @@ async def request_rma(
 ):
     service = SupportService(db)
     items_data = [item.model_dump() for item in req.items]
+    await require_order_access(db, ctx, req.order_id, ctx.operations_scope)
     try:
         return await service.request_rma(
             tenant_id=ctx.tenant_id,
@@ -197,7 +199,8 @@ async def list_rmas(
 ):
     service = SupportService(db)
     return await service.list_rmas(
-        ctx.tenant_id, status=status_filter, order_id=order_id, limit=limit, offset=offset
+        ctx.tenant_id, status=status_filter, order_id=order_id, limit=limit, offset=offset,
+        scope=ctx.operations_scope
     )
 
 
@@ -209,9 +212,9 @@ async def get_rma(
 ):
     service = SupportService(db)
     try:
-        return await service.get_rma(ctx.tenant_id, rma_id)
+        return await service.get_rma(ctx.tenant_id, rma_id, scope=ctx.operations_scope)
     except RMANotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise hidden_or_missing(ctx, str(e), ctx.operations_scope.limits_orders)
 
 
 @router.post("/rmas/{rma_id}/authorize", response_model=ReturnAuthorizationResponse)

@@ -78,7 +78,9 @@ class AIModelConfig(BaseSettings):
     )
     
     # Ollama endpoint
-    ollama_base_url: str = "http://localhost:11434"
+    # 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 (::1) first and every Ollama
+    # request paid ~2.05 s before falling back (measured 2026-12-16: 2,044-2,112 ms vs 8-20 ms).
+    ollama_base_url: str = "http://127.0.0.1:11434"
 
     # Optional Cloud API keys (disabled by default in local mode)
     gemini_api_key: str = ""

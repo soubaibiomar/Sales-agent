@@ -37,9 +37,10 @@ from src.backend.core.security import SecurityService
 from src.backend.domains.crm.service import CrmService
 from src.backend.domains.quotations.service import QuotationService
 from src.backend.domains.approvals.service import ApprovalService
+from tests.pg_target import PG_TARGET
 
-PG_ASYNC_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_ASYNC_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 STEP04_TABLES = [
     "accounts",

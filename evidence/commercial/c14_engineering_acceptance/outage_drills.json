@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-22T14:12:04.705204+00:00",
+  "commit_base": "af42cbc",
+  "backend": "uvicorn production app process on 127.0.0.1:8773, rate limiter fail_closed",
+  "ollama_hang": {
+    "turn_timeout_s": 18.0,
+    "fallback_prompt_synthesis_s": 3.55,
+    "fallback_text_language": "fr-FR (no IVR lock: default)",
+    "fallback_started_after_s": 18.01,
+    "keepalive_max_gap_s": 0.564,
+    "frames_before_fallback": 34,
+    "second_turn_answered_ms": 1,
+    "leftover_tasks": [],
+    "timeout_events": [
+      {
+        "stage": "handler",
+        "timeout_s": 18.0,
+        "language": null,
+        "fallback_started": true
+      }
+    ],
+    "metric_increment": 1.0,
+    "ready_with_hung_ollama": {
+      "http": 200,
+      "elapsed_ms": 2027,
+      "dependencies": {
+        "database": {
+          "status": "UP",
+          "required": true,
+          "error": null
+        },
+        "redis": {
+          "status": "UP",
+          "required": true,
+          "error": null
+        },
+        "ollama": {
+          "status": "DOWN",
+          "required": false,
+          "error": "ReadTimeout"
+        }
+      }
+    },
+    "threshold": {
+      "fallback_prompt_within_s": "turn timeout + 2",
+      "call_survives": true,
+      "next_turn_answered": true,
+      "ready": "stays 200 (Ollama optional by design), dependency reported DOWN"
+    },
+    "failed_thresholds": [],
+    "verdict": "PASS",
+    "scope": "turn handler waits on a hung model runtime over real TCP; ASR/TTS of the caller's words excluded; fallback prompt is real Piper audio; shared Ollama container untouched"
+  },
+  "provider_outage": {
+    "tests": [
+      "test_outbox_outage_breaker_dlq_and_redrive_without_duplicates",
+      "test_outbox_429_retry_after_then_success",
+      "test_circuit_breaker_opens_on_sustained_503_and_half_opens"
+    ],
+    "pytest_summary": "3 passed, 11 deselected in 6.98s",
+    "wall_s": 8.31,
+    "ready": "providers are not readiness dependencies (by design): /ready unaffected",
+    "threshold": {
+      "circuit_opens": true,
+      "dead_letter_after_retries": true,
+      "redrive_after_recovery_no_duplicate_side_effect": true,
+      "ready": "unaffected (providers are not readiness dependencies)"
+    },
+    "verdict": "PASS"
+  },
+  "postgres_restart": {
+    "container": "selia-postgres",
+    "ready_before": 200,
+    "api_before": 200,
+    "docker_stop_s": 0.33,
+    "ready_503_after_stop_s": 3.01,
+    "ready_body_during_outage": {
+      "database": "DOWN",
+      "redis": "UP",
+      "ollama": "UP"
+    },
+    "api_during_outage": "ReadTimeout",
+    "ready_200_after_start_s": 0.36,
+    "outage_total_s": 14.9,
+    "restart_to_ready_s": 0.52,
+    "api_after_recovery": 200,
+    "post_recovery_write": 201,
+    "threshold": {
+      "ready_503_within_s": 10,
+      "ready_200_after_restart_within_s": 30,
+      "post_recovery_authenticated_request": "200"
+    },
+    "failed_thresholds": [],
+    "verdict": "PASS"
+  },
+  "redis_stop_start": {
+    "container": "selia-redis",
+    "ready_before": 200,
+    "api_before": 200,
+    "docker_stop_s": 0.36,
+    "ready_503_after_stop_s": 1.03,
+    "ready_body_during_outage": {
+      "database": "UP",
+      "redis": "DOWN",
+      "ollama": "UP"
+    },
+    "api_during_outage": 503,
+    "ready_200_after_start_s": 0.04,
+    "outage_total_s": 3.14,
+    "restart_to_ready_s": 0.21,
+    "api_after_recovery": 200,
+    "threshold": {
+      "ready_503_within_s": 10,
+      "authenticated_api_while_down": "503 (fail_closed)",
+      "ready_200_after_start_within_s": 30
+    },
+    "failed_thresholds": [],
+    "verdict": "PASS"
+  },
+  "fixture_leftover_rows": {
+    "users": 0,
+    "accounts": 0,
+    "outbox_events": 0,
+    "notification_logs": 0,
+    "audit_logs": 0
+  }
+}

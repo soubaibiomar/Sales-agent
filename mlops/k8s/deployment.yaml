@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selia-mlops-api
+  namespace: selia-mlops
+  labels:
+    app: selia-mlops-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: selia-mlops-api
+  template:
+    metadata:
+      labels:
+        app: selia-mlops-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      initContainers:
+        - name: bootstrap-model-artifacts
+          image: selia-mlops-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - >-
+              python -m selia_mlops.data.generator &&
+              python -m selia_mlops.features.store &&
+              python -m selia_mlops.training.pipeline
+          envFrom:
+            - configMapRef:
+                name: selia-mlops-config
+          volumeMounts:
+            - name: mlops-data
+              mountPath: /app/mlops/data
+            - name: mlops-mlruns
+              mountPath: /app/mlops/mlruns
+            - name: mlops-feast
+              mountPath: /app/mlops/feature_repo/data
+            - name: mlops-reports
+              mountPath: /app/mlops/reports
+      containers:
+        - name: mlops-api
+          image: selia-mlops-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8090
+              name: http
+          envFrom:
+            - configMapRef:
+                name: selia-mlops-config
+            - secretRef:
+                name: selia-mlops-secrets
+          volumeMounts:
+            - name: mlops-data
+              mountPath: /app/mlops/data
+            - name: mlops-mlruns
+              mountPath: /app/mlops/mlruns
+            - name: mlops-feast
+              mountPath: /app/mlops/feature_repo/data
+            - name: mlops-state
+              mountPath: /app/mlops/state
+            - name: mlops-reports
+              mountPath: /app/mlops/reports
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8090
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: mlops-data
+          emptyDir: {}
+        - name: mlops-mlruns
+          emptyDir: {}
+        - name: mlops-feast
+          emptyDir: {}
+        - name: mlops-state
+          emptyDir: {}
+        - name: mlops-reports
+          emptyDir: {}

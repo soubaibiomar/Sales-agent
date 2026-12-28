@@ -9,7 +9,7 @@ from src.ai.providers.base import BaseModelProvider
 
 
 class MockFailingProvider(BaseModelProvider):
-    async def generate(self, prompt, system_prompt=None, model=None, max_tokens=1024, temperature=0.2, timeout=5):
+    async def generate(self, prompt, system_prompt=None, model=None, max_tokens=1024, temperature=0.2, timeout=5, channel=None):
         raise TimeoutError("Simulated primary provider timeout.")
     async def stream(self, *args, **kwargs):
         raise NotImplementedError()
@@ -22,7 +22,7 @@ class MockFailingProvider(BaseModelProvider):
 
 
 class MockSuccessProvider(BaseModelProvider):
-    async def generate(self, prompt, system_prompt=None, model=None, max_tokens=1024, temperature=0.2, timeout=5):
+    async def generate(self, prompt, system_prompt=None, model=None, max_tokens=1024, temperature=0.2, timeout=5, channel=None):
         return {
             "content": f"Verified answer for: {prompt[:30]}",
             "model": model or "qwen3.5:4b",

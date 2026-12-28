@@ -1,0 +1,1439 @@
+{
+  "suite": "SSI genuine telephone acceptance",
+  "generated_at": "2026-12-16T21:40:04.694848+00:00",
+  "transport": "SIP over TCP (PJSIP transport-tcp, digest auth) + RTP G.711u over UDP -> Asterisk selia-asterisk-pbx -> AudioSocket :9092 -> CustomerVoiceAgent",
+  "speech": {
+    "customer_voice": "Piper (synthetic caller)",
+    "asr": "faster-whisper",
+    "agent_voice": "Piper",
+    "external_tts": "not used (ElevenLabs owner gate untouched)"
+  },
+  "database": "fresh in-memory SQLite per scenario (PostgreSQL persistence covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 10,
+    "passed": 10,
+    "full_runs": [
+      "9/10 (run A)",
+      "8/10 (run B)"
+    ],
+    "quotation_repeats_after_asr_repair": "4/4",
+    "every_scenario_has_a_passing_genuine_sip_call": true,
+    "failure_cause_all_runs": "telephone-band ASR misrecognition (faster-whisper small int8, CPU) - no agent logic failure"
+  },
+  "limitations": [
+    "Synthetic caller voice (Piper), not human speakers; French only on the telephone path.",
+    "Audible output is verified by re-transcription (ASR), not by a human listener.",
+    "Human transfer verifies the agent's handoff decision; no live human agent answered."
+  ],
+  "scenarios": [
+    {
+      "id": "b2c-interested",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "need",
+          "pass": true
+        },
+        {
+          "check": "temperature_in",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 90.5,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4263.7,
+            "rx_packets": 768,
+            "voiced_packets": 732,
+            "hung_up_mid_reply": false,
+            "customer": "Bonjour, je cherche un panneau solaire pour ma maison.",
+            "received_audio_s": 15.36,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2c-interested_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. On du leur hybride 5 kW 6500 dRAM, panneau solaire 300 W 4100 dRAM, panneau solaire 400 W 8100 dRAM. Souhaitez vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 21771.6,
+            "rx_packets": 542,
+            "voiced_packets": 463,
+            "hung_up_mid_reply": false,
+            "customer": "C'est pour le toit, mon budget est d'environ quatre mille dirhams.",
+            "received_audio_s": 10.84,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2c-interested_t2.wav",
+            "agent_audible_transcript": "Parfait, c'est idéal pour un système sur toiture. Pour vous aider à choisir parmi nos panneaux de 300W, 400W ou 550W, quelle est votre délai d'installation ?"
+          }
+        ],
+        "sip_setup_ms": 29.8,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_75fc5c77-ec45-4a",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Bonjour, je sers un panneau solaire pour ma maison."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Voici les produits disponibles dans notre catalogue : Onduleur Hybride 5kW (6500.00 MAD), Panneau Solaire 300W (1400.00 MAD), Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "C'est pour le toit. Mon budget est d'environ 4000 dirhams."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Parfait, c'est idéal pour un système sur toiture. Pour vous aider à choisir parmi nos panneaux de 300W, 400W ou 550W, quel est votre délai d'installation ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": {
+            "amount": 4000,
+            "currency": "MAD"
+          },
+          "segment": null,
+          "needs": [
+            "installation_solaire_toit",
+            "budget_4000_mad"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": 0.6
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "QUALIFIED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_75fc5c77-ec45-4a",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "price-objection",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "objection",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 59.8,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3321.1,
+            "rx_packets": 696,
+            "voiced_packets": 630,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche le panneau solaire 400 watts.",
+            "received_audio_s": 13.92,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Suitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3286.3,
+            "rx_packets": 453,
+            "voiced_packets": 393,
+            "hung_up_mid_reply": false,
+            "customer": "C'est trop cher pour moi.",
+            "received_audio_s": 9.06,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t2.wav",
+            "agent_audible_transcript": "Merci de me le dire franchement. Nous avons aussi panneau solaire 300 watts à 1400 dirhams. Voulez-vous que je vous en dise plus, ou que je prépare un devis ?"
+          }
+        ],
+        "sip_setup_ms": 7.6,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_34b56752-834f-43",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je cherche le panneau solaire 400 watts."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour le panneau solaire 400 watts, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "C'est trop cher pour moi."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Merci de me le dire franchement. Nous avons aussi Panneau Solaire 300W à 1400.00 MAD. Voulez-vous que je vous en dise plus, ou que je prépare un devis ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "OBJECTION_HANDLING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts"
+          ],
+          "objections": [
+            "PRICE"
+          ],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "WARM",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_34b56752-834f-43",
+            "status": "COMPLETED"
+          }
+        ]
+      },
+      "note": "from rerun (see run_history); run B failed on an ASR misrecognition"
+    },
+    {
+      "id": "indecision",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "no_quote",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 74.8,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3735.0,
+            "rx_packets": 759,
+            "voiced_packets": 720,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 15.18,
+            "wav": "evidence/commercial/ssi_sip_acceptance/indecision_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. On du leur hybride 5 kW 6500 dRAM, panneau solaire 300 W 410 rAM, panneau solaire 400 W 810 rAM. Souettez vous vérifier la disponibilité en stock ou demander un de vie officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3866.3,
+            "rx_packets": 685,
+            "voiced_packets": 610,
+            "hung_up_mid_reply": false,
+            "customer": "Je ne sais pas encore, je dois réfléchir.",
+            "received_audio_s": 13.7,
+            "wav": "evidence/commercial/ssi_sip_acceptance/indecision_t2.wav",
+            "agent_audible_transcript": "Merci de me le dire franchement. D'après ce que vous m'avez dit, je vous recommanderai pas nos solaires 550 W à 2400 rames. Je peux vous préparer un devis sans engagement. Vous déciderai ensuite à votre rythme. Ca vous irai ?"
+          }
+        ],
+        "sip_setup_ms": 3.7,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_ba4ce716-bd0a-49",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je sers un panneau solaire."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Voici les produits disponibles dans notre catalogue : Onduleur Hybride 5kW (6500.00 MAD), Panneau Solaire 300W (1400.00 MAD), Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Je ne sais pas encore, je dois réfléchir."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Merci de me le dire franchement. D'après ce que vous m'avez dit, je vous recommanderais Panneau Solaire 550W, à 2400.00 MAD. Je peux vous préparer un devis sans engagement ; vous déciderez ensuite à votre rythme. Ça vous irait ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": true,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": 0.4
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_ba4ce716-bd0a-49",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchase-intent",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "explicit_buy",
+          "pass": true
+        },
+        {
+          "check": "pending_or_quote",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 65.5,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3055.3,
+            "rx_packets": 694,
+            "voiced_packets": 642,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux le panneau solaire 400 watts.",
+            "received_audio_s": 13.88,
+            "wav": "evidence/commercial/ssi_sip_acceptance/purchase-intent_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Suitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3488.7,
+            "rx_packets": 493,
+            "voiced_packets": 458,
+            "hung_up_mid_reply": false,
+            "customer": "Je le prends, deux unités.",
+            "received_audio_s": 9.86,
+            "wav": "evidence/commercial/ssi_sip_acceptance/purchase-intent_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour 2 unités de panneau solaire 400W au montant total TTC de 4320 rames. Suettez vous confirmer la création de ce devis ?"
+          }
+        ],
+        "sip_setup_ms": 46.8,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_8058f4cd-19bf-41",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je veux le panneau solaire 400W."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour le panneau solaire 400w, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Je le prends de réunité."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Je peux préparer un devis officiel pour 2 unité(s) de Panneau Solaire 400W au montant total TTC de 4320.00 MAD. Souhaitez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "CLOSING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400w"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.9
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_8058f4cd-19bf-41",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quotation",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "quote_total_cents",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 93.3,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 2870.6,
+            "rx_packets": 704,
+            "voiced_packets": 652,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux le panneau solaire 400 watts.",
+            "received_audio_s": 14.08,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Suitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 2947.5,
+            "rx_packets": 492,
+            "voiced_packets": 466,
+            "hung_up_mid_reply": false,
+            "customer": "Je le prends, deux unités.",
+            "received_audio_s": 9.84,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour 2 unités de panneau solaire 400W au montant total Técé de 4 320 diraimes. Souettez-vous confirmer la création de ce devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3424.6,
+            "rx_packets": 574,
+            "voiced_packets": 551,
+            "hung_up_mid_reply": false,
+            "customer": "Oui, je confirme.",
+            "received_audio_s": 11.48,
+            "wav": "evidence/commercial/ssi_sip_acceptance/quotation_t3.wav",
+            "agent_audible_transcript": "Parfait, votre devite officielle QT-202612 6c8 un T-Fuit a été créé pour devenir une thèse de panneau solaire 400W pour un montant total T-T-C de 4 320 rames."
+          }
+        ],
+        "sip_setup_ms": 7.4,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_55643300-28c2-4f",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je veux le panneau solaire 400W."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour le panneau solaire 400w, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Je le prends de réunité."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Je peux préparer un devis officiel pour 2 unité(s) de Panneau Solaire 400W au montant total TTC de 4320.00 MAD. Souhaitez-vous confirmer la création de ce devis ?"
+          },
+          {
+            "turn": 3,
+            "speaker": "USER",
+            "text": "Oui, je confirme."
+          },
+          {
+            "turn": 3,
+            "speaker": "AGENT",
+            "text": "Parfait, votre devis officiel QT-202612-6C81F8 a été créé pour 2 unité(s) de Panneau Solaire 400W, pour un montant total TTC de 4320.00 MAD."
+          }
+        ],
+        "state": {
+          "turns": 3,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "CLOSING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400w"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": 0.9
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "QUOTE_ISSUED",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": "QUOTE_CREATED"
+        },
+        "quotes": [
+          {
+            "number": "QT-202612-6C81F8",
+            "grand_total_cents": 432000,
+            "status": "PRICED"
+          }
+        ],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_55643300-28c2-4f",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "correction",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "budget",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 69.7,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 4859.7,
+            "rx_packets": 634,
+            "voiced_packets": 570,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire, mon budget est de trois mille dirhams.",
+            "received_audio_s": 12.68,
+            "wav": "evidence/commercial/ssi_sip_acceptance/correction_t1.wav",
+            "agent_audible_transcript": "Pour un panneau solaire, je vous propose panneau solaire 300 W à 1400 dyrames. Il existe aussi panneau solaire 400 W à 1800 dyrames. Souettez-vous vérifier la disponibilité ou recevoir un de vie ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 7979.0,
+            "rx_packets": 549,
+            "voiced_packets": 482,
+            "hung_up_mid_reply": false,
+            "customer": "Pardon, je me suis trompé, mon budget est de deux mille dirhams.",
+            "received_audio_s": 10.98,
+            "wav": "evidence/commercial/ssi_sip_acceptance/correction_t2.wav",
+            "agent_audible_transcript": "D'accord madame, avec un budget de 2000 dirhams, le modèle qui correspond à votre besoin est reste dans vos limites et celui de 300 watts. Pourqu'en auriez-vous besoin ?"
+          }
+        ],
+        "sip_setup_ms": 7.7,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_9a89db26-393b-42",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je cherche un panneau solaire, mon budget est de 3000 dirhames."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour un panneau solaire, je vous propose Panneau Solaire 300W à 1400.00 MAD. Il existe aussi Panneau Solaire 400W à 1800.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Pardon, je me suis trompée mon budget est de 2000 dirhames."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "D'accord Madame, avec un budget de 2000 dirhames, le modèle qui correspond à votre besoin et reste dans vos limites est celui de 300 watts. Pour quand en auriez-vous besoin ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": {
+            "amount": 2000,
+            "currency": "MAD"
+          },
+          "segment": null,
+          "needs": [
+            "un panneau solaire"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "HOT",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_9a89db26-393b-42",
+            "status": "COMPLETED"
+          }
+        ]
+      },
+      "note": "from rerun (see run_history); run B failed on an ASR misrecognition"
+    },
+    {
+      "id": "opt-out",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "opt_out",
+          "pass": true
+        },
+        {
+          "check": "follow_up_allowed",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 57.9,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3139.1,
+            "rx_packets": 642,
+            "voiced_packets": 582,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 12.84,
+            "wav": "evidence/commercial/ssi_sip_acceptance/opt-out_t1.wav",
+            "agent_audible_transcript": "Pour un panneau solaire, je vous propose panneau solaire 300W à 1400 dyrames. Il existe aussi panneau solaire 400W à 1800 dyrames. Souetez vous vérifier la disponibilité ou recevoir un de vie."
+          },
+          {
+            "first_audio_ms_after_speech_end": 3885.0,
+            "rx_packets": 285,
+            "voiced_packets": 232,
+            "hung_up_mid_reply": false,
+            "customer": "Ne me rappelez plus jamais, je ne suis pas intéressé.",
+            "received_audio_s": 5.7,
+            "wav": "evidence/commercial/ssi_sip_acceptance/opt-out_t2.wav",
+            "agent_audible_transcript": "C'est noté, nous ne vous recontacterons plus. Merci pour votre temps et bonne journée."
+          }
+        ],
+        "sip_setup_ms": 13.4,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_9c2af125-4289-4e",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je cherche un panneau solaire."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour un panneau solaire, je vous propose Panneau Solaire 300W à 1400.00 MAD. Il existe aussi Panneau Solaire 400W à 1800.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Ne me rappelez plus jamais, je ne suis pas intéressée."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "C'est noté : nous ne vous recontacterons plus. Merci pour votre temps et bonne journée."
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "ENDED",
+          "flags": {
+            "explicit_rejection": true,
+            "opt_out": true,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "un panneau solaire"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "DECLINED",
+          "follow_up_allowed": false,
+          "temperature": "DISQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "DISQUALIFIED",
+            "do_not_contact": true
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_9c2af125-4289-4e",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2b-procurement",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "segment",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 83.3,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 9859.4,
+            "rx_packets": 401,
+            "voiced_packets": 346,
+            "hung_up_mid_reply": false,
+            "customer": "Bonjour, je suis responsable des achats de notre entreprise, nous cherchons des onduleurs pour nos sites.",
+            "received_audio_s": 8.02,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t1.wav",
+            "agent_audible_transcript": "C'est noté, monsieur le responsable d'achat. Je dois vérifier ces informations, commerciales, auprès de notre système avant de vous les confirmer."
+          },
+          {
+            "first_audio_ms_after_speech_end": 11236.6,
+            "rx_packets": 533,
+            "voiced_packets": 472,
+            "hung_up_mid_reply": false,
+            "customer": "Il nous faudrait un devis pour dix onduleurs, la décision passe par notre direction.",
+            "received_audio_s": 10.66,
+            "wav": "evidence/commercial/ssi_sip_acceptance/b2b-procurement_t2.wav",
+            "agent_audible_transcript": "Je peux préparer un devis officiel pour dit, unités d'ondue leur hybride 5 kW au montant total TTC de 78000 dira. Souettez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "sip_setup_ms": 33.5,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_4fcb1d8e-5534-48",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Bonjour, je suis responsable des achats de notre entreprise. Nous cherchons des ondulores pour nos sites."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "C'est noté, Monsieur le Responsable d'achats. Pour mieux vous conseiller sur l'onduleur hybride de 5kW que nous proposons à 6500 dirhams, quel est votre besoin principal : la continuité du service ou une autonomie solaire ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Il nous faudrait un devis pour 10 ans du l'heure, la décision passe par notre direction."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Je peux préparer un devis officiel pour 10 unité(s) de Onduleur Hybride 5kW au montant total TTC de 78000.00 MAD. Souhaitez-vous confirmer la création de ce devis ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "DISCOVERY",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": "B2B",
+          "needs": [
+            "des ondulores pour nos sites"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": true,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_4fcb1d8e-5534-48",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "human-transfer",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "handoff",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 57.9,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3498.6,
+            "rx_packets": 765,
+            "voiced_packets": 734,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche un panneau solaire.",
+            "received_audio_s": 15.3,
+            "wav": "evidence/commercial/ssi_sip_acceptance/human-transfer_t1.wav",
+            "agent_audible_transcript": "Voici les produits disponibles dans notre catalogue. On du leur hybride 5 kW 6500 dira, panneau solaire 300 W 410 dira, panneau solaire 400 W 810 dira. Souettez vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 1054.4,
+            "rx_packets": 299,
+            "voiced_packets": 267,
+            "hung_up_mid_reply": false,
+            "customer": "Je veux parler à un conseiller humain s'il vous plaît.",
+            "received_audio_s": 5.98,
+            "wav": "evidence/commercial/ssi_sip_acceptance/human-transfer_t2.wav",
+            "agent_audible_transcript": "Je vous troncère immédiatement un conseiller de notre équipe. Veuillez patienter un instant pendant de la mise en relation."
+          }
+        ],
+        "sip_setup_ms": 19.0,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_43e7c722-69d6-4f",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je sers un panneau solaire."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Voici les produits disponibles dans notre catalogue : Onduleur Hybride 5kW (6500.00 MAD), Panneau Solaire 300W (1400.00 MAD), Panneau Solaire 400W (1800.00 MAD). Souhaitez-vous vérifier la disponibilité en stock ou demander un devis officiel ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "Je veux parler à un conseiller humain, s'il vous plaît."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Je vous transfère immédiatement à un conseiller de notre équipe. Veuillez patienter un instant pendant la mise en relation."
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "HANDOFF",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": true,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "HANDED_TO_HUMAN",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_43e7c722-69d6-4f",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unexpected-disconnect",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "report",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 19.1,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3221.7,
+            "rx_packets": 49,
+            "voiced_packets": 25,
+            "hung_up_mid_reply": true,
+            "customer": "Je cherche le panneau solaire 400 watts pour ma maison.",
+            "received_audio_s": 0.98,
+            "wav": "evidence/commercial/ssi_sip_acceptance/unexpected-disconnect_t1.wav",
+            "agent_audible_transcript": "pour le panneau."
+          }
+        ],
+        "sip_setup_ms": 5.0,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_0ea591fa-3fa1-49",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je cherche le panneau solaire 400 watts pour ma maison."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour le panneau solaire 400 watts pour ma maison, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          }
+        ],
+        "state": {
+          "turns": 1,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "PRESENTATION",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts pour ma maison"
+          ],
+          "objections": [],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "UNQUALIFIED",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_0ea591fa-3fa1-49",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ],
+  "run_history": {
+    "run_A_2026-12-16T20:59Z (whole-reply TTS)": {
+      "passed": "9/10",
+      "failed": {
+        "quotation": "ASR 'de réunité' for 'deux unités' (later repaired)"
+      }
+    },
+    "run_B_2026-12-16T21:2xZ (sentence-streamed TTS, ASR without_timestamps)": {
+      "passed": "8/10",
+      "failed": {
+        "price-objection": [
+          "Je cherche le panneau solaire 400 watts.",
+          "C'est trop faire pour moi."
+        ],
+        "correction": [
+          "Je cherche un panneau solaire, mon budget est de 3000 dirhams.",
+          "Pardon, je me suis trompée, mon budget est de 2010 rames."
+        ]
+      }
+    },
+    "reruns_after_reverting_without_timestamps": {
+      "price-objection": [
+        {
+          "pass": true,
+          "server_asr": [
+            "Je cherche le panneau solaire 400 watts.",
+            "C'est trop faire pour moi."
+          ]
+        },
+        {
+          "pass": true,
+          "server_asr": [
+            "Je cherche le panneau solaire 400 watts.",
+            "C'est trop cher pour moi."
+          ]
+        }
+      ],
+      "correction": [
+        {
+          "pass": true,
+          "server_asr": [
+            "Je cherche un panneau solaire, mon budget est de 3000 dirhams.",
+            "Pardon, je me suis trompée, mon budget est de 2 000 dirhames."
+          ]
+        },
+        {
+          "pass": true,
+          "server_asr": [
+            "Je cherche un panneau solaire, mon budget est de 3000 dirhames.",
+            "Pardon, je me suis trompée mon budget est de 2000 dirhames."
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -36,9 +36,10 @@ from src.backend.models.entities import (
 )
 from src.backend.workflows.engine import WorkflowEngine, WorkflowExecutionStatus
 import src.backend.workflows.sagas  # Ensure registered
+from tests.pg_target import PG_TARGET
 
-PG_ASYNC_URL = "postgresql+psycopg://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
-PG_SYNC_CONN = "postgresql://sales_app_user:sales_app_dev_password@127.0.0.1:5432/sales_ai_db"
+PG_ASYNC_URL = f"postgresql+psycopg://sales_app_user:sales_app_dev_password@{PG_TARGET}"
+PG_SYNC_CONN = f"postgresql://sales_app_user:sales_app_dev_password@{PG_TARGET}"
 
 STEP07_TABLES = [
     "workflow_executions",
@@ -54,7 +55,7 @@ def real_pg07_tenants():
     t_alpha = f"t_pg07_alpha_{uuid.uuid4().hex[:8]}"
     t_beta = f"t_pg07_beta_{uuid.uuid4().hex[:8]}"
 
-    admin_conn_str = "postgresql://postgres:postgres_dev_password_change_in_prod@127.0.0.1:5432/sales_ai_db"
+    admin_conn_str = f"postgresql://postgres:postgres_dev_password_change_in_prod@{PG_TARGET}"
     with psycopg.connect(admin_conn_str) as conn:
         with conn.cursor() as cur:
             cur.execute("INSERT INTO tenants (id, name, slug) VALUES (%s, %s, %s)", (t_alpha, "PG07 Alpha", f"slug-{t_alpha}"))

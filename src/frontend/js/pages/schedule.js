@@ -10,6 +10,9 @@
   let appts = [], names = new Map(), month = new Date(), selected = new Date();
   month.setDate(1);
 
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDay = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());   // local day: toISOString() gives the day before in Morocco
+  const openNew = () => { if (window.SalesApi.can('scheduling:manage')) { $('aDate').value = isoDay(selected); UI.openModal('apptModal'); } };
   const key = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const svg = (d) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 
@@ -34,7 +37,7 @@
       if (i >= 35 && d.getMonth() !== month.getMonth()) break;
       const k = key(d);
       html += '<button type="button" class="cal-day' + (d.getMonth() !== month.getMonth() ? ' is-out' : '') + (k === today ? ' is-today' : '') +
-        (busy.has(k) ? ' has-events' : '') + '" data-day="' + d.toISOString() + '" aria-selected="' + (k === sel) + '" aria-label="' +
+        (busy.has(k) ? ' has-events' : '') + '" data-day="' + d.toISOString() + '" aria-pressed="' + (k === sel) + '" aria-label="' +
         V.esc(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + (busy.has(k) ? ', rendez-vous prévus' : '') + '">' + d.getDate() + '</button>';
     }
     $('calDays').innerHTML = html;
@@ -64,7 +67,9 @@
     const accounts = acc.ok ? V.list(acc.data) : [];
     names = new Map(accounts.map(a => [a.id, a.name]));
     $('aAccount').innerHTML = '<option value="">Sans client</option>' + accounts.map(a => '<option value="' + V.esc(a.id) + '">' + V.esc(a.name) + '</option>').join('');
-    if (!res.ok) { $('agenda').innerHTML = '<li class="data-state data-state--error" role="alert">' + V.esc(V.errorText(res)) + '</li>'; renderCalendar(); return; }
+    // Without an answer the calendar would look like a free month, so it is replaced by the reason.
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = !res.ok; });
+    if (!res.ok) { $('kpis').innerHTML = V.failHtml(res); return; }
     appts = V.list(res.data);
     render();
   }
@@ -80,7 +85,7 @@
       body: JSON.stringify({ account_id: $('aAccount').value || null, service_type: $('aType').value, location_type: $('aLoc').value,
         start_time: start.toISOString(), end_time: end.toISOString(), notes: $('aNotes').value.trim() || null })
     });
-    if (!res.ok) { err.textContent = res.status === 403 ? 'Votre rôle ne permet pas de planifier un rendez-vous.' : (res.data && typeof res.data.detail === 'string' ? res.data.detail : V.errorText(res)); return; }
+    if (!res.ok) { err.textContent = V.actionError(res); return; }
     $('apptModal').hidden = true; e.target.reset();
     selected = start; month = new Date(start.getFullYear(), start.getMonth(), 1);
     UI.showToast('Rendez-vous planifié le ' + start.toLocaleDateString('fr-FR') + '.');
@@ -91,11 +96,12 @@
     $('calDays').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b) { selected = new Date(b.getAttribute('data-day')); renderCalendar(); renderDay(); } });
     $('prevMonth').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); load(); });
     $('nextMonth').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); load(); });
-    $('btnNewAppt').addEventListener('click', () => { $('aDate').value = selected.toISOString().slice(0, 10); UI.openModal('apptModal'); });
+    window.SeliaPrecision.gate($('btnNewAppt'), 'scheduling:manage');
+    $('btnNewAppt').addEventListener('click', openNew);
     $('apptForm').addEventListener('submit', create);
-    if (location.hash === '#nouveau') { $('aDate').value = selected.toISOString().slice(0, 10); UI.openModal('apptModal'); }
+    if (location.hash === '#nouveau') openNew();
     renderCalendar();
-    window.addEventListener('hashchange', () => { if (location.hash === '#nouveau') { $('aDate').value = selected.toISOString().slice(0, 10); window.SalesAI.openModal('apptModal'); } });
+    window.addEventListener('hashchange', () => { if (location.hash === '#nouveau') openNew(); });
     load();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

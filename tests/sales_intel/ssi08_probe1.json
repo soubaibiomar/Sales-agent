@@ -1,0 +1,69 @@
+{
+ "note": "Written after the rules were frozen, by the same author. Not blind to the vocabulary, not from native speakers or real managers.",
+ "positive": {
+  "NEXT_ACTION": {
+   "ar-MA": ["ما هي أفضل خطوة أقوم بها الآن مع هذا العميل؟", "اقترح علي الإجراء المناسب لهذا الزبون", "كيف أتصرف مع هذا العميل؟"],
+   "ary-Arab": ["شنو كتنصحني ندير مع هاد الكليان؟", "كيفاش نتصرف مع هاد الزبون دابا؟", "من بعد هادشي شنو الخطوة؟"],
+   "ary-Latn": ["chno katnse7ni ndir m3a had client", "chno lkhotwa ljaya", "kifach ntserref m3a had lprospect"]
+  },
+  "COACHING": {
+   "ar-MA": ["ما الذي يجب على الوكيل تحسينه؟", "أعطني نصائح لتحسين أداء فريق المبيعات", "ما هي أخطاء الوكيل في المكالمات؟"],
+   "ary-Arab": ["شنو هوما الغلطات اللي كيدير الوكيل فالمكالمات؟", "عطيني نصائح باش الفريق يخدم حسن", "فاش خاص الوكيل يتحسن؟"],
+   "ary-Latn": ["chno les erreurs li kaydir l'agent f les appels", "bach l'équipe t7essen chno khasha", "fach khass l'agent yet7essen"]
+  },
+  "WHY_HOT": {
+   "ar-MA": ["ما الذي يجعل هذا العميل ساخنا؟", "اشرح لي لماذا هذا الزبون مؤهل", "على أي أساس صنف هذا العميل ساخنا؟"],
+   "ary-Arab": ["شنو اللي خلا هاد الكليان يكون سخون؟", "فسر ليا علاش هاد الزبون مصنف سخون", "علاش عطيتي لهاد البروسبي سخون؟"],
+   "ary-Latn": ["fser liya 3lach had client skhoun", "3lach had lead m9eyyed hot", "chno li khella had lprospect ykoun skhoun"]
+  },
+  "TOP_QUALIFIED": {
+   "ar-MA": ["من هم العملاء الواعدون أكثر؟", "رتب لي العملاء المحتملين حسب التأهيل", "أي العملاء الأقرب إلى الشراء؟"],
+   "ary-Arab": ["شكون الكليان اللي قراب يشريو؟", "شكون هوما أحسن الزبناء المحتملين؟", "عطيني لائحة الكليان السخونين"],
+   "ary-Latn": ["chkoun les clients li 9rab ychriw", "3tini la liste dyal les prospects skhounin", "chkoun homa les meilleurs clients potentiels"]
+  },
+  "OBJECTIONS": {
+   "ar-MA": ["ما هي أكثر الاعتراضات شيوعا لدى الزبائن؟", "لخص لي اعتراضات هذا الأسبوع", "بماذا يعترض علينا الزبائن؟"],
+   "ary-Arab": ["شنو أكثر اعتراض كنسمعو من الكليان؟", "لخص ليا الاعتراضات ديال هاد السيمانة", "شنو كيقولو الكليان ملي ما كيبغيوش يشريو؟"],
+   "ary-Latn": ["chno aktar i3tirad kansem3o", "les objections dyal lklian chno homa", "3lach lklian kay3tardo"]
+  },
+  "QUOTES_AWAITING": {
+   "ar-MA": ["أي عروض الأسعار لم يحسم فيها العميل بعد؟", "كم عدد عروض الأسعار التي تنتظر الرد؟", "ما هي العروض التي لم يوافق عليها العملاء بعد؟"],
+   "ary-Arab": ["شحال من دوفي مازال ما جاوبناش عليه الكليان؟", "فين وصلو الدوفيات اللي صيفطنا للكليان؟", "الدوفيات اللي كنتسناو عليهم الجواب"],
+   "ary-Latn": ["chhal mn devis mazal kantsennaw 3lih jawab", "les devis li client ma9rrerch fihom", "wach kayn chi devis en attente dyal client"]
+  },
+  "FOLLOW_UPS": {
+   "ar-MA": ["من هم الزبائن الذين علي الاتصال بهم؟", "هل هناك عملاء ينتظرون مكالمة مني؟", "ذكرني بالعملاء الذين يجب التواصل معهم"],
+   "ary-Arab": ["شكون خاصني نهضر معاه اليوم من الكليان؟", "شكون الكليان اللي نسينا ما عيطناش ليهم؟", "عطيني الرولانسات ديال اليوم"],
+   "ary-Latn": ["chkoun li khassni nhder m3ah lyoum mn les clients", "3tini les relances dyal lyoum", "chkoun lklian li ma 3eyetnach lihom"]
+  },
+  "LOST_REASONS": {
+   "ar-MA": ["لماذا لم نربح هذه الصفقات؟", "ما الأسباب التي تجعل العملاء يغادرون؟", "لماذا نفقد الفرص؟"],
+   "ary-Arab": ["علاش ما ربحناش هاد الصفقات؟", "علاش الكليان كيمشيو علينا؟", "شنو سباب الصفقات الخاسرة؟"],
+   "ary-Latn": ["3lach ma rbe7nach had les affaires", "3lach lklian kaymchiw 3lina", "chno les raisons 3lach kankhesro lklian"]
+  },
+  "PRODUCT_INTEREST": {
+   "ar-MA": ["ما هي المنتجات الأكثر شعبية؟", "ما المنتج الذي يسأل عنه العملاء كثيرا؟", "أي منتج يجذب الزبائن؟"],
+   "ary-Arab": ["شنو المنتوج اللي باغيين الكليان؟", "أشمن سلعة عليها الإقبال؟", "شنو كيطلبو الكليان كثر من المنتوجات؟"],
+   "ary-Latn": ["chno lproduit li baghyin lklian", "achmen sel3a 3liha talab bzaf", "chno les produits li kay3ejbo les clients"]
+  },
+  "ATTENTION": {
+   "ar-MA": ["ما هي الصفقات المتعثرة؟", "أي الفرص قد نخسرها إذا لم نتحرك؟", "ما الذي يحتاج إلى انتباهي اليوم؟"],
+   "ary-Arab": ["شنو الصفقات اللي حابسين؟", "شنو اللي خاصني نرد ليه البال اليوم؟", "شمن فرص مهددين يضيعو؟"],
+   "ary-Latn": ["chno les affaires li 7absin", "chno li khassni nred lih lbal lyoum", "chmen opportunité mhedda"]
+  },
+  "FORECAST": {
+   "ar-MA": ["كم ستبلغ مبيعاتنا الشهر المقبل؟", "ما هي المبيعات المتوقعة لهذا الربع؟", "هل سنحقق هدف المبيعات هذا الشهر؟"],
+   "ary-Arab": ["شحال غتكون المبيعات الشهر الجاي؟", "شنو متوقع فالبيع هاد العام؟", "واش غادي نوصلو للهدف ديال المبيعات؟"],
+   "ary-Latn": ["chhal ghatkoun les ventes chher jay", "wach ghadi nwslo l'objectif dyal les ventes", "chno mtwe93 f les ventes had l3am"]
+  }
+ },
+ "negative": [
+  "شحال من كليان جداد عندنا؟", "عطيني النمرة ديال الكليان", "فين وصل الكولي؟", "شكون خدام اليوم؟",
+  "ما هي ساعات العمل؟", "كم سعر هذا المنتج؟", "واش هاد المنتوج كاين فالستوك؟", "هل المنتج متوفر؟",
+  "أرسل الفاتورة إلى العميل", "صيفط الفاكتور للكليان", "sift lfacture l client", "chhal taman dyal had lproduit",
+  "wach kayn stock dyal had lproduit", "fin wslat la commande dyal client", "chkoun khdam lyoum", "chhal mn client jdid 3ndna",
+  "افتح تذكرة دعم جديدة", "شحال من تيكي مفتوح؟", "كم عدد الموظفين؟", "بدل كلمة السر", "bdel lmot de passe",
+  "ما هو عنوان الشركة؟", "عيط للكليان دابا", "3eyet l client daba", "شكرا بزاف على المساعدة",
+  "chno smitek", "شنو سميتك؟", "الستوك ديالنا فخطر؟", "المنتوج وصل مهرس", "رد عليا دابا"
+ ]
+}

@@ -1,0 +1,17 @@
+$ C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\.venv\Scripts\python.exe C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\scripts\local\checks\staging_verify.py --image selia/sales-ai-platform:18a3802 --report C:\Users\omar\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\selia-pipeline\snapshots\18a3802b9f7c-22752\evidence\local-pipeline\20261203T112540Z-18a3802\staging.json
+# started 2026-12-03T11:49:29Z timeout=900s
+  [OK ] 1 fresh sync copies, verifies (SHA-256) and switches selia-selftest-models-d11c3ce4: release 3ee340ede85ee505 verified (11 files, SHA-256) (copied, verified, switched atomically) [32s]
+  [OK ] 2 re-sync is idempotent (verify only) selia-selftest-models-d11c3ce4: release 3ee340ede85ee505 verified (11 files, SHA-256) (already current, nothing copied) [2s]
+  [OK ] 3 same-size corruption detected by SHA-256 verification apshots/536b0662742c02347bc0e980a01041f333bce120/model.bin: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+  [OK ] 4 corrupted volume of a running stack: change refused, volume untouched REFUSED: the model volume of a running stack would change; stop that stack first. selia-selftest-models-d11c3ce4: verifi
+  [BAD] 5 corrupted volume repaired by a verified re-copy and atomic switch itched: cp: error reading '/src/hf/snapshots/536b0662742c02347bc0e980a01041f333bce120/model.bin': Cannot allocate memory
+  [BAD] 6a interrupted copy leaves the current release intact and served 
+  [BAD] 6b leftover partial copy discarded, fresh verified release switched in ading '/src/hf/snapshots/536b0662742c02347bc0e980a01041f333bce120/model.bin': Cannot allocate memory
+  [OK ] 7 missing model sources refused before touching the volume model sources missing: C:\Users\omar\selia-no-such-dir / C:\Users\omar\selia-no-such-dir\models--Systran--faster-whisper
+  [OK ] 8 read-only mount: writes refused ot touch '/models/current/x': No such file or directory
+rc=1
+Model volume self-test FAIL
+FAIL: speech-model volume self-test
+
+# finished 2026-12-03T11:50:34Z exit=1 timed_out=False

@@ -1,0 +1,23 @@
+{
+  "track": "voice_concurrency",
+  "concurrent_calls": 20,
+  "turns": 60,
+  "turn_reply_ms_p50": 63.5,
+  "turn_reply_ms_p95": 70.8,
+  "max_frame_gap_s": 0.574,
+  "failed_calls": 0,
+  "wall_s": 2.54,
+  "scope": "N concurrent AudioSocket TCP calls against the real bridge (framing, VAD, turn commit, keep-alive, reply playback); turn handler returns a fixed reply (ASR/LLM/TTS excluded and measured elsewhere)",
+  "threshold": {
+    "workload": "N concurrent AudioSocket TCP calls against the real bridge (framing, VAD, turn commit, keep-alive, reply playback); turn handler returns a fixed reply (ASR/LLM/TTS excluded and measured elsewhere)",
+    "concurrent_calls": 20,
+    "turns_per_call": 3,
+    "turn_reply_latency_ms_p95_max": 1500,
+    "keepalive_max_gap_s_max": 1.0,
+    "failed_calls_max": 0
+  },
+  "failed_thresholds": [],
+  "verdict": "PASS",
+  "commit_base": "af42cbc",
+  "finished_at": "2026-12-22T14:11:30.547252+00:00"
+}

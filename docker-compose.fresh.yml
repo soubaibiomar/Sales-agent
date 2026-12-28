@@ -1,0 +1,21 @@
+# Fresh-clone override for clean machines without pre-existing external Docker volumes.
+# Preserves Omar's host volumes when omitted, while allowing any clean clone to boot with:
+#   docker compose --env-file .env.canonical \
+#     -f docker-compose.canonical.yml -f docker-compose.app.yml -f docker-compose.fresh.yml \
+#     --profile core up -d --build
+
+services:
+  mlops-api:
+    build:
+      context: ./mlops
+      dockerfile: Dockerfile
+
+volumes:
+  postgres_data: !override {}
+  redis_data: !override {}
+  minio_data: !override {}
+  selia_mlops_mlruns: !override {}
+  selia_mlops_state: !override {}
+  selia_mlops_feast: !override {}
+  selia_mlops_grafana: !override {}
+  speech_models: !override {}

@@ -28,6 +28,7 @@ from src.backend.models.entities import (
 from src.backend.voice.session_tokens import issue_voice_session_token
 from src.backend.voice.otp_delivery import register_otp_delivery_adapter
 from src.backend.voice.security import ManagerPrivilegedActionGuard
+from tests.pg_target import PG_TARGET
 
 TA, TB = "t_p0_A", "t_p0_B"
 MGR_A, REP_A, MGR2_A, MGR_B = "u_mgr_a", "u_rep_a", "u_mgr2_a", "u_mgr_b"
@@ -57,6 +58,8 @@ async def p0_env():
                        mfa_secret=SecurityService.encrypt_mfa_secret(MGR_TOTP_SEED) if uid != REP_A else None))
         s.add(SalesOrder(id="so_a", tenant_id=TA, order_number="SO-P0-1", terms_hash="h",
                          grand_total_cents=100000, currency="MAD", payment_status="PAID", status="CONFIRMED"))
+        s.add(PaymentIntent(tenant_id=TA, order_id="so_a", provider="STRIPE_SANDBOX", status="SUCCEEDED",
+                            provider_intent_id="pi_p0_paid", amount_cents=100000, currency="MAD"))
         s.add(SalesOrder(id="so_a2", tenant_id=TA, order_number="SO-P0-2", terms_hash="h",
                          grand_total_cents=50000, currency="MAD"))
         s.add(PaymentIntent(tenant_id=TA, order_id="so_a2", provider="STRIPE_SANDBOX",
@@ -368,9 +371,9 @@ def _dev_pg_url(role: str) -> str:
     root = Path(__file__).resolve().parents[2]
     if role == "app":
         pw = re.search(r"sales_app_user WITH LOGIN PASSWORD '([^']+)'", (root / "infra/init-db.sql").read_text(encoding="utf-8")).group(1)
-        return f"postgresql+psycopg://sales_app_user:{pw}@127.0.0.1:5432/sales_ai_db"
+        return f"postgresql+psycopg://sales_app_user:{pw}@{PG_TARGET}"
     pw = re.search(r"POSTGRES_PASSWORD:-([^}]+)\}", (root / "infra/docker-compose.yml").read_text(encoding="utf-8")).group(1)
-    return f"postgresql+psycopg://postgres:{pw}@127.0.0.1:5432/sales_ai_db"
+    return f"postgresql+psycopg://postgres:{pw}@{PG_TARGET}"
 
 
 def test_f09_login_lookup_works_under_rls_and_superuser_is_refused(monkeypatch):

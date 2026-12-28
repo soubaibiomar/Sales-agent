@@ -1,0 +1,5 @@
+$ C:\Users\omar\Documents\Sales agent\.venv\Scripts\python.exe C:\Users\omar\Documents\Sales agent\scripts\local\checks\quality.py
+# started 2026-12-02T09:45:32Z timeout=300s
+Code quality PASS: sources compile, no conflict markers/breakpoints, CSP-clean frontend, prod ports private
+
+# finished 2026-12-02T09:45:40Z exit=0 timed_out=False

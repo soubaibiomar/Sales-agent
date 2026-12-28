@@ -1,0 +1,228 @@
+{
+  "milestone": "C13 external providers - local wire lab",
+  "generated_at": "2026-12-19T16:36:12+00:00",
+  "command": "python -m pytest -p no:cacheprovider tests/integrations/test_c13_providers_wire.py -q -rA",
+  "host": {
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "transport": "real sockets on 127.0.0.1 ephemeral ports (stdlib ThreadingHTTPServer + stdlib ESMTP sink); dev PostgreSQL as sales_app_user (FORCE RLS); zero external network",
+  "result": {
+    "exit_code": 0,
+    "summary": "14 passed in 24.28s",
+    "duration_s": 27.76,
+    "tests": [
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_production_validator_fails_closed",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_outbound_endpoint_policy_ssrf",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_defect3_dedup_key_is_stable_across_processes",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_whatsapp_adapter_wire_send_media_ssrf_and_inline_retry_after",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_circuit_breaker_opens_on_sustained_503_and_half_opens",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_n8n_signed_post_and_denylist_before_network",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_defect1_whatsapp_truthful_lifecycle_and_signed_status_callbacks",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_defect2_email_inbound_hmac_and_spf_dkim_fail_closed",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_defect4_multiprocess_opt_out_blocks_marketing_not_security",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_sms_wire_send_signed_status_callback_and_voice_otp",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_email_smtp_wire_send_and_signed_bounce",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_outbox_429_retry_after_then_success",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_outbox_outage_breaker_dlq_and_redrive_without_duplicates",
+      "PASSED tests/integrations/test_c13_providers_wire.py::test_payments_wire_intent_reconcile_webhooks_and_refund_controls"
+    ]
+  },
+  "channels": {
+    "payments": {
+      "tier": "adapter (wire-verified local)",
+      "shape": "Stripe-shaped PaymentIntent / Refund REST",
+      "sandbox": "BLOCKED (owner): Stripe test keys and/or CMI merchant test account",
+      "live": "BLOCKED (owner)"
+    },
+    "whatsapp": {
+      "tier": "adapter (wire-verified local)",
+      "shape": "Meta Graph /{phone_number_id}/messages + X-Hub-Signature-256 statuses",
+      "sandbox": "BLOCKED (owner): Meta WABA, phone number id, approved templates",
+      "live": "BLOCKED (owner)"
+    },
+    "sms_otp": {
+      "tier": "adapter (wire-verified local)",
+      "shape": "Twilio-shaped Messages.json + X-Twilio-Signature status callback",
+      "sandbox": "BLOCKED (owner): SMS aggregator account and Moroccan sender id",
+      "live": "BLOCKED (owner)"
+    },
+    "email": {
+      "tier": "adapter (wire-verified local)",
+      "shape": "SMTP (local sink) + HMAC-signed relay events",
+      "sandbox": "BLOCKED (owner): sending domain with SPF/DKIM/DMARC and a relay account",
+      "live": "BLOCKED (owner)"
+    },
+    "n8n": {
+      "tier": "adapter (wire-verified local)",
+      "shape": "signed POST to a local receiver; denylist enforced before network",
+      "sandbox": "N/A (self-hosted peripheral; owner deploys the n8n instance)",
+      "live": "BLOCKED (owner)"
+    },
+    "outbox_dlq": {
+      "tier": "PASS (local, dev PostgreSQL)",
+      "shape": "SKIP LOCKED outbox -> channel adapters -> DLQ -> redrive",
+      "sandbox": "N/A",
+      "live": "N/A"
+    }
+  },
+  "observations": {
+    "production_validator": {
+      "accepted": [
+        "all_disabled",
+        "whatsapp_live_activated"
+      ],
+      "rejected": {
+        "simulator": "payment_provider_mode (simulator is development-only; use sandbox, live or disabled). Provide real values via environment/secret store. [type=value_error]\n    F",
+        "adapter": "sms_provider_mode (adapter is development-only; use sandbox, live or disabled). Provide real values via environment/secret store. [type=value_error]\n    For fur",
+        "no_activation": "whatsapp_owner_activated (owner activation required for live mode). Provide real values via environment/secret store. [type=value_error]\n    For further informa",
+        "placeholder": "twilio_account_sid (missing or placeholder for sms live mode). Provide real values via environment/secret store. [type=value_error]\n    For further information ",
+        "http_endpoint": "payment_api_base_url (https required for payment sandbox mode). Provide real values via environment/secret store. [type=value_error]\n    For further information",
+        "plain_smtp": "smtp_security (starttls or ssl required outside development). Provide real values via environment/secret store. [type=value_error]\n    For further information v"
+      }
+    },
+    "endpoint_policy_refused": [
+      "http://127.0.0.1:9/x",
+      "http://127.0.0.1:9/x",
+      "https://10.0.0.5/x",
+      "https://169.254.169.254/latest",
+      "http://api.stripe.com",
+      "api.stripe.com",
+      "file:///etc/passwd"
+    ],
+    "defect3_dedup": {
+      "sha256_equal_across_processes": true,
+      "python_hash_equal_across_processes": false
+    },
+    "whatsapp_adapter": {
+      "wamid_prefix": "wamid.",
+      "latency_ms": 12.85,
+      "media_ssrf_blocked_before_network": true,
+      "inline_retry_after_s": 1.06,
+      "attempts": 2
+    },
+    "circuit_breaker": {
+      "opened_after_failed_requests": 2,
+      "requests_while_open": 0,
+      "half_open_probe_closed": true
+    },
+    "n8n": {
+      "signed_post_verified_by_receiver": true,
+      "denylist_blocked_before_network": [
+        "inventory:adjust",
+        "prices:modify",
+        "refunds:approve",
+        "orders:mark_paid",
+        "quotes:approve",
+        "po:approve"
+      ],
+      "caller_destination_refused": true
+    },
+    "defect1_lifecycle": {
+      "at_enqueue": "QUEUED",
+      "after_worker": "SENT",
+      "forged_callback": 401,
+      "after_delivered_callback": "DELIVERED",
+      "replay": "duplicate_ignored",
+      "after_read": "READ",
+      "late_sent_applied": 0,
+      "final": "READ"
+    },
+    "defect2_email_inbound": {
+      "legacy_bearer": 401,
+      "bad_hmac": 401,
+      "expired_ts": 401,
+      "missing_spf": 403,
+      "failed_dkim": 403,
+      "softfail_spf": 403,
+      "valid": 200
+    },
+    "defect4_opt_out": {
+      "writer": "separate OS process",
+      "marketing_after_stop": "CANCELLED",
+      "security_after_stop": "SENT",
+      "send_time_recheck": "CANCELLED, no provider call"
+    },
+    "sms_and_otp": {
+      "sid_prefix": "SM",
+      "forged_callback": 401,
+      "after_callbacks": "DELIVERED",
+      "replay": "duplicate_ignored",
+      "voice_otp_delivered_and_verified": true,
+      "otp_unconfigured": "OtpDeliveryUnavailableError (fail closed)"
+    },
+    "email_smtp": {
+      "message_id_matches_sink": true,
+      "forged_event": 401,
+      "after_hard_bounce": "BOUNCED",
+      "marketing_suppressed_after_bounce": true,
+      "transactional_still_queued": true
+    },
+    "outbox_429": {
+      "retry_after_header_s": 5,
+      "scheduled_delay_s": 5.12,
+      "early_dispatch_skipped": true,
+      "after_retry": "SENT"
+    },
+    "outbox_outage": {
+      "http_calls_before_dlq": 4,
+      "dlq_after_retries": 3,
+      "dlq_audit_events": 1,
+      "log_on_dlq": "FAILED",
+      "after_redrive": "SENT",
+      "same_idempotency_key_all_attempts": true,
+      "second_redrive_refused": true
+    },
+    "payments": {
+      "intent_created_once_after_ambiguous_timeout": true,
+      "reconciled_via_search": true,
+      "direct_confirm_refused": true,
+      "webhook_codes": {
+        "forged": 403,
+        "expired": 403,
+        "amount_mismatch": 400,
+        "valid": 200,
+        "replay": "duplicate_ignored"
+      },
+      "refund": {
+        "without_mfa": "refused",
+        "self_approval": "refused",
+        "provider_status": "pending",
+        "after_approval": "PROCESSING",
+        "ceiling_counts_processing": true,
+        "after_charge_refunded_webhook": "COMPLETED",
+        "order": "REFUNDED",
+        "provider_refund_calls": 1
+      }
+    }
+  },
+  "cleanup": {
+    "leftover_rows_for_run_tenant": {
+      "notification_logs": 0,
+      "notification_opt_outs": 0,
+      "outbox_events": 0,
+      "inbound_raw_events": 0,
+      "payment_intents": 0,
+      "payment_transactions": 0,
+      "refund_requests": 0,
+      "sales_orders": 0,
+      "tenant_channel_integrations": 0,
+      "users": 0,
+      "voice_sessions": 0,
+      "audit_logs": 0,
+      "tenants": 0
+    },
+    "leftover_rows_total": 0,
+    "wire_ports_still_listening": {
+      "http": false,
+      "smtp": false
+    },
+    "redis_keys_for_run_tenant": 0,
+    "redis_note": "C13 code paths do not use Redis (PostgreSQL is the opt-out / outbox / receipt ledger); the scan only proves nothing was left behind."
+  },
+  "verdict": "PASS (Local Wire Lab)",
+  "not_tested": [
+    "Real Meta / Twilio / Stripe / CMI / SMTP relay endpoints (BLOCKED (owner))",
+    "Provider-side idempotency for Meta and Twilio (not documented by the providers; Selia sends the key, the local stubs honour it)"
+  ]
+}

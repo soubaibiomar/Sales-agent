@@ -10,7 +10,7 @@
 
   async function loadHealth() {
     const h = await V.getJson('/api/v1/ai/health');
-    if (!h.ok) { $('kpis').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(h)) + '</p>'; return; }
+    if (!h.ok) { $('kpis').innerHTML = V.failHtml(h); return; }
     const d = h.data;
     $('kpis').innerHTML = L.kpi('sparkle', '', 'Modèle principal', V.esc(d.primary_llm || '—'), 'Raisonnement : ' + (d.reasoning_llm || '—')) +
       L.kpi('target', d.active_gpu_model ? '' : 'sand', 'Modèle chargé (GPU)', V.esc(d.active_gpu_model || 'Aucun')) +
@@ -19,7 +19,7 @@
 
   async function loadDocs() {
     const res = await V.getJson('/api/v1/ai/rag/documents');
-    if (!res.ok) { V.rowState($('docRows'), 6, 'error', V.errorText(res)); return; }
+    if (!res.ok) { V.failRow($('docRows'), 6, res); return; }
     const docs = V.list(res.data);
     $('docRows').innerHTML = docs.length ? docs.map(d => {
       const st = DOC[String(d.status).toUpperCase()] || [d.status, 'neutral'];
@@ -37,7 +37,7 @@
     $('evalCard').hidden = false; $('evalBody').innerHTML = '<p class="data-state" role="status">Évaluation en cours…</p>';
     const res = await V.getJson('/api/v1/ai/evaluations/run');
     btn.disabled = false;
-    if (!res.ok) { $('evalBody').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(res)) + '</p>'; return; }
+    if (!res.ok) { $('evalBody').innerHTML = V.failHtml(res); return; }
     const r = res.data || {};
     const cells = Object.keys(r).filter(k => typeof r[k] === 'number' || typeof r[k] === 'string' || typeof r[k] === 'boolean').slice(0, 12);
     $('evalWhen').textContent = 'à l’instant';
@@ -46,6 +46,8 @@
   }
 
   function init() {
+    window.SeliaPrecision.gate($('btnEval'), 'ai:manage');
+    window.SeliaPrecision.gate($('btnDoc'), 'ai:rag');
     $('btnEval').addEventListener('click', evaluate);
     $('btnDoc').addEventListener('click', () => UI.openModal('docModal'));
     $('docForm').addEventListener('submit', (e) => {

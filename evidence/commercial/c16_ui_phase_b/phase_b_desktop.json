@@ -1,0 +1,1350 @@
+{
+ "mode": "phase_b_desktop",
+ "base": "http://127.0.0.1:18001",
+ "startedAt": "2026-12-24T15:25:27.577Z",
+ "checks": [
+  {
+   "name": "signed quote link issued",
+   "ok": true
+  },
+  {
+   "name": "agent_workspace@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/agent_workspace.html"
+  },
+  {
+   "name": "agent_workspace@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "agent_workspace@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "agent_workspace@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "agent_workspace@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 61,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "agent_workspace@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "agent_workspace@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_governance@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/ai_governance.html"
+  },
+  {
+   "name": "ai_governance@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_governance@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_governance@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "ai_governance@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 25,
+    "worst": 8.21,
+    "low": []
+   }
+  },
+  {
+   "name": "ai_governance@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_governance@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/ai_operations_dashboard.html"
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 20,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "ai_operations_dashboard@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "integrations@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/integrations.html"
+  },
+  {
+   "name": "integrations@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "integrations@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "integrations@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "integrations@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 24,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "integrations@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "integrations@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "invoices@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/invoices.html"
+  },
+  {
+   "name": "invoices@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "invoices@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "invoices@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "invoices@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 46,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "invoices@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "invoices@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "logistics@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/logistics.html"
+  },
+  {
+   "name": "logistics@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "logistics@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "logistics@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "logistics@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 45,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "logistics@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "logistics@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "mlops_lab@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/mlops_lab.html"
+  },
+  {
+   "name": "mlops_lab@desktop: no console error",
+   "ok": true,
+   "detail": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18001/api/v1/mlops/overview"
+   ]
+  },
+  {
+   "name": "mlops_lab@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "mlops_lab@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "mlops_lab@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 12,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "mlops_lab@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "mlops_lab@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "notifications@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/notifications.html"
+  },
+  {
+   "name": "notifications@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "notifications@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "notifications@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "notifications@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 52,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "notifications@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "notifications@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "pipeline@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/pipeline.html"
+  },
+  {
+   "name": "pipeline@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "pipeline@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "pipeline@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "pipeline@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 18,
+    "worst": 7.44,
+    "low": []
+   }
+  },
+  {
+   "name": "pipeline@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "pipeline@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "procurement@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/procurement.html"
+  },
+  {
+   "name": "procurement@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "procurement@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "procurement@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "procurement@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 66,
+    "worst": 7.53,
+    "low": []
+   }
+  },
+  {
+   "name": "procurement@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "procurement@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "profile@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/profile.html"
+  },
+  {
+   "name": "profile@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "profile@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "profile@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "profile@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 9,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "profile@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "profile@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "release_console@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/release_console.html"
+  },
+  {
+   "name": "release_console@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "release_console@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "release_console@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "release_console@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 16,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "release_console@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "release_console@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/saas_admin_dashboard.html"
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 11,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "saas_admin_dashboard@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "schedule@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/schedule.html"
+  },
+  {
+   "name": "schedule@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "schedule@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "schedule@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "schedule@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 13,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "schedule@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "schedule@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "support@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/support.html"
+  },
+  {
+   "name": "support@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "support@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "support@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "support@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 50,
+    "worst": 7.53,
+    "low": []
+   }
+  },
+  {
+   "name": "support@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "support@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_observability@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/voice_observability.html"
+  },
+  {
+   "name": "voice_observability@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_observability@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_observability@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "voice_observability@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 19,
+    "worst": 8.6,
+    "low": []
+   }
+  },
+  {
+   "name": "voice_observability@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "voice_observability@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/workflow_reliability_dashboard.html"
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 28,
+    "worst": 13.4,
+    "low": []
+   }
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflow_reliability_dashboard@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflows@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/workflows.html"
+  },
+  {
+   "name": "workflows@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflows@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflows@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "workflows@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 51,
+    "worst": 7.19,
+    "low": []
+   }
+  },
+  {
+   "name": "workflows@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "workflows@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "login@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/login.html"
+  },
+  {
+   "name": "login@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "login@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "login@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "login@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 5,
+    "worst": 14.55,
+    "low": []
+   }
+  },
+  {
+   "name": "login@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "login@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_view@desktop: this page, fully loaded",
+   "ok": true,
+   "detail": "http://127.0.0.1:18001/app/quote_view.html"
+  },
+  {
+   "name": "quote_view@desktop: the customer sees the quote and its actions",
+   "ok": true
+  },
+  {
+   "name": "quote_view@desktop: no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_view@desktop: no external request",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_view@desktop: no horizontal overflow",
+   "ok": true,
+   "detail": {
+    "px": 0,
+    "wide": []
+   }
+  },
+  {
+   "name": "quote_view@desktop: text contrast >= 4.5",
+   "ok": true,
+   "detail": {
+    "measured": 23,
+    "worst": 14.55,
+    "low": []
+   }
+  },
+  {
+   "name": "quote_view@desktop: no nested blur",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "quote_view@desktop: working surface is solid",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "mlops_lab@desktop with invented data: no overflow, readable, solid",
+   "ok": true,
+   "detail": {
+    "overflowPx": 0,
+    "wide": [],
+    "text": {
+     "measured": 55,
+     "worst": 12.59,
+     "low": []
+    },
+    "blur": {
+     "layers": [
+      "header.topbar.mat-frost.is-thick"
+     ],
+     "nested": [],
+     "inMain": []
+    },
+    "small": []
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": "agent_workspace",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 61,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "ai_governance",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 25,
+    "worst": 8.21,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "ai_operations_dashboard",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 20,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "integrations",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 24,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "invoices",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 46,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "logistics",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 45,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "mlops_lab",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 12,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18001/api/v1/mlops/overview"
+   ],
+   "external": [],
+   "http": [
+    "503 GET /api/v1/mlops/overview"
+   ],
+   "sphere": null
+  },
+  {
+   "page": "notifications",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 52,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "pipeline",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 18,
+    "worst": 7.44,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "procurement",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 66,
+    "worst": 7.53,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "profile",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 9,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "release_console",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 16,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "saas_admin_dashboard",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 11,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "schedule",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 13,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "support",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 50,
+    "worst": 7.53,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "voice_observability",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 19,
+    "worst": 8.6,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "workflow_reliability_dashboard",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 28,
+    "worst": 13.4,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "workflows",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 51,
+    "worst": 7.19,
+    "low": []
+   },
+   "blur": {
+    "layers": [
+     "header.topbar.mat-frost.is-thick"
+    ],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "login",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 5,
+    "worst": 14.55,
+    "low": []
+   },
+   "blur": {
+    "layers": [],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  },
+  {
+   "page": "quote_view",
+   "viewport": "desktop",
+   "overflowPx": 0,
+   "wide": [],
+   "text": {
+    "measured": 23,
+    "worst": 14.55,
+    "low": []
+   },
+   "blur": {
+    "layers": [],
+    "nested": [],
+    "inMain": []
+   },
+   "small": [],
+   "console": [],
+   "external": [],
+   "http": [],
+   "sphere": null
+  }
+ ],
+ "mlopsBridgeAbsent": [
+  {
+   "at": "mlops_lab@desktop",
+   "notices": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://127.0.0.1:18001/api/v1/mlops/overview"
+   ]
+  }
+ ],
+ "failed": 0,
+ "passed": 143
+}

@@ -8,7 +8,10 @@
  *   statusOf(item),              (optional) status used by chips, default item.status
  *   chips: [[key, label, statuses|null]],
  *   kpis(rows, names, ctx) -> html, row(item, names, ctx) -> html, cols,
- *   search(item, names, ctx) -> string, dateField, noun, empty, onLoaded(ctx)
+ *   search(item, names, ctx) -> string, dateField, noun, empty, onLoaded(ctx),
+ *   onOpen(item, names, ctx)     (optional) called for a row rendered with data-open="<id>"
+ *   onSide(ctx, names)           (optional) called on every load, even when the main list is refused, to draw a
+ *                                second table from a lookup. ctx[key + 'Res'] = {ok, status} says how it went.
  * })
  * Page markup ids: kpis, chips, search, yearSelect (optional), rows, pager. */
 (function () {
@@ -58,10 +61,16 @@
       const calls = [V.getJson(cfg.url), cfg.accountsUrl === false ? Promise.resolve({ ok: false }) : V.getJson(cfg.accountsUrl || '/api/v1/crm/accounts?limit=500')]
         .concat(lookupKeys.map(k => V.getJson(cfg.lookups[k])));
       const [res, acc, ...extra] = await Promise.all(calls);
-      if (!res.ok) { V.rowState($('rows'), cfg.cols, 'error', V.errorText(res)); if ($('kpis')) $('kpis').innerHTML = ''; return; }
+      // A refusal is stated as such: no zero totals, no filters over data the role may not see.
+      const denied = res.status === 403;
       names = new Map((acc.ok ? V.list(acc.data) : []).map(a => [a.id, a.name]));
       ctx = { names: names };
-      lookupKeys.forEach((k, i) => { ctx[k] = extra[i].ok ? V.list(extra[i].data) : []; ctx[k + 'Ok'] = extra[i].ok; });
+      lookupKeys.forEach((k, i) => { ctx[k] = extra[i].ok ? V.list(extra[i].data) : []; ctx[k + 'Ok'] = extra[i].ok; ctx[k + 'Res'] = { ok: extra[i].ok, status: extra[i].status }; });
+      if (cfg.onSide) cfg.onSide(ctx, names);
+      [$('kpis'), $('chips'), $('pager')].forEach(el => { if (el) el.hidden = !res.ok; });
+      if ($('search') && $('search').closest) { const bar = $('search').closest('.list-toolbar'); if (bar) bar.hidden = denied; }
+      if (denied) { V.restrictedRow($('rows'), cfg.cols); return; }
+      if (!res.ok) { V.rowState($('rows'), cfg.cols, 'error', V.errorText(res)); return; }
       items = V.list(res.data, cfg.listKey);
       if (cfg.transform) items = cfg.transform(items, ctx) || items;
       if (cfg.onLoaded) cfg.onLoaded(ctx, items);
@@ -72,6 +81,12 @@
     $('pager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { page = Number(b.getAttribute('data-page')); render(); } });
     if ($('search')) $('search').addEventListener('input', () => { page = 1; render(); });
     if (year) year.addEventListener('change', () => { page = 1; render(); });
+    // A row with data-open="id" opens its record: by pointer anywhere on it, by keyboard through the .row-open button.
+    if (cfg.onOpen) $('rows').addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-open]');
+      const item = tr && items.find(i => i.id === tr.getAttribute('data-open'));
+      if (item) cfg.onOpen(item, names, ctx);
+    });
     load();
     return { reload: load };
   }
@@ -82,23 +97,23 @@
       (extra ? '<span class="kpi-delta">' + V.esc(extra) + '</span>' : '') + '</div></article>';
   }
 
-  /** Small helper for create dialogs: posts JSON, reports errors in the form, toasts success. */
-  async function submitForm(form, url, payload, okMessage, onDone, method) {
+  /** Small helper for create dialogs: posts JSON, reports errors in the form, toasts success (text or data => text).
+   *  `messages` overrides the text shown for a status, e.g. {409: '…'}. */
+  async function submitForm(form, url, payload, okMessage, onDone, method, messages) {
     const err = form.querySelector('.form-error');
     const btn = form.querySelector('[type=submit]');
     if (btn) btn.disabled = true;
     const res = await V.getJson(url, { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (btn) btn.disabled = false;
     if (!res.ok) {
-      const detail = res.data && (typeof res.data.detail === 'string' ? res.data.detail : null);
-      if (err) err.textContent = res.status === 403 ? "Votre rôle ne permet pas cette action." : (detail || V.errorText(res));
+      if (err) err.textContent = V.actionError(res, messages);
       return null;
     }
     const backdrop = form.closest('.modal-backdrop');
     if (backdrop) backdrop.hidden = true;
     form.reset();
     if (err) err.textContent = '';
-    window.SalesAI.showToast(okMessage);
+    window.SalesAI.showToast(typeof okMessage === 'function' ? okMessage(res.data) : okMessage);
     if (onDone) onDone(res.data);
     return res.data;
   }

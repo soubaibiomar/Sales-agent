@@ -96,7 +96,10 @@ async def compute_embedding(text: str, dim: int = 768) -> Tuple[List[float], str
         import httpx
         async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as client:
             resp = await client.post(f"{ai_config.ollama_base_url.rstrip('/')}/api/embed",
-                                     json={"model": OLLAMA_EMBEDDING_MODEL, "input": text})
+                                     json={"model": OLLAMA_EMBEDDING_MODEL, "input": text,
+                                           # AGENTS.md 1.9: auxiliary models run on CPU only, so
+                                           # the 8 GB of VRAM stays for the active LLM.
+                                           "options": {"num_gpu": 0}})
             resp.raise_for_status()
             emb = (resp.json().get("embeddings") or [None])[0]
     except Exception as exc:  # noqa: BLE001

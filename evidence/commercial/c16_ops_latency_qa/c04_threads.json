@@ -1,0 +1,48 @@
+{
+ "measurement": "Whisper threads, counterbalanced blocks (0 = CTranslate2 default)",
+ "clips": 6,
+ "logical_cpus": 16,
+ "physical_cores": 10,
+ "host_before": {
+  "at": "2026-12-24T11:54:55.210906+00:00",
+  "free_ram_mb": 1259,
+  "cpu_percent": 62.7,
+  "gpu_memory": "1159 MiB, 8188 MiB"
+ },
+ "host_after": {
+  "at": "2026-12-24T11:57:07.279454+00:00",
+  "free_ram_mb": 1050,
+  "cpu_percent": 10.5,
+  "gpu_memory": "1161 MiB, 8188 MiB"
+ },
+ "stages_ms": {
+  "0": {
+   "n": 24,
+   "p50": 1147,
+   "min": 1083,
+   "max": 1257,
+   "same_text_as_default": true
+  },
+  "6": {
+   "n": 24,
+   "p50": 1047,
+   "min": 955,
+   "max": 1136,
+   "same_text_as_default": true
+  },
+  "8": {
+   "n": 24,
+   "p50": 1055,
+   "min": 1000,
+   "max": 1120,
+   "same_text_as_default": true
+  },
+  "10": {
+   "n": 24,
+   "p50": 1105,
+   "min": 1035,
+   "max": 1199,
+   "same_text_as_default": true
+  }
+ }
+}

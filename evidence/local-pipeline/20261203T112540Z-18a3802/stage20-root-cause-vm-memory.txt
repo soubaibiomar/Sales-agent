@@ -1,0 +1,47 @@
+# Root-cause evidence for stage 20 FAIL (captured 2026-12-03T12:03:49Z)
+              total        used        free      shared  buff/cache   available
+Mem:           7794        3183          84         689        4527        3730
+Swap:          2048        2041           7
+
+some avg10=0.00 avg60=0.38 avg300=2.98 total=295991386
+full avg10=0.00 avg60=0.36 avg300=2.83 total=275836204
+
+[ 2493.506947] llama-server: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2508.999355] llama-server: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2522.387454] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2532.499574] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2546.058152] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2561.018662] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2582.223610] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2605.467749] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2618.907540] cuda-EvtHandlr: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=b6d287cba6c81385bc1442aeddad670bf5d14ca695dbc169372886baaa32458a,mems_allowed=0
+[ 2784.943654] llama-server: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=a510efec2fca8a8889e9d06511ea21143dfa4d04220eeb73c0432b3b28f7e719,mems_allowed=0
+[ 3021.441253] cp: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=22f522e64f776b6a67e12f43f52cea6022a2b2d1cf58c96c1fc1b511b8a9b9cd,mems_allowed=0
+[ 3036.185953] cp: page allocation failure: order:4, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null),cpuset=2606c4a66e4d8291c46951dd2be47568a7df7580d8b60eedf1ba2ed948531ee0,mems_allowed=0
+
+maintidoc-cycle06-dev-20261201-agent-1 65.38MiB / 512MiB
+maintidoc-cycle06-dev-20261201-document-1 40.46MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-gateway-1 30.31MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-ingestion-dispatcher-1 8.41MiB / 256MiB
+maintidoc-cycle06-dev-20261201-ingestion-parser-1 1.523MiB / 1GiB
+maintidoc-cycle06-dev-20261201-ingestion-worker-1 9.891MiB / 512MiB
+maintidoc-cycle06-dev-20261201-maintenance-1 24.39MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-minio-1 129.7MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-ollama-1 771.8MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-postgres-1 27.73MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-qdrant-1 37.37MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-rag-1 553.4MiB / 6GiB
+maintidoc-cycle06-dev-20261201-redis-1 3.785MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-session-1 11.05MiB / 128MiB
+maintidoc-cycle06-dev-20261201-voice-1 23.51MiB / 7.611GiB
+maintidoc-cycle06-dev-20261201-web-1 3.293MiB / 64MiB
+ollama 2.582GiB / 7.611GiB
+sales-ai-minio 78.59MiB / 1GiB
+sales-ai-postgres 16.26MiB / 2GiB
+sales-ai-redis 7.445MiB / 512MiB
+selia-test-minio 70.05MiB / 1GiB
+selia-test-postgres 26.74MiB / 2GiB
+selia-test-redis 7.277MiB / 512MiB
+vestra-vestra-ai-1 569.5MiB / 2GiB
+vestra-vestra-firebase-1 687.3MiB / 7.611GiB
+vestra-vestra-web-1 14.71MiB / 7.611GiB

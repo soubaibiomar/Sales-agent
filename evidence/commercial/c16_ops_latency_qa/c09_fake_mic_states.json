@@ -1,0 +1,361 @@
+{
+ "at": "2026-12-24T16:08:22.285Z",
+ "scenarios": {
+  "granted": {
+   "at": "2026-12-24T16:06:29.040Z",
+   "states": [
+    {
+     "t": 0,
+     "state": "offline"
+    },
+    {
+     "t": 1596,
+     "state": "connecting",
+     "label": "Connexion…"
+    },
+    {
+     "t": 2145,
+     "state": "listening",
+     "label": "En écoute"
+    },
+    {
+     "t": 20474,
+     "state": "transcribing",
+     "label": "Transcription de l’audio…"
+    },
+    {
+     "t": 24377,
+     "state": "listening",
+     "label": "En écoute"
+    },
+    {
+     "t": 24592,
+     "state": "speaking",
+     "label": "Réponse en cours"
+    },
+    {
+     "t": 26035,
+     "state": "interrupted",
+     "label": "Réponse interrompue"
+    },
+    {
+     "t": 27614,
+     "state": "handoff",
+     "label": "Transfert vers un conseiller"
+    },
+    {
+     "t": 28958,
+     "state": "offline",
+     "label": "Session terminée"
+    }
+   ],
+   "checks": {
+    "microphone_streaming": true,
+    "states_in_order": true,
+    "vu_silent_then_reacts_to_speech": true,
+    "caller_words_transcribed": true,
+    "webgl2_every_state": true,
+    "captured_in_the_named_state": true,
+    "sphere_animates_while_live": true,
+    "microphone_released_at_the_end": true
+   },
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "browser": "160.0.8195.19",
+   "frames": {
+    "offline": {
+     "renderer": "webgl2",
+     "state_when_captured": "offline",
+     "frame_a": "e2a4eaa6f17d49f5",
+     "frame_b": "e2a4eaa6f17d49f5",
+     "animated": false
+    },
+    "listening": {
+     "renderer": "webgl2",
+     "state_when_captured": "listening",
+     "frame_a": "f2fba62f1c7a3856",
+     "frame_b": "ed7a067bc178865a",
+     "animated": true
+    },
+    "speaking": {
+     "renderer": "webgl2",
+     "state_when_captured": "speaking",
+     "frame_a": "f830793804fa34d1",
+     "frame_b": "60080b6f3265457a",
+     "animated": true
+    },
+    "interrupted": {
+     "renderer": "webgl2",
+     "state_when_captured": "interrupted",
+     "frame_a": "da180efb00732850",
+     "frame_b": "44d97ef895565e82",
+     "animated": true
+    },
+    "handoff": {
+     "renderer": "webgl2",
+     "state_when_captured": "handoff",
+     "frame_a": "a8569fe726b85896",
+     "frame_b": "35a1de88712567dd",
+     "animated": true
+    }
+   },
+   "vu_lit_bars": {
+    "offline": {
+     "min": 0,
+     "max": 0
+    },
+    "connecting": {
+     "min": 0,
+     "max": 0
+    },
+    "listening": {
+     "min": 0,
+     "max": 8
+    },
+    "transcribing": {
+     "min": 0,
+     "max": 0
+    },
+    "speaking": {
+     "min": 0,
+     "max": 0
+    },
+    "interrupted": {
+     "min": 0,
+     "max": 0
+    },
+    "handoff": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "end": {
+    "status": "Terminée",
+    "label": "Session terminée",
+    "meter": "none",
+    "caption": "Niveau du microphone : inactif",
+    "transcript": [
+     "Appel chiffré et conforme à la loi 09-08. La divulgation légale est jouée et enregistrée automatiquement à l'ouverture de la session.",
+     "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou darija.",
+     "CLIENT Je cherche un panneau solaire de 400 oie pour ma maison.",
+     "SELIA (IA) Pour un panneau solaire de 400 oie pour ma maison, je vous propose Panneau solaire 400W à 1850.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+     "Interruption : la réponse vocale a été coupée.",
+     "Transfert vers la file SUPPORT_QUEUE."
+    ]
+   },
+   "result": "PASS"
+  },
+  "barge_in": {
+   "at": "2026-12-24T16:08:22.535Z",
+   "states": [
+    {
+     "t": 0,
+     "state": "offline"
+    },
+    {
+     "t": 1639,
+     "state": "connecting",
+     "label": "Connexion…"
+    },
+    {
+     "t": 1929,
+     "state": "listening",
+     "label": "En écoute"
+    },
+    {
+     "t": 10168,
+     "state": "thinking",
+     "label": "Analyse de la demande…"
+    },
+    {
+     "t": 11193,
+     "state": "listening",
+     "label": "En écoute"
+    },
+    {
+     "t": 11345,
+     "state": "speaking",
+     "label": "Réponse en cours"
+    },
+    {
+     "t": 17146,
+     "state": "interrupted",
+     "label": "Réponse interrompue"
+    },
+    {
+     "t": 18905,
+     "state": "transcribing",
+     "label": "Transcription de l’audio…"
+    },
+    {
+     "t": 22229,
+     "state": "listening",
+     "label": "En écoute"
+    },
+    {
+     "t": 22292,
+     "state": "speaking",
+     "label": "Réponse en cours"
+    }
+   ],
+   "checks": {
+    "reply_interrupted_by_the_callers_voice": true,
+    "meter_lit_while_the_reply_played": true,
+    "callers_words_answered_next": true
+   },
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "browser": "160.0.8195.19",
+   "frames": {
+    "interrupted": {
+     "renderer": "webgl2",
+     "state_when_captured": "interrupted",
+     "frame_a": "13de105eadfc5202",
+     "frame_b": "12fc8e7f1428727a",
+     "animated": true
+    }
+   },
+   "vu_lit_bars": {
+    "offline": {
+     "min": 0,
+     "max": 0
+    },
+    "connecting": {
+     "min": 0,
+     "max": 0
+    },
+    "listening": {
+     "min": 0,
+     "max": 0
+    },
+    "thinking": {
+     "min": 0,
+     "max": 0
+    },
+    "speaking": {
+     "min": 0,
+     "max": 7
+    },
+    "interrupted": {
+     "min": 0,
+     "max": 8
+    },
+    "transcribing": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "end": {
+    "status": "En écoute",
+    "label": "Réponse en cours",
+    "meter": "microphone",
+    "caption": "Niveau réel du microphone",
+    "transcript": [
+     "Appel chiffré et conforme à la loi 09-08. La divulgation légale est jouée et enregistrée automatiquement à l'ouverture de la session.",
+     "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou darija.",
+     "CLIENT Bonjour, je cherche un panneau solaire de 400W pour ma maison, quel est le prix ?",
+     "SELIA (IA) Pour un panneau solaire de 400w pour ma maison, je vous propose Panneau solaire 400W à 1850.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?",
+     "Interruption : la réponse vocale a été coupée.",
+     "CLIENT attendez une question.",
+     "SELIA (IA) Bien sûr, je vous écoute."
+    ]
+   },
+   "result": "PASS"
+  },
+  "denied": {
+   "at": "2026-12-24T15:52:46.045Z",
+   "states": [
+    {
+     "t": 0,
+     "state": "offline"
+    },
+    {
+     "t": 786,
+     "state": "connecting",
+     "label": "Connexion…"
+    },
+    {
+     "t": 3618,
+     "state": "idle",
+     "label": "Micro indisponible : saisie texte"
+    },
+    {
+     "t": 6872,
+     "state": "thinking",
+     "label": "Analyse de la demande…"
+    },
+    {
+     "t": 59370,
+     "state": "idle",
+     "label": "Micro indisponible : saisie texte"
+    },
+    {
+     "t": 62053,
+     "state": "speaking",
+     "label": "Réponse en cours"
+    }
+   ],
+   "checks": {
+    "page_says_microphone_unavailable": true,
+    "never_claims_to_listen": true,
+    "meter_inactive": true,
+    "typed_turn_still_answered": true
+   },
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "browser": "160.0.8195.19",
+   "frames": {
+    "idle": {
+     "renderer": "webgl2",
+     "state_when_captured": "idle",
+     "frame_a": "64398c147954bdf7",
+     "frame_b": "dd4160ad325a6c23",
+     "animated": true
+    }
+   },
+   "vu_lit_bars": {
+    "offline": {
+     "min": 0,
+     "max": 0
+    },
+    "connecting": {
+     "min": 0,
+     "max": 0
+    },
+    "idle": {
+     "min": 0,
+     "max": 0
+    },
+    "thinking": {
+     "min": 0,
+     "max": 0
+    },
+    "speaking": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "end": {
+    "status": "Saisie texte",
+    "label": "Réponse en cours",
+    "meter": "none",
+    "caption": "Niveau du microphone : inactif",
+    "transcript": [
+     "Appel chiffré et conforme à la loi 09-08. La divulgation légale est jouée et enregistrée automatiquement à l'ouverture de la session.",
+     "Cet appel est enregistré à des fins de qualité et utilise un assistant d'intelligence artificielle. Vous pouvez vous exprimer en français, arabe ou darija.",
+     "Micro non autorisé : la session continue en saisie texte.",
+     "CLIENT Bonjour, je cherche un panneau solaire de 400W pour ma maison, quel est le prix ?",
+     "SELIA (IA) Pour un panneau solaire de 400w pour ma maison, je vous propose Panneau solaire 400W à 1850.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+    ]
+   },
+   "result": "PASS"
+  }
+ },
+ "result": "PASS"
+}

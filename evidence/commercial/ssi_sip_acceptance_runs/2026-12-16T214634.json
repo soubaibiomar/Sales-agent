@@ -1,0 +1,158 @@
+{
+  "suite": "SSI genuine telephone acceptance",
+  "generated_at": "2026-12-16T21:46:34.625250+00:00",
+  "transport": "SIP over TCP (PJSIP transport-tcp, digest auth) + RTP G.711u over UDP -> Asterisk selia-asterisk-pbx -> AudioSocket :9092 -> CustomerVoiceAgent",
+  "speech": {
+    "customer_voice": "Piper (synthetic caller)",
+    "asr": "faster-whisper",
+    "agent_voice": "Piper",
+    "external_tts": "not used (ElevenLabs owner gate untouched)"
+  },
+  "database": "fresh in-memory SQLite per scenario (PostgreSQL persistence covered by test_ssi_postgres_reliability)",
+  "llm": "local Ollama qwen3.5:4b for fall-through turns",
+  "summary": {
+    "n": 1,
+    "passed": 1
+  },
+  "limitations": [
+    "Synthetic caller voice (Piper), not human speakers; French only on the telephone path.",
+    "Audible output is verified by re-transcription (ASR), not by a human listener.",
+    "Human transfer verifies the agent's handoff decision; no live human agent answered."
+  ],
+  "scenarios": [
+    {
+      "id": "price-objection",
+      "pass": true,
+      "checks": [
+        {
+          "check": "session_persisted",
+          "pass": true
+        },
+        {
+          "check": "post_call_report",
+          "pass": true
+        },
+        {
+          "check": "workflow_once",
+          "pass": true
+        },
+        {
+          "check": "objection",
+          "pass": true
+        }
+      ],
+      "error": null,
+      "duration_s": 59.8,
+      "call": {
+        "turns": [
+          {
+            "first_audio_ms_after_speech_end": 3321.1,
+            "rx_packets": 696,
+            "voiced_packets": 630,
+            "hung_up_mid_reply": false,
+            "customer": "Je cherche le panneau solaire 400 watts.",
+            "received_audio_s": 13.92,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t1.wav",
+            "agent_audible_transcript": "Pour le panneau solaire 400W, je vous propose panneau solaire 400W à 1800W. Il existe aussi panneau solaire 550W à 2400W. Suitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "first_audio_ms_after_speech_end": 3286.3,
+            "rx_packets": 453,
+            "voiced_packets": 393,
+            "hung_up_mid_reply": false,
+            "customer": "C'est trop cher pour moi.",
+            "received_audio_s": 9.06,
+            "wav": "evidence/commercial/ssi_sip_acceptance/price-objection_t2.wav",
+            "agent_audible_transcript": "Merci de me le dire franchement. Nous avons aussi panneau solaire 300 watts à 1400 dirhams. Voulez-vous que je vous en dise plus, ou que je prépare un devis ?"
+          }
+        ],
+        "sip_setup_ms": 7.6,
+        "invite_retransmissions": 0,
+        "greeting_audio_s": 0.1,
+        "sip_bye_status": 200
+      },
+      "persisted": {
+        "session": {
+          "id": "sip_34b56752-834f-43",
+          "channel": "SIP",
+          "status": "COMPLETED",
+          "ended": true
+        },
+        "server_transcripts": [
+          {
+            "turn": 1,
+            "speaker": "USER",
+            "text": "Je cherche le panneau solaire 400 watts."
+          },
+          {
+            "turn": 1,
+            "speaker": "AGENT",
+            "text": "Pour le panneau solaire 400 watts, je vous propose Panneau Solaire 400W à 1800.00 MAD. Il existe aussi Panneau Solaire 550W à 2400.00 MAD. Souhaitez-vous vérifier la disponibilité ou recevoir un devis ?"
+          },
+          {
+            "turn": 2,
+            "speaker": "USER",
+            "text": "C'est trop cher pour moi."
+          },
+          {
+            "turn": 2,
+            "speaker": "AGENT",
+            "text": "Merci de me le dire franchement. Nous avons aussi Panneau Solaire 300W à 1400.00 MAD. Voulez-vous que je vous en dise plus, ou que je prépare un devis ?"
+          }
+        ],
+        "state": {
+          "turns": 2,
+          "language": {
+            "established": "fr-FR",
+            "locked": false,
+            "pending": null,
+            "pending_count": 0,
+            "switches": 0
+          },
+          "stage": "OBJECTION_HANDLING",
+          "flags": {
+            "explicit_rejection": false,
+            "opt_out": false,
+            "discount_requested": false,
+            "comparison_requested": false,
+            "uncertain": false,
+            "handoff": false,
+            "possible_rejection": null
+          },
+          "budget": null,
+          "segment": null,
+          "needs": [
+            "le panneau solaire 400 watts"
+          ],
+          "objections": [
+            "PRICE"
+          ],
+          "pending_offer": false,
+          "quote_proposed": false,
+          "purchasing_intent": null
+        },
+        "post_call_report": {
+          "present": true,
+          "end_reason": "DISCONNECTED",
+          "outcome": "NO_DECISION",
+          "follow_up_allowed": true,
+          "temperature": "WARM",
+          "agreed_next_action": null
+        },
+        "quotes": [],
+        "leads": [
+          {
+            "status": "CONTACTED",
+            "do_not_contact": null
+          }
+        ],
+        "workflow_executions": [
+          {
+            "key": "postcall:sip_34b56752-834f-43",
+            "status": "COMPLETED"
+          }
+        ]
+      }
+    }
+  ]
+}

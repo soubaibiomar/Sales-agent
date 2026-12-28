@@ -1,0 +1,31 @@
+{
+ "result": "PASS",
+ "seeded": "3 waiting (oldest 200 s, FAILED), 1 dead letter, 1 sent, in two tenants",
+ "no_token_status": 401,
+ "wrong_token_status": 401,
+ "name_audit": {
+  "exit": 0,
+  "metrics_used": 17,
+  "no_sample_yet": [
+   "salesai_voice_turn_timeouts_total"
+  ],
+  "problems": [],
+  "result": "PASS"
+ },
+ "gauges": {
+  "salesai_ops_metrics_up": 1.0,
+  "salesai_ready": 1.0,
+  "salesai_outbox_backlog": 3.0,
+  "salesai_outbox_oldest_pending_seconds": 220.538046,
+  "salesai_outbox_dead_letters": 1.0,
+  "salesai_db_connections": 3.0,
+  "salesai_db_max_connections": 100.0,
+  "salesai_wal_archive_enabled": 0.0
+ },
+ "tenant_ids_in_metrics": false,
+ "redis_paused": {
+  "seconds": 3.7,
+  "rate_limiter_errors_added": 3.0,
+  "dependency_up": "salesai_dependency_up{dependency=\"redis\"} 0.0"
+ }
+}

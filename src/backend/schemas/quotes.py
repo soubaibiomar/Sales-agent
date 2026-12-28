@@ -22,6 +22,7 @@ class QuoteCreateRequest(BaseModel):
     payment_terms: str = Field(default="NET_30", max_length=100)
     valid_days: int = Field(default=30, ge=1, le=365)
     notes: Optional[str] = None
+    site_id: Optional[str] = Field(default=None, max_length=36)
 
 class QuoteUpdateRequest(BaseModel):
     items: List[QuoteItemRequest] = Field(..., min_length=1)

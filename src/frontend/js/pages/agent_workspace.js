@@ -3,8 +3,8 @@
   'use strict';
   const V = window.SalesViews, UI = window.SalesAI;
   const $ = (id) => document.getElementById(id);
-  const GROUP = { FRONT_DOOR: 'Accueil', SUPERVISION: 'Supervision', INTERACTIVE: 'Spécialistes', INTERACTIVE_SPECIALIST: 'Spécialistes',
-    BACKGROUND: 'Tâches de fond', GOVERNED_BACKGROUND: 'Tâches de fond', INTERNAL_COPILOT: 'Copilote interne', COPILOT: 'Copilote interne' };
+  const GROUP = { FRONT_DOOR: 'Accueil', SUPERVISION: 'Supervision', SUPERVISOR: 'Supervision', INTERACTIVE: 'Spécialistes', INTERACTIVE_SPECIALIST: 'Spécialistes',
+    BACKGROUND: 'Tâches de fond', BACKGROUND_AGENT: 'Tâches de fond', GOVERNED_BACKGROUND: 'Tâches de fond', INTERNAL_COPILOT: 'Copilote interne', COPILOT: 'Copilote interne' };
   const EXEC = { DIRECT_SAFE_READ: 'Lecture directe', BOUNDED_REASONING: 'Raisonnement borné', BOUNDED_REASONING_TURN: 'Raisonnement borné', DURABLE_WORKFLOW: 'Workflow durable' };
   let agents = [], group = 'all';
   const kpi = (icon, tone, label, value) => '<article class="kpi-card"><span class="kpi-icon' + (tone ? ' kpi-icon--' + tone : '') + '">' + UI.icon(icon, 22) +
@@ -25,13 +25,17 @@
 
   async function load() {
     const [ag, act] = await Promise.all([V.getJson('/api/v1/agents'), V.getJson('/api/v1/agents/activity')]);
-    if (!ag.ok) { $('agents').innerHTML = '<p class="data-state data-state--error" role="alert">' + V.esc(V.errorText(ag)) + '</p>'; $('kpis').innerHTML = ''; }
+    // Refused or unreachable: the figures are left out. "0 agents" would be a false answer.
+    const refused = ag.status === 403 && act.status === 403;
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = refused; });
+    $('kpis').hidden = $('groupChips').hidden = !ag.ok;
+    if (!ag.ok) $('agents').innerHTML = V.failHtml(ag);
     else agents = V.list(ag.data);
     const logs = act.ok ? V.list(act.data) : [];
-    $('kpis').innerHTML = kpi('sparkle', '', 'Rôles d’agents', agents.length) + kpi('target', '', 'Actifs', agents.filter(a => a.is_enabled).length) +
-      kpi('grid', 'sand', 'Outils autorisés', new Set(agents.flatMap(a => a.allowed_tools || [])).size) + kpi('chat', 'terra', 'Activités récentes', logs.length);
+    $('kpis').innerHTML = !ag.ok ? '' : kpi('sparkle', '', 'Rôles d’agents', agents.length) + kpi('target', '', 'Actifs', agents.filter(a => a.is_enabled).length) +
+      kpi('grid', 'sand', 'Outils autorisés', new Set(agents.flatMap(a => a.allowed_tools || [])).size) + kpi('chat', 'terra', 'Activités récentes', act.ok ? logs.length : '—');
     if (ag.ok) render();
-    if (!act.ok) V.rowState($('activityRows'), 4, 'error', V.errorText(act));
+    if (!act.ok) V.failRow($('activityRows'), 4, act);
     else $('activityRows').innerHTML = logs.length ? logs.slice(0, 20).map(l => '<tr><td data-label=""><strong>' + V.esc((agents.find(a => a.role_code === l.agent_role || a.role_id === l.agent_role) || {}).display_name || l.agent_role) + '</strong></td>' +
       '<td data-label="Classe d’exécution">' + V.esc(EXEC[String(l.execution_class).toUpperCase()] || l.execution_class || '—') + '</td>' +
       '<td data-label="Conversation">' + (l.conversation_id ? '<code>' + V.esc(String(l.conversation_id).slice(0, 12)) + '</code>' : '—') + '</td>' +

@@ -8,6 +8,14 @@ Executes rigorous multi-threaded and asynchronous load benchmarks across:
 3. AI Model Gateway (qwen3.5:4b TTFT, tok/s, VRAM)
 4. Durable Saga Workflow Dispatch & Compensation
 5. Concurrent Voice Session Telephony & VAD Processing
+
+C14 NOTE (2026-12-19): HISTORICAL SCRIPT. Its Nov-19 results are SUPERSEDED by
+evidence/commercial/c14_engineering_acceptance/. Scope of each measurement, stated honestly:
+  * "direct_safe_read" calls ConversationRouter.route in-process: it is NOT an HTTP/RPS figure;
+  * "voice_telephony_concurrency" is a CPU micro-benchmark of VAD + G.711 frames, NOT concurrent calls;
+  * "model_gateway_inference" now passes only when the measured average reaches the declared tok/s target
+    (before C14 it passed whenever any token was produced, e.g. 5.8 tok/s against a 25 tok/s target).
+Real HTTP load, soak and voice-session figures: scripts/c14/http_load_soak.py.
 """
 import os
 import sys
@@ -137,7 +145,8 @@ def benchmark_direct_safe_read(total_requests=500, concurrency=25):
         "target_p95_ms": 100.0,
         "error_count": errors,
         "error_rate_percent": round(errors / total_requests * 100.0, 2),
-        "passed": p95 < 100.0 and errors == 0
+        "measurement_scope": "in-process ConversationRouter.route calls (no HTTP, no database)",
+        "passed": p95 < 100.0 and errors == 0 and rps >= 200.0
     }
 
 # ============================================================================
@@ -217,7 +226,7 @@ def benchmark_db_rls_pool(total_queries=300, concurrency=20):
         },
         "target_p95_ms": 150.0,
         "error_count": errors,
-        "passed": p95 < 150.0 and errors == 0
+        "passed": p95 < 150.0 and errors == 0 and rps >= 50.0
     }
 
 # ============================================================================
@@ -278,7 +287,8 @@ async def benchmark_model_gateway_inference(prompt_count=5):
         "average_duration_sec": round(avg_duration, 2),
         "turns": results,
         "vram_status": get_vram_and_system_metrics(),
-        "passed": len(results) > 0 and all(r["tokens"] > 0 for r in results)
+        # C14: the declared target is enforced (producing tokens is not enough).
+        "passed": len(results) > 0 and all(r["tokens"] > 0 for r in results) and avg_tok_sec >= 25.0
     }
 
 # ============================================================================
@@ -344,6 +354,7 @@ def benchmark_concurrent_voice_telephony(channels=25, chunks_per_channel=40):
         "target_vad_p95_ms": 5.0,
         "g711_latency_p95_us": round(g711_p95_us, 1),
         "target_g711_p95_us": 500.0,
+        "measurement_scope": "CPU micro-benchmark of VAD and G.711 frame processing, not concurrent live calls",
         "passed": vad_p95_ms < 5.0 and g711_p95_us < 500.0
     }
 
@@ -379,7 +390,7 @@ async def run_full_load_benchmark():
             res_db_pool["passed"],
             res_model_gateway["passed"],
             res_voice_load["passed"]
-        ]) else "DEGRADED",
+        ]) else "FAIL",
         "hardware_environment": {
             "cpu": "Intel Core i7-13620H (10 cores, 16 threads)",
             "gpu": "NVIDIA GeForce RTX 4060 Laptop (8GB VRAM)",
@@ -406,6 +417,8 @@ async def run_full_load_benchmark():
     log(f"Model Throughput: {res_model_gateway['average_tokens_per_second']} tok/s")
     log(f"Voice VAD p95: {res_voice_load['vad_latency_p95_ms']}ms")
     log("=================================================================")
+    return report
 
 if __name__ == "__main__":
-    asyncio.run(run_full_load_benchmark())
+    # C14: a missed threshold is also a non-zero exit code, so no caller can mistake it for success.
+    sys.exit(0 if asyncio.run(run_full_load_benchmark())["status"] == "PASSED" else 1)
