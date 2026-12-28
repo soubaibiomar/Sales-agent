@@ -131,7 +131,9 @@ stack. To move a page to this layer:
 | Totals | `SalesViews.sumMad(rows, key)`: never adds two currencies |
 
 Phase A covers the 8 commercial pages, Phase B the 20 secondary ones. `login` and `quote_view` have no shell, so they load the CSS only.
-Motion stays in `js/motion.js`: transform and opacity only, off under reduced motion.
+Motion stays in `js/motion.js` (shared entrances) and `js/selia-motion.js` (pages that direct their own sequence, such as
+`login.html`: 460 ms entrance, `gsap.context()`): transform and opacity only, off under reduced motion.
+One exception: the login page redraws its small decorative voice lines continuously (`js/pages/login_wave.js`), with a pause button.
 
 Checks: `tests/frontend/test_c16_phase_a.mjs`, `test_c16_phase_b.mjs`, and `scripts/c16/live_ui_check.mjs` against a stack seeded by
 `scripts/c16/seed_ui_stack.py`, then `seed_phase_b.py` for Phase B.

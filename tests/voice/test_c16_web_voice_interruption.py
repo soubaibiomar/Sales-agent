@@ -99,7 +99,63 @@ def test_voice_interrupts_the_reply_only_while_it_plays_and_the_words_are_kept(c
         say(ws, 26, SILENCE)
         assert ws.receive_json()["type"] == "VAD_SPEECH_STOP"
         assert ws.receive_json()["type"] == "TURN_COMPLETED"
-        assert len(turns.finished[1].pcm_bytes) == 23 * FRAME  # nothing the caller said is lost
+        heard = turns.finished[1].pcm_bytes
+        # nothing the caller said is lost: both parts, the pause between them and the closing silence
+        assert heard == VOICE[:3 * FRAME] + SILENCE * 5 + VOICE[:20 * FRAME] + SILENCE * 25
+
+
+def test_quiet_sounds_inside_a_sentence_reach_speech_recognition(call):
+    client, url, turns = call
+    quiet = (150).to_bytes(2, "little") * (FRAME // 2)  # below the speech threshold, like the end of "chaise"
+    with client.websocket_connect(url) as ws:
+        ws.receive_json()
+        say(ws, 200, SILENCE)  # 4 s before the caller speaks: only 500 ms of it is kept
+        say(ws, 10)
+        for _ in range(6):
+            ws.send_bytes(quiet)
+        say(ws, 10)
+        say(ws, 26, SILENCE)
+        while ws.receive_json()["type"] != "TURN_COMPLETED":
+            pass
+    heard = turns.finished[0].pcm_bytes
+    assert VOICE[:10 * FRAME] + quiet * 6 + VOICE[:10 * FRAME] in heard
+    assert len(heard) <= 16000 + (26 + 25) * FRAME
+
+
+def test_the_legal_notice_is_spoken_once_when_the_client_asks(call, monkeypatch):
+    from src.backend.api import voice
+    from src.backend.voice.audio_pipeline import AudioChunk
+    client, url, _turns = call
+    spoken, warmed = [], threading.Event()
+    monkeypatch.setattr(voice.MultilingualVoiceEngine, "synthesize_speech",
+                        lambda text, language, rate, **kw: (spoken.append((text, language)) or AudioChunk(SILENCE), {}))
+    monkeypatch.setattr(voice.SpeechToTextEngine, "warm_up_once", warmed.set)
+    with client.websocket_connect(url) as ws:
+        hello = ws.receive_json()
+        assert hello["disclosure_audio_available"] is True
+        ws.send_json({"type": "PLAY_DISCLOSURE"})
+        ws.send_json({"type": "PLAY_DISCLOSURE"})
+        notice = ws.receive_json()
+        assert notice["type"] == "DISCLOSURE_AUDIO" and notice["audio_base64"].startswith("UklGR")
+        assert types_until_pong(ws) == []
+        assert spoken == [(hello["disclosure_text"], "fr-FR")]
+        assert warmed.wait(5)  # speech recognition gets ready while the notice plays
+
+
+def test_without_a_voice_the_notice_stays_text_and_the_call_goes_on(call, monkeypatch):
+    from src.backend.api import voice
+    client, url, _turns = call
+
+    def missing(*_a, **_kw):
+        raise voice.SpeechEngineUnavailableError("no voice")
+    monkeypatch.setattr(voice.MultilingualVoiceEngine, "synthesize_speech", missing)
+    monkeypatch.setattr(voice.SpeechToTextEngine, "warm_up_once", lambda: None)
+    with client.websocket_connect(url) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "PLAY_DISCLOSURE"})
+        assert ws.receive_json() == {"type": "DISCLOSURE_AUDIO", "audio_base64": None}
+        ws.send_json({"type": "TEXT_TURN", "text": "prix ?"})
+        assert ws.receive_json()["type"] == "TURN_COMPLETED"
 
 
 @pytest.mark.parametrize("before", [[], ["PLAYBACK_STARTED", "PLAYBACK_ENDED"], ["PLAYBACK_STARTED", "BARGE_IN"]])

@@ -1,0 +1,113 @@
+# The SELIA application on top of docker-compose.canonical.yml: migration, API, worker and web interface, all in the
+# same Compose project ("selia"). LOCAL DEVELOPMENT: committed development defaults, published on 127.0.0.1 only.
+# The qualified stack is infra/docker-compose.{yml,stack.yml,prod.yml} (project "selia-prod").
+#
+#   docker compose --env-file .env.canonical -f docker-compose.canonical.yml -f docker-compose.app.yml \
+#                  --profile core build --no-cache
+#   ... --profile core up -d --wait          then open http://127.0.0.1:8088/app/login.html
+#
+# Asterisk and the MLOps tools keep their own profiles (telephony, mlops) and stay stopped.
+x-app-env: &app-env
+  ENVIRONMENT: development
+  DATABASE_URL: postgresql+psycopg://sales_app_user:${APP_DB_PASSWORD:-sales_app_dev_password}@postgres:5432/${POSTGRES_DB:-sales_ai_db}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
+  S3_ENDPOINT_URL: http://minio:9000
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+  CORS_ALLOWED_ORIGINS: http://127.0.0.1:8088,http://localhost:8088
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+
+x-app: &app
+  image: selia-api:local
+  pull_policy: never            # built here, never fetched from a registry
+  profiles: [core]
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  networks: [selia-net]
+
+services:
+  postgres:
+    # Only the data volume: the migrations own the schema, so the container needs no file from a checkout.
+    volumes: !override
+      - postgres_data:/var/lib/postgresql/data
+
+  migrate:
+    <<: *app
+    container_name: selia-migrate
+    command: ["python", "-m", "src.backend.migrations.runner"]
+    environment:
+      ENVIRONMENT: development
+      MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-sales_ai_db}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-sales_app_dev_password}
+    healthcheck: { disable: true }
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    container_name: selia-api
+    pull_policy: !reset null     # built when missing
+    build: { context: ., dockerfile: Dockerfile }
+    environment:
+      <<: *app-env
+      FORWARDED_ALLOW_IPS: "*"  # no published port: only containers on selia-net reach the API
+      HF_HUB_OFFLINE: "1"       # speech models come from the volume, never from the network
+    volumes:
+      - speech_models:/models:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "4.0", memory: 3072M } } }
+
+  worker:
+    <<: *app
+    container_name: selia-worker
+    command: ["python", "-m", "src.backend.worker"]
+    environment:
+      <<: *app-env
+      DATABASE_POOL_SIZE: "2"
+      DATABASE_MAX_OVERFLOW: "3"
+    # The worker has no HTTP port. This checks that the process runs and that its database role can connect;
+    # job errors are in its log.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, psycopg
+          assert b"src.backend.worker" in open("/proc/1/cmdline", "rb").read()
+          psycopg.connect(os.environ["DATABASE_URL"].replace("+psycopg", ""), connect_timeout=3).execute("SELECT 1")
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 1024M } } }
+
+  frontend:
+    <<: *app
+    container_name: selia-frontend
+    image: selia-frontend:local
+    pull_policy: !reset null     # built when missing
+    build: { context: ., dockerfile: infra/frontend/Dockerfile }
+    ports:
+      - "127.0.0.1:8088:8080"
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 128M } } }
+
+volumes:
+  speech_models:
+    external: true
+    name: selia-prod-models     # shared read-only with the local production stack

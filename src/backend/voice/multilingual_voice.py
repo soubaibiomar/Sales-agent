@@ -126,10 +126,12 @@ class MultilingualVoiceEngine:
         local Piper otherwise), resampled to `sample_rate`. Raises SpeechEngineUnavailableError when the engine/voice is missing.
         """
         from src.backend.voice.speech_engines import APPROXIMATE_VOICES, pcm16_to_float32
+        from src.backend.voice.speech_normalizer import normalize_for_speech
         from src.backend.voice.tts_providers import get_speech_service
         import numpy as np
         lang = language if language in cls.SUPPORTED_LANGUAGES else "fr-FR"
-        synth = get_speech_service().synthesize(text, lang, tenant_id=tenant_id, profile=profile, synthetic=synthetic)
+        spoken = normalize_for_speech(text, lang)  # "1890.00 MAD" -> "1890 dirhams", as on phone calls
+        synth = get_speech_service().synthesize(spoken, lang, tenant_id=tenant_id, profile=profile, synthetic=synthetic)
         pcm, native_rate, voice_name = synth.as_tuple()
         if native_rate != sample_rate:
             audio = pcm16_to_float32(pcm, native_rate, target_rate=sample_rate)

@@ -5,6 +5,7 @@
  *
  * The AI sphere (js/ai_sphere.js + js/sphere_renderer.js) is set ONLY from these real events:
  *   POST /voice/sessions in flight .......... connecting
+ *   legal notice audio 'playing' ............ speaking       (the microphone opens only once it has ended)
  *   socket open, microphone granted ......... listening      (sphereReady)
  *   socket open, microphone blocked ......... idle "Micro indisponible : saisie texte"
  *   VAD_SPEECH_START (server) ............... listening "Le client parle…"
@@ -42,6 +43,7 @@
   var player = null;       // HTMLAudioElement currently playing
   var playerUrl = null;
   var muted = false, turns = 0;
+  var noticeOver = function () {};  // resolves the wait for the spoken legal notice
 
   function addMessage(type, text) {
     var li = document.createElement('li');
@@ -68,8 +70,12 @@
   function setLive(live) {
     micBtn.setAttribute('aria-pressed', live ? 'true' : 'false');
     micBtn.setAttribute('aria-label', live ? 'Terminer la session vocale' : 'Démarrer la session vocale');
-    [bargeInBtn, handoffBtn, requestOtpBtn, textInput, textBtn].forEach(function (el) { if (el) { el.disabled = !live; } });
+    setTalk(live);
     $('ctxSession').textContent = live && session ? 'Ouverte · ' + String(session.session_id).slice(0, 8) : 'Aucune session ouverte';
+  }
+
+  function setTalk(on) {
+    [bargeInBtn, handoffBtn, requestOtpBtn, textInput, textBtn].forEach(function (el) { if (el) { el.disabled = !on; } });
   }
 
   // Real microphone level (0..1) per drawn sphere frame: a VU meter, bar i lit when the level passes i/8.
@@ -91,7 +97,8 @@
     if (playerUrl) { URL.revokeObjectURL(playerUrl); playerUrl = null; }
   }
 
-  function playWav(b64) {
+  // isNotice: the legal notice, spoken before the microphone opens, so it is not a reply that can be interrupted.
+  function playWav(b64, isNotice) {
     stopPlayback();
     try {
       var bin = atob(b64);
@@ -103,17 +110,20 @@
       var thisPlayer = player;
       player.addEventListener('playing', function () {
         if (!session || player !== thisPlayer) { return; }
+        if (isNotice) { sphere.set('speaking', 'Annonce légale'); return; }
         sphere.set('speaking', muted ? 'Réponse en cours (son coupé)' : '');
         send({ type: 'PLAYBACK_STARTED' });
       });
       player.addEventListener('ended', function () {
         if (player !== thisPlayer) { return; }
         stopPlayback();
+        if (isNotice) { noticeOver(); return; }
         send({ type: 'PLAYBACK_ENDED' });
         if (session) { sphereReady(); }
       });
-      player.play().catch(function () { /* autoplay blocked: transcript is still shown, nothing is speaking */ });
-    } catch (e) { /* malformed audio: ignore, text reply already rendered */ }
+      // Autoplay blocked or malformed audio: the text is already shown, nothing is speaking.
+      player.play().catch(function () { if (isNotice) { noticeOver(); } });
+    } catch (e) { if (isNotice) { noticeOver(); } }
   }
 
   function send(obj) {
@@ -130,6 +140,10 @@
       case 'SESSION_INITIALIZED':
         if (msg.disclosure_text) { addMessage('system', msg.disclosure_text); }
         if (msg.language) { $('ctxLanguage').textContent = LANG[msg.language] || msg.language; }
+        if (msg.disclosure_audio_available) { send({ type: 'PLAY_DISCLOSURE' }); } else { noticeOver(); }
+        break;
+      case 'DISCLOSURE_AUDIO':
+        if (msg.audio_base64) { playWav(msg.audio_base64, true); } else { noticeOver(); }
         break;
       case 'VAD_SPEECH_START':
         setStatus('active', 'Le client parle');
@@ -232,6 +246,7 @@
       ws.addEventListener('error', function () { sphere.set('error', 'Flux vocal indisponible'); reject(new Error('Flux vocal indisponible')); });
       ws.addEventListener('message', onServerMessage);
       ws.addEventListener('close', function () {
+        noticeOver();
         // Closed while a session is still open = unexpected disconnect (a normal end clears `session` first).
         if (session) { setStatus('error', 'Flux vocal fermé'); sphere.set('error', 'Flux vocal fermé'); stopMicrophone(); }
       });
@@ -257,8 +272,15 @@
       if (!res.ok) { throw new Error(window.SalesViews.errorText(res)); }
       session = { session_id: res.data.session_id, session_token: res.data.session_token };
       turns = 0; $('ctxTurns').textContent = '0';
+      var opened = session, notice = new Promise(function (resolve) { noticeOver = resolve; });
       await openStream();
       setLive(true);
+      setTalk(false);
+      micBtn.disabled = false; // the call can be ended during the notice
+      setStatus('active', 'Annonce légale');
+      await notice;
+      if (session !== opened || ws.readyState !== WebSocket.OPEN) { return; }
+      setTalk(true);
       setStatus('active', 'Session ouverte');
       try {
         await startMicrophone();
@@ -285,6 +307,7 @@
     session = null;
     stopMicrophone();
     stopPlayback();
+    noticeOver();
     if (ws) { ws.close(); ws = null; }
     setLive(false);
     setStatus('idle', 'Terminée');

@@ -97,3 +97,50 @@ test('web page: an interruption that arrives after the reply ended is not shown'
   w.receive({ type: 'BARGE_IN_TRIGGERED' });
   assert.ok(!w.states.includes('interrupted'));
 });
+
+/* The legal notice is heard before the microphone opens. */
+async function noticePage() {
+  const w = await webPage();
+  w.asked = 0;
+  w.ctx.navigator.mediaDevices = { getUserMedia: () => { w.asked += 1; return Promise.reject(new Error('none')); } };
+  w.ctx.AudioWorkletNode = class {};
+  return w;
+}
+const hello = { type: 'SESSION_INITIALIZED', disclosure_text: 'Cet appel est enregistré', disclosure_audio_available: true };
+
+test('web page: the microphone opens only after the spoken legal notice', async () => {
+  const w = await noticePage();
+  w.receive(hello);
+  assert.deepEqual(w.sent, ['PLAY_DISCLOSURE']);
+  w.receive({ type: 'DISCLOSURE_AUDIO', audio_base64: 'UklGRg==' });
+  w.players[0].fire('playing');
+  await tick();
+  assert.equal(w.asked, 0);
+  assert.equal(w.$('textTurnInput').disabled, true);
+  assert.equal(w.$('micBtn').disabled, false, 'the call can be ended');
+  w.players[0].fire('ended');
+  await tick();
+  assert.equal(w.asked, 1);
+  assert.equal(w.$('textTurnInput').disabled, false);
+  assert.deepEqual(w.sent, ['PLAY_DISCLOSURE'], 'the notice is not a reply that can be interrupted');
+});
+
+for (const [name, messages] of [['no voice is installed', [hello, { type: 'DISCLOSURE_AUDIO', audio_base64: null }]],
+  ['the server does not offer it', [{ ...hello, disclosure_audio_available: undefined }]]]) {
+  test(`web page: the call goes on with the written notice when ${name}`, async () => {
+    const w = await noticePage();
+    messages.forEach(w.receive);
+    await tick();
+    assert.equal(w.asked, 1);
+  });
+}
+
+test('web page: hanging up during the notice never opens the microphone', async () => {
+  const w = await noticePage();
+  w.receive(hello);
+  w.receive({ type: 'DISCLOSURE_AUDIO', audio_base64: 'UklGRg==' });
+  w.$('micBtn').on.click();
+  await tick();
+  assert.equal(w.players[0].paused, true);
+  assert.equal(w.asked, 0);
+});

@@ -38,6 +38,57 @@ HUMAN_REQUEST = re.compile(
     r"|\bnhder m3a\b[^.?!]{0,30}\b(?:khddam|khddama|mowadaf|mowadafin|conseiller|insan)\b"
     r"|بشري|موظف|خدمة العملاء|بنادم|نهضر مع شي واحد|مستشار حقيقي", re.IGNORECASE)
 
+STOCK_QUERY = re.compile(
+    r"\b(?:en\s+stock|stock|disponibilit[ée]s?|disponibles?|dispo|rupture(?:\s+de\s+stock)?|"
+    r"en\s+reste|reste[- ]t[- ]il|il\s+(?:vous\s+|en\s+)?reste|"
+    r"combien\b[^.?!]{0,60}\b(?:restent?|en\s+stock|disponibles?)|"
+    r"in\s+stock|out\s+of\s+stock|availability|available|"
+    r"how\s+many\b[^.?!]{0,60}\b(?:left|remaining|available|in\s+stock)|units?\s+left|"
+    r"wach\s+kay[en]+|kay[en]+\s+(?:f\s*)?stock|ch[7h]al\s+ba[9q]i|ba[9q]i\s+f\s*stock|f\s*stock)\b"
+    r"|المخزون|مخزون|متوفر(?:ة|ين)?|نفد|نفذ|الستوك|ستوك|شحال\s+باقي|واش\s+كاين",
+    re.IGNORECASE,
+)
+PRICE_QUERY = re.compile(
+    r"\b(?:prix|tarifs?|co[ûu]te|combien\s+(?:co[ûu]te|fait|vaut)|price|prices|cost|how\s+much|"
+    r"taman|ch[7h]al\s+(?:taman|dayer|kaydir|bs7al)|bch[7h]al)\b"
+    r"|السعر|الثمن|بكم|بشحال|شحال\s+داير",
+    re.IGNORECASE,
+)
+_GENERAL_STOCK_LIST = re.compile(
+    r"\b(?:quels?\s+(?:produits?|articles?|mod[èe]les?)|qu['’]avez[- ]vous|tout\s+ce\s+qui|"
+    r"what\s+(?:products?|items?)|which\s+(?:products?|items?)|catalogue|catalog|liste|list)\b"
+    r"|ما\s+هي\s+المنتجات|شنو\s+(?:كاين|عندكم)",
+    re.IGNORECASE,
+)
+_STOCK_STOPWORDS = {
+    # French
+    "bonjour", "bonsoir", "salut", "merci", "svp", "s'il", "plait", "plaît", "vous", "nous", "ils", "elles",
+    "est", "sont", "etre", "être", "avez", "avoir", "avec", "pour", "dans", "sur", "sous", "par", "chez",
+    "que", "qui", "quoi", "quel", "quels", "quelle", "quelles", "combien", "reste", "restent", "reste-t-il",
+    "stock", "disponible", "disponibles", "disponibilite", "disponibilité", "dispo", "rupture", "actuellement",
+    "maintenant", "encore", "toujours", "vraiment", "bien", "tres", "très", "plus", "moins", "tout", "tous",
+    "toute", "toutes", "une", "des", "les", "aux", "cet", "cette", "ces", "mon", "ton", "son", "notre", "votre",
+    "leur", "produit", "produits", "article", "articles", "modele", "modèle", "modeles", "modèles", "catalogue",
+    "unite", "unité", "unites", "unités", "piece", "pièce", "pieces", "pièces", "prix", "tarif", "tarifs",
+    "chercher", "cherche", "voudrais", "veux", "savoir", "verifier", "vérifier", "voir", "dire", "pouvez",
+    "est-ce", "qu'il", "qu'elle", "qu'on", "qu'ils", "en", "il", "elle", "ce", "ca", "ça", "cela", "celui", "celle",
+    # English
+    "hello", "hi", "hey", "thanks", "please", "the", "this", "that", "these", "those", "any", "some", "all",
+    "are", "have", "you", "your", "still", "left", "many", "much", "how", "what", "which", "available",
+    "availability", "stock", "out", "currently", "now", "item", "items", "product", "products", "catalog",
+    "unit", "units", "price", "prices", "cost", "check", "know", "tell", "there", "here", "for", "with",
+    # Arabic / Darija / Arabizi
+    "salam", "3afak", "afak", "wach", "kayen", "kayn", "kaynin", "stock", "chhal", "ch7al", "baqi", "ba9i",
+    "dyal", "had", "hada", "hadi", "chi", "taman", "bghit", "n3ref", "nchouf", "daba", "3andkom", "andkom",
+    "منتج", "منتجات", "المنتج", "المنتجات", "مخزون", "المخزون", "متوفر", "متوفرة", "متوفرين", "كم", "هل",
+    "في", "من", "على", "هذا", "هذه", "الآن", "حاليا", "حالياً", "السعر", "الثمن", "شحال", "باقي", "واش", "كاين", "فالستوك", "ستوك",
+}
+
+
+def _fold_ascii(text: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower()
+
 
 class CustomerVoiceAgent:
     """
@@ -109,6 +160,251 @@ class CustomerVoiceAgent:
         age = max(0.0, _time.time() - float(stored.get("created_at_epoch", 0.0)))
         self._PENDING_QUOTES[(self.tenant_id, session_id)] = {k: v for k, v in stored.items() if k != "created_at_epoch"} | {
             "created_at": _time.monotonic() - age}
+
+    @staticmethod
+    def _named_products(products, utterance: str) -> list:
+        """The products the caller named, best match only; empty when none is named."""
+        from src.backend.sales_intel.dialogue_state import DialogueStateTracker  # lazy: avoids an import cycle
+        by_id = {p.id: p for p in products}
+        tracker = DialogueStateTracker([{"id": p.id, "sku": p.sku, "name": p.name} for p in products])
+        matched = [by_id[m["id"]] for m in tracker.match_products(utterance)]
+        if matched:
+            return matched
+        # Accent-insensitive and French -eau/-eaux plural fallback (e.g. "bureaux" -> "bureau", "ecran" -> "Écran")
+        folded = _fold_ascii(utterance)
+        scored = []
+        for p in products:
+            sku_f = _fold_ascii(p.sku or "")
+            if sku_f and re.search(rf"\b{re.escape(sku_f)}\b", folded):
+                scored.append((100, p))
+                continue
+            toks = [w for w in re.split(r"[^\w]+", _fold_ascii(p.name or ""))
+                    if len(w) >= 4 or (any(c.isdigit() for c in w) and len(w) >= 2)]
+            sc = sum((3 if any(c.isdigit() for c in w) else 1) for w in toks
+                     if re.search(rf"\b{re.escape(w)}[sx]?\b", folded))
+            if sc:
+                scored.append((sc, p))
+        if not scored:
+            return []
+        top = max(s for s, _ in scored)
+        return [p for s, p in scored if s == top]
+
+    @staticmethod
+    def _has_unknown_product_mention(utterance: str) -> bool:
+        """True when the caller appears to have named a specific product that matched nothing in the catalogue."""
+        if _GENERAL_STOCK_LIST.search(utterance or ""):
+            return False
+        folded = _fold_ascii(utterance)
+        tokens = re.findall(r"[a-z0-9\u0600-\u06ff]{3,}", folded)
+        for tok in tokens:
+            if tok in _STOCK_STOPWORDS:
+                continue
+            if tok.rstrip("sx") in _STOCK_STOPWORDS:
+                continue
+            if tok.isdigit():
+                continue
+            return True
+        return False
+
+    async def _compute_inventory_snapshot(self, products) -> Dict[str, Dict[str, Any]]:
+        """
+        Real database ATP snapshot per active product across all active warehouses:
+          ATP = sum(max(0, on_hand - reserved - allocated)) over matching active-warehouse InventoryItem rows.
+        Safely handles 0, 1, or multiple warehouses without MultipleResultsFound or 500s.
+        """
+        warehouses = await self.inventory_service.list_warehouses(self.tenant_id)
+        wh_by_id = {w.id: w for w in warehouses}
+        items = await self.inventory_service.get_inventory_items(self.tenant_id)
+
+        by_product_id = {p.id: p for p in products}
+        by_sku = {(p.sku or "").upper(): p for p in products if p.sku}
+
+        snap: Dict[str, Dict[str, Any]] = {
+            p.id: {"product": p, "total_atp": 0, "backorder_allowed": False, "by_warehouse": {}, "row_count": 0}
+            for p in products
+        }
+        seen_item_ids = set()
+        for it in items:
+            if it.id in seen_item_ids:
+                continue
+            seen_item_ids.add(it.id)
+            prod = by_product_id.get(it.product_id) if it.product_id else None
+            if prod is None and it.sku:
+                prod = by_sku.get(it.sku.upper())
+            if prod is None:
+                continue
+            wh = wh_by_id.get(it.warehouse_id) if it.warehouse_id else None
+            if wh is not None and not wh.is_active:
+                continue
+            atp = max(0, int(it.on_hand_quantity or 0) - int(it.reserved_quantity or 0) - int(it.allocated_quantity or 0))
+            entry = snap[prod.id]
+            entry["row_count"] += 1
+            entry["total_atp"] += atp
+            if it.backorder_allowed:
+                entry["backorder_allowed"] = True
+            wh_label = (wh.name or wh.code) if wh is not None else ""
+            if atp > 0:
+                entry["by_warehouse"][wh_label] = entry["by_warehouse"].get(wh_label, 0) + atp
+        return snap
+
+    @staticmethod
+    def _unit_word(qty: int, language: str) -> str:
+        from src.backend.voice.agent_texts import lang_key
+        lk = lang_key(language)
+        if lk == "en":
+            return "unit" if qty == 1 else "units"
+        if lk == "aryl":
+            return "unité disponible" if qty == 1 else "unités disponibles"
+        return "unité disponible" if qty == 1 else "unités disponibles"
+
+    async def _handle_stock_query(
+        self,
+        *,
+        user_utterance: str,
+        redacted_user_utterance: str,
+        language: str,
+        executed_tools: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=25)
+        if not products:
+            executed_tools.append({
+                "tool_name": "check_inventory_stock",
+                "arguments": {"scope": "ALL"},
+                "success": True,
+                "output_preview": "No active products in catalog.",
+            })
+            return {
+                "agent_response": _t("catalog_empty", language),
+                "redacted_transcript": redacted_user_utterance,
+                "executed_tools": executed_tools,
+                "handoff_triggered": False,
+            }
+
+        snap = await self._compute_inventory_snapshot(products)
+        named = self._named_products(products, user_utterance)
+        wants_price = bool(PRICE_QUERY.search(user_utterance))
+
+        # Resolve focused product from prior turn state when caller asks a follow-up ("Est-ce en stock ?", "Combien il en reste ?")
+        target = named[0] if named else None
+        if target is None and not self._has_unknown_product_mention(user_utterance) and not _GENERAL_STOCK_LIST.search(user_utterance):
+            sales_ctx = getattr(self, "_sales_ctx", None)
+            state = sales_ctx.get("state") if isinstance(sales_ctx, dict) else None
+            if state:
+                by_id = {p.id: p for p in products}
+                for coll in ("product_interests", "recommendations"):
+                    for item in reversed(state.get("lists", {}).get(coll, [])):
+                        pid = item.get("value")
+                        if pid in by_id:
+                            target = by_id[pid]
+                            break
+                    if target is not None:
+                        break
+
+        # Case 1: Specific known product
+        if target is not None:
+            info = snap[target.id]
+            qty = info["total_atp"]
+            wh_items = sorted(info["by_warehouse"].items(), key=lambda kv: (-kv[1], kv[0]))
+            executed_tools.append({
+                "tool_name": "check_inventory_stock",
+                "arguments": {"product_id": target.id, "sku": target.sku},
+                "success": True,
+                "output_preview": f"SKU {target.sku}: ATP={qty}, warehouses={len(wh_items)}, backorder={info['backorder_allowed']}",
+            })
+            price_part = ""
+            verified_prices: Dict[str, float] = {}
+            if wants_price:
+                price_part = _t(
+                    "stock_price_addon",
+                    language,
+                    price=f"{target.base_price_cents / 100.0:.2f}",
+                    cur=target.currency,
+                )
+                verified_prices[target.sku] = target.base_price_cents / 100.0
+
+            if qty > 0:
+                unit = self._unit_word(qty, language)
+                non_empty_wh = [(w, q) for w, q in wh_items if w]
+                if len(non_empty_wh) > 1:
+                    breakdown = ", ".join(f"{w} : {q}" for w, q in non_empty_wh)
+                    agent_response = _t(
+                        "stock_in_multi", language,
+                        name=target.name, qty=qty, unit=unit, breakdown=breakdown, price_part=price_part,
+                    )
+                else:
+                    wh_str = f" ({non_empty_wh[0][0]})" if len(non_empty_wh) == 1 else ""
+                    agent_response = _t(
+                        "stock_in_single", language,
+                        name=target.name, qty=qty, unit=unit, wh=wh_str, price_part=price_part,
+                    )
+            elif info["backorder_allowed"]:
+                agent_response = _t("stock_backorder", language, name=target.name, price_part=price_part)
+            else:
+                agent_response = _t("stock_out", language, name=target.name, price_part=price_part)
+
+            res: Dict[str, Any] = {
+                "agent_response": agent_response,
+                "redacted_transcript": redacted_user_utterance,
+                "executed_tools": executed_tools,
+                "handoff_triggered": False,
+                "inventory": {
+                    "product_id": target.id,
+                    "sku": target.sku,
+                    "product_name": target.name,
+                    "available_quantity": qty,
+                    "in_stock": qty > 0,
+                    "backorder_allowed": info["backorder_allowed"],
+                    "warehouses": {w: q for w, q in wh_items if w},
+                },
+            }
+            if verified_prices:
+                res["verified_prices"] = verified_prices
+            return res
+
+        # Case 2 & 3: Either an unknown named product OR a general inventory overview
+        in_stock_entries = [snap[p.id] for p in products if snap[p.id]["total_atp"] > 0]
+        executed_tools.append({
+            "tool_name": "check_inventory_stock",
+            "arguments": {"scope": "ALL"},
+            "success": True,
+            "output_preview": f"{len(in_stock_entries)}/{len(products)} active products currently in stock.",
+        })
+
+        if self._has_unknown_product_mention(user_utterance):
+            if in_stock_entries:
+                items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in in_stock_entries[:4])
+                agent_response = _t("stock_unknown", language, items=items_str)
+            else:
+                agent_response = _t("stock_unknown_none", language)
+            return {
+                "agent_response": agent_response,
+                "redacted_transcript": redacted_user_utterance,
+                "executed_tools": executed_tools,
+                "handoff_triggered": False,
+                "inventory": {
+                    "product_found": False,
+                    "in_stock_count": len(in_stock_entries),
+                },
+            }
+
+        if in_stock_entries:
+            shown_entries = in_stock_entries[:4]
+            items_str = ", ".join(f"{e['product'].name} ({e['total_atp']})" for e in shown_entries)
+            agent_response = _t("stock_summary", language, items=items_str)
+        else:
+            agent_response = _t("stock_all_out", language)
+
+        return {
+            "agent_response": agent_response,
+            "redacted_transcript": redacted_user_utterance,
+            "executed_tools": executed_tools,
+            "handoff_triggered": False,
+            "inventory": {
+                "scope": "ALL",
+                "in_stock_count": len(in_stock_entries),
+                "total_products": len(products),
+            },
+        }
 
     async def process_turn(
         self,
@@ -349,7 +645,7 @@ class CustomerVoiceAgent:
                         "handoff_triggered": False,
                         "invalid_quantity": True,
                     }
-            products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
+            products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=25)
             if not products:
                 return {
                     "agent_response": _t("no_products", language),
@@ -357,12 +653,11 @@ class CustomerVoiceAgent:
                     "executed_tools": executed_tools,
                     "handoff_triggered": False,
                 }
-            # Match product by keyword or default to first active catalog item
-            chosen = products[0]
-            for p in products:
-                if p.sku.lower() in utterance_lower or any(w in utterance_lower for w in p.name.lower().split() if len(w) >= 4):
-                    chosen = p
-                    break
+            # The named product, else a looser keyword match, else the first active item (always read back for confirmation)
+            named = self._named_products(products, user_utterance)
+            chosen = named[0] if named else next(
+                (p for p in products if p.sku.lower() in utterance_lower
+                 or any(w in utterance_lower for w in p.name.lower().split() if len(w) >= 4)), products[0])
             qty = 1
             qty_match = re.search(r"\b([1-9][0-9]{0,2})\s*(?:x|unités?|panneaux?|pièces?|articles?)?\b", utterance_lower)
             if qty_match and int(qty_match.group(1)) <= 100:
@@ -412,26 +707,37 @@ class CustomerVoiceAgent:
                 "requires_quote_confirmation": True,
             }
 
-        # 5. Check for Catalog & Stock Availability Inquiries (Public / Safe, authoritative DB only)
-        if re.search(r"\b(stock|disponibles?|available|prix|tarifs?|produits?|products?|catalogue|catalog|panneaux?|solaire|laptop|cherche)\b", utterance_lower):
-            products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=5)
+        # 5a. Real Inventory Stock & Availability Inquiries (Authoritative InventoryService across warehouses)
+        if STOCK_QUERY.search(user_utterance):
+            return await self._handle_stock_query(
+                user_utterance=user_utterance,
+                redacted_user_utterance=redacted_user_utterance,
+                language=language,
+                executed_tools=executed_tools,
+            )
+
+        # 5b. Catalog & Price Inquiries (Public / Safe, authoritative DB only)
+        if re.search(r"\b(prix|tarifs?|produits?|products?|catalogue|catalog|panneaux?|solaire|laptop|cherche|price|prices|taman)\b|السعر|الثمن", utterance_lower):
+            products = await CatalogService.list_products(self.db, self.tenant_id, is_active=True, limit=25)
             executed_tools.append({
                 "tool_name": "list_catalog_products",
                 "arguments": {"category": "ALL"},
                 "success": True,
                 "output_preview": f"Found {len(products)} active products in catalog."
             })
-            if products:
+            shown = (self._named_products(products, user_utterance) or products)[:3]
+            if len(shown) == 1 and len(products) > 1:
+                p = shown[0]
+                agent_response = _t("product_price", language, name=p.name, price=f"{p.base_price_cents / 100.0:.2f}", cur=p.currency)
+            elif products:
                 summaries = [
                     f"{p.name} ({p.base_price_cents / 100.0:.2f} {p.currency})"
-                    for p in products[:3]
+                    for p in shown
                 ]
                 agent_response = _t("catalog", language, items=", ".join(summaries))
             else:
                 agent_response = _t("catalog_empty", language)
-            verified_prices = {
-                p.sku: p.base_price_cents / 100.0 for p in products[:3]
-            } if products else {}
+            verified_prices = {p.sku: p.base_price_cents / 100.0 for p in shown}
             return {
                 "agent_response": agent_response,
                 "redacted_transcript": redacted_user_utterance,

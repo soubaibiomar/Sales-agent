@@ -59,3 +59,9 @@ test('without GSAP the module is a no-op', () => {
   assert.equal(m.enabled, false);
   assert.doesNotThrow(() => { m.reveal([1]); m.revert(); });
 });
+
+test('panels that receive the focus never start hidden: visibility:hidden would drop the cursor', () => {
+  const openings = SRC.slice(SRC.indexOf('const onSheet'), SRC.indexOf('const wired'));
+  assert.equal([...openings.matchAll(/autoAlpha: 0\.\d+/g)].length, 5);
+  assert.doesNotMatch(openings, /autoAlpha: 0[ ,}]/);
+});

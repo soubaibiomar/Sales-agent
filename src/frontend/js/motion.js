@@ -37,26 +37,28 @@
             clearProps: 'transform,opacity,visibility' });
         }
       }
+      // The three openings below start at 0.01, not 0: autoAlpha 0 sets visibility:hidden, and the browser then takes
+      // the focus away from the field that was just focused (typing in the palette did nothing).
       // Sheet entrance, triggered by app_shell.js only when the user opens it.
       const onSheet = function (e) {
         const el = e && e.detail && e.detail.sheet;
         if (!el) return;
-        if (reduce) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
+        if (reduce) gsap.fromTo(el, { autoAlpha: 0.01 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
         else gsap.fromTo(el, { y: 48, autoAlpha: 0.4 }, { y: 0, autoAlpha: 1, duration: 0.2, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
       };
       // Detail drawer (js/precision.js): slides from the edge it is attached to.
       const onDrawer = function (e) {
         const el = e && e.detail && e.detail.drawer;
         if (!el) return;
-        if (reduce) { gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' }); return; }
+        if (reduce) { gsap.fromTo(el, { autoAlpha: 0.01 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' }); return; }
         const phone = !!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches);
-        gsap.fromTo(el, { x: phone ? 0 : 32, y: phone ? 32 : 0, autoAlpha: 0 },
+        gsap.fromTo(el, { x: phone ? 0 : 32, y: phone ? 32 : 0, autoAlpha: 0.01 },
           { x: 0, y: 0, autoAlpha: 1, duration: 0.18, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
       };
       // Command palette: opacity only, its centring uses a CSS transform.
       const onPalette = function (e) {
         const el = e && e.detail && e.detail.palette;
-        if (el) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
+        if (el) gsap.fromTo(el, { autoAlpha: 0.01 }, { autoAlpha: 1, duration: 0.12, clearProps: 'opacity,visibility' });
       };
       const wired = { 'selia:sheet-open': onSheet, 'selia:drawer-open': onDrawer, 'selia:palette-open': onPalette };
       if (doc) Object.keys(wired).forEach(function (k) { doc.addEventListener(k, wired[k]); });

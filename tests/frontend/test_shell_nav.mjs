@@ -47,6 +47,14 @@ test('logo is the owner-approved twisted S-ribbon (2026-12-17)', () => {
   assert.doesNotMatch(SHELL, /stroke="#C5F536"|#D0673A|#5F7A2E|#EBC9A8/);
 });
 
+test('every page shows the S-ribbon in the browser tab', () => {
+  const dir = path.join(ROOT, 'src', 'frontend'), svg = fs.readFileSync(path.join(dir, 'assets', 'selia-mark.svg'), 'utf8');
+  assert.match(svg, /M43\.25 14\.78[^>]*#C5F536[\s\S]*M20\.75 49\.22[^>]*#DFFF9A/);
+  for (const page of fs.readdirSync(dir).filter((f) => f.endsWith('.html'))) {
+    assert.match(fs.readFileSync(path.join(dir, page), 'utf8'), /<link rel="icon" type="image\/svg\+xml" href="assets\/selia-mark\.svg">/, page);
+  }
+});
+
 test('command palette is a combobox/listbox dialog opened by Ctrl/Cmd+K that only navigates', () => {
   assert.match(SHELL, /role="combobox" aria-expanded="true" aria-controls="paletteList"/);
   assert.match(SHELL, /role="listbox"/);

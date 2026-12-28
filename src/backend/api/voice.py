@@ -42,6 +42,8 @@ from src.backend.voice.security import (
 )
 from src.backend.voice.audio_pipeline import AudioChunk, VoiceActivityDetector, BargeInManager
 from src.backend.voice.customer_agent import CustomerVoiceAgent
+from src.backend.voice.multilingual_voice import MultilingualVoiceEngine
+from src.backend.voice.speech_engines import SpeechEngineUnavailableError, SpeechToTextEngine
 from src.backend.voice.telephony import (
     TelephonySignatureVerifier,
     VoiceCallRateLimiter,
@@ -533,6 +535,10 @@ async def list_session_transcripts(
 # REAL-TIME WEBSOCKET STREAMING ENDPOINT (PCM Chunks, VAD, Barge-in, Playback)
 # =============================================================================
 
+# Kept before the detector calls it speech: the quiet start of the first word (500 ms of 16 kHz PCM16).
+_SPEECH_LEAD_IN_BYTES = 16000
+
+
 class _StreamPlaces:
     """
     The places one voice stream takes in the per-user and per-tenant limits, shared by all API processes.
@@ -630,8 +636,10 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
         "session_id": session.session_id,
         "language": session.language,
         "disclosure_text": disc_text,
+        "disclosure_audio_available": True,  # the client asks for it with PLAY_DISCLOSURE
         "is_caller_verified": session.is_caller_verified
     })
+    disc_language = session.language
 
     vad = VoiceActivityDetector(energy_threshold=400.0, silence_timeout_ms=500.0)
     # 6 frames of 20 ms: as long as the VAD needs to call it speech, so a click does not cut the reply.
@@ -677,6 +685,18 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
         except OtpDeliveryUnavailableError:
             await send({"type": "OTP_UNAVAILABLE", "session_id": session_id})
 
+    async def speak_disclosure() -> None:
+        """The notice as speech, to be heard before the microphone opens. Speech recognition loads meanwhile, after
+        the voice: loading both at once doubles the memory peak."""
+        try:
+            audio, _meta = await asyncio.to_thread(MultilingualVoiceEngine.synthesize_speech, disc_text, disc_language,
+                                                   16000, tenant_id=t_id)
+        except SpeechEngineUnavailableError as exc:
+            logger.error(f"Spoken disclosure unavailable for session {session_id}: {exc}")
+            audio = None
+        await send({"type": "DISCLOSURE_AUDIO", "audio_base64": audio.to_base64_wav() if audio is not None else None})
+        asyncio.get_running_loop().run_in_executor(None, SpeechToTextEngine.warm_up_once)
+
     async def run_jobs() -> None:
         nonlocal job_running
         while (job := await jobs.get()) is not None:
@@ -690,7 +710,7 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
     async def read_client() -> None:
         nonlocal silence_reply
         speech_buffer = bytearray()
-        speech_announced = False
+        speech_announced = disclosure_asked = False
         while True:
             await places.renew()
             try:
@@ -716,12 +736,14 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
                     speech_announced = True  # the interruption already says that the caller speaks
                     await send({"type": "BARGE_IN_TRIGGERED", "session_id": session_id, "cancel_token": cancel_token})
 
-                # Accumulate speech frames (the ones that interrupted the reply are the caller's first words)
-                if vad_result["is_speech_frame"]:
-                    speech_buffer.extend(pcm_data)
-                    if vad_result["in_speech_turn"] and not speech_announced:
-                        speech_announced = True
-                        await send({"type": "VAD_SPEECH_START"})
+                # Keep the whole utterance, quiet frames included: without its soft consonants and pauses "chaise"
+                # was heard as "chez". Before speech is detected only a short lead-in is kept.
+                speech_buffer.extend(pcm_data)
+                if not vad_result["in_speech_turn"] and not vad_result["turn_completed"]:
+                    del speech_buffer[:-_SPEECH_LEAD_IN_BYTES]
+                if vad_result["is_speech_frame"] and vad_result["in_speech_turn"] and not speech_announced:
+                    speech_announced = True
+                    await send({"type": "VAD_SPEECH_START"})
 
                 # On turn complete: process turn through service
                 if vad_result["turn_completed"] and len(speech_buffer) > 0:
@@ -736,6 +758,11 @@ async def _run_voice_stream(websocket: WebSocket, session_id: str, t_id: str, db
 
                 if msg_type == "TEXT_TURN":
                     await jobs.put(partial(run_turn, input_text=data.get("text", "")))
+
+                elif msg_type == "PLAY_DISCLOSURE":
+                    if not disclosure_asked:  # once per stream
+                        disclosure_asked = True
+                        await jobs.put(speak_disclosure)
 
                 elif msg_type == "PLAYBACK_STARTED":
                     barge_in_mgr.set_ai_speaking(True)

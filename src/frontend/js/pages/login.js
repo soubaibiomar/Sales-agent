@@ -8,50 +8,124 @@
 
   if (window.SalesApi.isAuthenticated()) { window.location.replace(next); return; }
 
-  var loginForm = document.getElementById('loginForm');
-  var mfaForm = document.getElementById('mfaForm');
-  var message = document.getElementById('loginMessage');
+  function $(id) { return document.getElementById(id); }
+  var loginForm = $('loginForm'), mfaForm = $('mfaForm'), message = $('loginMessage');
+  var email = $('email'), password = $('password'), tenant = $('tenantId'), mfaCode = $('mfaCode');
+  var passwordToggle = $('passwordToggle'), tenantToggle = $('tenantToggle'), tenantPanel = $('tenantPanel');
   var tempToken = null;
 
-  function show(text) { message.textContent = text || ''; }
+  // Animation is optional: without js/selia-motion.js the page works the same, unanimated.
+  var motion = window.SeliaPageMotion ? window.SeliaPageMotion.create(document.body)
+    : { active: function () { return false; }, enter: function () {}, reveal: function () {}, refuse: function () {}, swell: function () {}, shift: function (change) { change(); } };
+
+  function show(text) {
+    message.textContent = text || '';
+    if (text) { motion.refuse(message); }
+  }
   // Not a wrong password or code: saying so would send the user to change a password that works.
   function refusal(res) {
     if (res.status === 429) { return 'Trop de tentatives. Réessayez dans quelques minutes.'; }
     return res.status >= 500 ? 'Service momentanément indisponible. Réessayez dans un instant.' : '';
   }
 
+  /** Disabled while a request runs, so neither a click nor Enter can send it twice. */
+  function busy(form, button, label, on, text) {
+    button.disabled = on;
+    label.textContent = text;
+    form.setAttribute('aria-busy', String(on));
+  }
+  function loginBusy(on) { busy(loginForm, $('loginSubmit'), $('loginSubmitLabel'), on, on ? 'Connexion…' : 'Se connecter'); }
+  function mfaBusy(on) { busy(mfaForm, $('mfaSubmit'), $('mfaSubmitLabel'), on, on ? 'Vérification…' : 'Vérifier'); }
+
+  function markInvalid(input, on) {
+    if (on) { input.setAttribute('aria-invalid', 'true'); } else { input.removeAttribute('aria-invalid'); }
+  }
+  [email, password, mfaCode].forEach(function (input) {
+    input.addEventListener('input', function () { markInvalid(input, false); });
+  });
+
+  function showPassword(on) {
+    password.type = on ? 'text' : 'password';
+    passwordToggle.setAttribute('aria-pressed', String(on));
+  }
+  passwordToggle.addEventListener('click', function () { showPassword(password.type === 'password'); });
+
+  function openTenant(open) {
+    if (tenantPanel.hidden === !open) { return; }
+    motion.shift(function () {
+      tenantPanel.hidden = !open;
+      tenantToggle.setAttribute('aria-expanded', String(open));
+    }, [$('loginSubmit'), message], tenantPanel);
+  }
+  // The value is sent with the form, so one the browser filled in must be visible.
+  function openTenantIfFilled() { if (tenant.value.trim()) { openTenant(true); } }
+  tenantToggle.addEventListener('click', function () { openTenant(tenantPanel.hidden); });
+  tenant.addEventListener('change', openTenantIfFilled);
+  window.addEventListener('pageshow', openTenantIfFilled);
+
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if ($('loginSubmit').disabled) { return; }
     show('');
-    var email = document.getElementById('email').value.trim();
-    var password = document.getElementById('password').value;
-    var tenantId = document.getElementById('tenantId').value.trim();
-    if (!email || !password) { show('Veuillez saisir votre e-mail et votre mot de passe.'); return; }
-    var btn = document.getElementById('loginSubmit');
-    btn.disabled = true; btn.textContent = 'Connexion…';
-    window.SalesApi.login(email, password, tenantId).then(function (res) {
-      if (res.ok && res.data.mfa_required) {
+    var address = email.value.trim(), secret = password.value, tenantId = tenant.value.trim();
+    markInvalid(email, !address);
+    markInvalid(password, !secret);
+    if (!address || !secret) {
+      show('Veuillez saisir votre e-mail et votre mot de passe.');
+      (address ? password : email).focus();
+      return;
+    }
+    showPassword(false);
+    loginBusy(true);
+    window.SalesApi.login(address, secret, tenantId).then(function (res) {
+      if (res.ok && !res.data.mfa_required) { window.location.replace(next); return; }  // stays busy until the next page
+      loginBusy(false);
+      if (res.ok) {
         tempToken = res.data.temp_token;
         loginForm.hidden = true; mfaForm.hidden = false;
-        document.getElementById('mfaCode').focus();
-      } else if (res.ok) {
-        window.location.replace(next);
+        motion.reveal(mfaForm);
+        mfaCode.focus();
       } else if (res.status === 403) {
         show('Accès restreint : compte temporairement verrouillé ou désactivé.');
       } else {
         show(refusal(res) || 'E-mail ou mot de passe incorrect.');
+        if (res.status === 401) { openTenantIfFilled(); password.focus(); }
       }
     }).catch(function () {
+      loginBusy(false);
       show('Service indisponible. Réessayez dans un instant.');
-    }).finally(function () { btn.disabled = false; btn.textContent = 'Se connecter'; });
+    });
   });
 
   mfaForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    var code = document.getElementById('mfaCode').value.trim();
-    if (!/^[0-9]{6}$/.test(code)) { show('Le code doit contenir 6 chiffres.'); return; }
+    if ($('mfaSubmit').disabled) { return; }
+    show('');
+    var code = mfaCode.value.trim(), valid = /^[0-9]{6}$/.test(code);
+    markInvalid(mfaCode, !valid);
+    if (!valid) { show('Le code doit contenir 6 chiffres.'); mfaCode.focus(); return; }
+    mfaBusy(true);
     window.SalesApi.verifyMfa(tempToken, code).then(function (res) {
-      if (res.ok) { window.location.replace(next); } else { show(refusal(res) || 'Code invalide.'); }
-    }).catch(function () { show('Service indisponible.'); });
+      if (res.ok) { window.location.replace(next); return; }
+      mfaBusy(false);
+      show(refusal(res) || 'Code invalide.');
+      mfaCode.focus();
+    }).catch(function () { mfaBusy(false); show('Service indisponible.'); });
   });
+
+  motion.enter();
+  motion.swell($('loginWave'));
+
+  var wave = window.SeliaLoginWave, wavePause = $('wavePause');
+  if (wave && motion.active()) {
+    var lines = $('loginWave').querySelectorAll('path');
+    var flow = motion.ambient(function (seconds) { wave.draw(lines, seconds); });
+    wavePause.hidden = false;
+    wavePause.addEventListener('click', function () {
+      var playing = flow.toggle();
+      wavePause.classList.toggle('is-paused', !playing);
+      wavePause.setAttribute('aria-label', playing ? "Mettre l'animation en pause" : "Reprendre l'animation");
+    });
+    window.addEventListener('pagehide', function () { wavePause.hidden = true; });  // the motion ends with the page
+  }
 })();

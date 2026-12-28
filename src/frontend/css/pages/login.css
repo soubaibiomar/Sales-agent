@@ -1,34 +1,108 @@
-/* Selia — Connexion */
-.login-body { min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
-.login-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 960px; min-height: 560px;
-  background: var(--s-surface); border: 1px solid var(--s-border); border-radius: 16px; overflow: hidden; }
-.login-brand { position: relative; overflow: hidden; padding: 44px 40px; display: flex; flex-direction: column; gap: 14px;
+/* Selia — Connexion. One dark column. The glow and the voice lines are decorative SVGs in login.html. */
+.login-body { margin: 0; background: var(--selia-carbon); }
+.login-shell { --login-field: #1A1B18; --login-line: #73776C; --login-alert: #E8857C;  /* on Carbon: 4.3:1 for the field outline, 7.6:1 for the alert ink */
+  --focus-ring: 0 0 0 2px var(--selia-carbon), 0 0 0 4px var(--selia-lime);
+  position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; color-scheme: dark;
+  display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 28px 24px 26px;
   background: var(--selia-carbon); color: var(--s-on-dark); }
-.login-brand .selia-wordmark { font-size: 2.1rem; color: var(--s-on-dark); }
-.login-brand .login-tagline { margin: -6px 0 18px; letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.8rem; font-weight: 600; color: var(--selia-lime); }
-.login-brand h2 { margin: auto 0 0; font-size: 1.7rem; line-height: 1.25; color: var(--s-on-dark); position: relative; z-index: 1; }
-.login-points { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; position: relative; z-index: 1; }
-.login-points li { font-size: 0.92rem; color: var(--s-on-dark-2); padding-left: 24px; position: relative; }
-.login-points li::before { content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 7px; border-left: 2px solid var(--selia-lime); border-bottom: 2px solid var(--selia-lime); transform: rotate(-45deg); }
-.login-card { padding: 48px 44px; display: flex; flex-direction: column; justify-content: center; }
-.login-card h1 { margin: 0 0 6px; font-size: 1.6rem; color: var(--s-text); }
-.login-sub { margin: 0 0 22px; color: var(--s-text-2); font-size: 0.92rem; line-height: 1.5; }
-.login-card form { display: flex; flex-direction: column; gap: 8px; }
-.login-card form[hidden] { display: none; }
-.login-card label { font-size: 0.84rem; font-weight: 600; color: var(--s-text); margin-top: 8px; }
-.login-card input { height: 46px; padding: 0 14px; border: 1px solid var(--s-border-strong); border-radius: var(--px-r-sm); font-size: 1rem; color: var(--s-text); background: #FFFFFF; }
-.login-card input:focus { outline: none; border-color: var(--s-olive); box-shadow: var(--focus-ring); }
-.login-advanced { margin-top: 6px; font-size: 0.84rem; color: var(--s-text-2); }
-.login-advanced summary { cursor: pointer; padding: 10px 0; }
-.login-submit { margin-top: 18px; height: 48px; border: 0; border-radius: var(--px-r-sm); background: var(--selia-carbon); color: var(--selia-offwhite); font-weight: 700; font-size: 0.95rem;
-  cursor: pointer; }
-.login-submit:hover { background: var(--s-olive-600); }
-.login-submit:disabled { opacity: 0.7; cursor: progress; }
-.login-message { min-height: 22px; margin-top: 14px; color: var(--s-danger); font-size: 0.9rem; font-weight: 500; }
-@media (max-width: 760px) {
-  .login-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .login-brand { padding: 26px 24px; gap: 8px; }
-  .login-brand h2, .login-points { display: none; }
-  .login-brand .login-tagline { margin-bottom: 0; }
-  .login-card { padding: 26px 24px 32px; }
+.login-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+.login-brand { align-self: flex-start; margin-left: 12px; }
+.login-brand .selia-wordmark { font-size: 1.45rem; line-height: 1; color: var(--s-on-dark); }
+
+/* Fixed height, full width: the SVG is cropped at the sides on narrow screens, never squeezed. Its crests may rise past the box. */
+.login-wave { flex: none; display: block; overflow: visible; width: calc(100% + 48px); max-width: 1920px; height: 220px; margin: 14px -24px 26px; pointer-events: none; }
+.login-headline { margin: 0 0 34px; font-family: var(--font-display); font-size: 2.7rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.045em; text-align: center; text-wrap: balance; color: var(--s-on-dark); }
+.login-headline em { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- form */
+.login-panel { width: 100%; max-width: 372px; }
+.login-panel form { display: flex; flex-direction: column; gap: 16px; }
+.login-panel form[hidden] { display: none; }
+.login-row { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.login-row[hidden] { display: none; }
+.login-panel label { font-size: 0.93rem; font-weight: 600; color: var(--s-on-dark); }
+.login-intro { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--s-on-dark-2); }
+.login-hint { margin: 0; font-size: 0.89rem; line-height: 1.45; color: var(--s-on-dark-2); }
+.login-field { position: relative; }
+.login-field input { display: block; box-sizing: border-box; width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--login-line); border-radius: 12px; font: inherit; font-size: 16px;
+  color: var(--s-on-dark); background: var(--login-field); transition: border-color var(--px-base) ease, box-shadow var(--px-base) ease; }
+.login-field.has-toggle input { padding-right: 54px; }
+.login-field input::placeholder { color: var(--s-on-dark-2); opacity: 1; }
+.login-field input:hover { border-color: var(--s-on-dark-2); }
+.login-field input:focus { outline: none; border-color: var(--selia-lime); border-radius: 12px; box-shadow: var(--focus-ring); }
+.login-field input[aria-invalid="true"] { border-color: var(--login-alert); }
+.login-field input[aria-invalid="true"]:not(:focus) { box-shadow: 0 0 0 1px var(--login-alert); }
+/* Saved credentials: the browser would paint its own pale fill over the dark field. */
+.login-field input:autofill { -webkit-text-fill-color: var(--selia-offwhite); caret-color: var(--selia-offwhite); box-shadow: 0 0 0 60px var(--login-field) inset; }
+.login-field input:autofill:focus { box-shadow: 0 0 0 60px var(--login-field) inset, var(--focus-ring); }
+.login-field input::-ms-reveal { display: none; }  /* Edge would add a second eye */
+.login-field .login-code { font-size: 20px; letter-spacing: 0.3em; }
+
+.login-reveal { position: absolute; right: 3px; top: 3px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--s-on-dark-2); cursor: pointer; transition: color var(--px-base) ease; }
+.login-reveal:hover, .login-reveal[aria-pressed="true"] { color: var(--s-on-dark); }
+.login-reveal:focus-visible { border-radius: 10px; }
+.login-reveal svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.login-reveal-slash { opacity: 0; transition: opacity var(--px-base) ease; }
+.login-reveal[aria-pressed="true"] .login-reveal-slash { opacity: 1; }
+
+.login-advanced { display: flex; flex-direction: column; align-items: center; margin: -4px 0 -6px; }
+.login-disclosure { min-height: 44px; padding: 0 10px; border: 0; background: transparent; font: inherit; font-size: 0.93rem; font-weight: 600; color: var(--s-on-dark-2); cursor: pointer; }
+.login-disclosure span { text-decoration: underline; text-decoration-color: var(--login-line); text-underline-offset: 5px; }
+.login-disclosure:hover { color: var(--s-on-dark); }
+.login-disclosure:hover span { text-decoration-color: currentColor; }
+#tenantPanel { padding: 4px 0 14px; }
+
+.login-submit { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; border: 0; border-radius: 12px;
+  background: var(--selia-lime); color: var(--selia-carbon); font: inherit; font-size: 1.05rem; font-weight: 650; cursor: pointer; transition: background-color var(--px-base) ease, scale var(--px-fast) ease; }
+.login-submit:hover, .login-submit:disabled { background: var(--selia-soft-lime); }
+.login-submit:active { scale: 0.985; }  /* not `transform`: js/selia-motion.js moves this button */
+.login-submit:focus-visible { border-radius: 12px; box-shadow: var(--focus-ring); }
+.login-submit:disabled { opacity: 1; cursor: progress; scale: none; }
+.login-spinner { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(11, 11, 11, 0.25); border-top-color: var(--selia-carbon); animation: login-spin 700ms linear infinite; }
+.login-submit:disabled .login-spinner { display: block; }
+@keyframes login-spin { to { transform: rotate(360deg); } }
+
+.login-message:not(:empty) { position: relative; margin-top: 16px; padding: 13px 16px 13px 46px; border: 1px solid var(--login-alert); border-radius: 12px;
+  background: #2A1412; color: #FFD9D5; font-size: 0.96rem; font-weight: 600; line-height: 1.45; }  /* 13.4:1 */
+.login-message:not(:empty)::before { content: "!"; content: "!" / ""; position: absolute; left: 15px; top: 13px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--login-alert); color: var(--selia-carbon); font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; }
+
+.login-note { margin: auto 0 0; padding-top: 28px; font-size: 0.89rem; color: var(--s-on-dark-2); text-align: center; }
+
+.login-pause { position: absolute; right: 14px; bottom: 12px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--s-on-dark-2); cursor: pointer; transition: color var(--px-base) ease; }
+.login-pause[hidden] { display: none; }
+.login-pause:hover { color: var(--s-on-dark); }
+.login-pause:focus-visible { border-radius: 10px; }
+.login-pause svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-pause-off, .login-pause.is-paused .login-pause-on { display: none; }
+.login-pause.is-paused .login-pause-off { display: inline; }
+
+/* Set by js/selia-motion.js before the first paint and always removed once the page's scripts have run. */
+.motion-pending [data-enter], .motion-pending .login-wave { opacity: 0; }
+
+/* ---------------------------------------------------------------- short laptops, then tablet and phone */
+@media (max-height: 820px) {
+  .login-shell { padding-top: 22px; }
+  .login-wave { height: 150px; margin: 4px -24px 16px; }
+  .login-headline { margin-bottom: 24px; font-size: 2.4rem; }
+}
+@media (max-width: 600px) {
+  .login-shell { padding: calc(22px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+  .login-brand { margin-left: 0; }
+  .login-wave { height: 168px; margin: 10px -24px 16px; }
+  .login-headline { margin-bottom: 28px; font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-field input, .login-reveal, .login-reveal-slash, .login-submit { transition: none; }
+  .login-submit:active { scale: none; }
+  .login-spinner { animation: none; }
+  .login-pause { display: none; }
+}
+@media (forced-colors: active) {
+  .login-submit, .login-message:not(:empty) { border: 1px solid CanvasText; }
+  .login-glow, .login-wave, .login-pause { display: none; }
 }

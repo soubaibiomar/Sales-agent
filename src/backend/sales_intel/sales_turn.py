@@ -31,8 +31,16 @@ from src.backend.voice.security import (
 )
 
 YES = re.compile(r"\b(oui|yes|d'accord|ok|okay|volontiers|allez-y|go ahead|wakha|iyeh|ah)\b|واخا|نعم|إيه", re.IGNORECASE)
-CORE_OWNED = re.compile(r"\b(?:ORD|TRK|AMN)-|\b(?:commandes?|orders?|colis|devis|quotes?|quotation|rendez-vous|appointment|"
-                        r"probl[èe]mes?|support|pannes?|r[ée]clamations?)\b", re.IGNORECASE)  # word-bounded: 'panneau' != 'panne'
+CORE_OWNED = re.compile(
+    r"\b(?:ORD|TRK|AMN)-|\b(?:commandes?|orders?|colis|devis|quotes?|quotation|rendez-vous|appointment|"
+    r"probl[èe]mes?|support|pannes?|r[ée]clamations?|"
+    r"en\s+stock|stock|disponibilit[ée]s?|disponibles?|dispo|rupture|en\s+reste|reste[- ]t[- ]il|"
+    r"combien\b[^.?!]{0,60}\b(?:restent?|en\s+stock|disponibles?)|"
+    r"in\s+stock|out\s+of\s+stock|availability|available|"
+    r"how\s+many\b[^.?!]{0,60}\b(?:left|remaining|available|in\s+stock)|units?\s+left|"
+    r"wach\s+kay[en]+|ch[7h]al\s+ba[9q]i)\b|المخزون|مخزون|متوفر(?:ة|ين)?|الستوك|ستوك|شحال\s+باقي|واش\s+كاين",
+    re.IGNORECASE,
+)  # word-bounded: 'panneau' != 'panne'
 QTY = re.compile(r"\b([1-9]\d{0,2})\s*(?:x|unit[ée]s?|units?|pi[èe]ces?|articles?|panneaux?)?\b", re.IGNORECASE)
 _QTY_WORDS = {
     # fr / en / Darija (Latin) / Darija & MSA (Arabic script) - cardinal words a caller uses for a quantity

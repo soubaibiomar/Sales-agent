@@ -74,6 +74,7 @@ def normalize_for_speech(text: str, language: str = "fr-FR") -> str:
     out = _SKU_DASH.sub(lambda m: f"{m.group(1)} {m.group(2)}", out)
     if lang.startswith("fr"):
         out = _QTY_X.sub(lambda m: f"{m.group(1)} unités de ", out)
+        out = re.sub(r"\bTTC\b", "toutes taxes comprises", out)
     elif lang.startswith("en"):
         out = _QTY_X.sub(lambda m: f"{m.group(1)} units of ", out)
     # Collapse markdown bold/bullets so Piper never reads asterisks

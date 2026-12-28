@@ -107,6 +107,15 @@ class SpeechToTextEngine:
             list(segments)
 
     @classmethod
+    def warm_up_once(cls) -> None:
+        """Best effort, for a call that is about to start: the call path reports a missing engine itself."""
+        if cls._model is None:
+            try:
+                cls.warm_up()
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("speech-to-text warm-up failed: %s", exc)
+
+    @classmethod
     def transcribe(cls, pcm_bytes: bytes, sample_rate: int = 16000, hint_language: Optional[str] = None) -> Transcription:
         audio = pcm16_to_float32(pcm_bytes, sample_rate)
         model = cls._load()
